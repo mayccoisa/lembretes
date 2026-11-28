@@ -2,6 +2,15 @@
 
 Todas as mudanças relevantes para quem usa o **Lembretes** ficam registradas aqui.
 
+## [Não lançado]
+
+### Adicionado
+* **Tela inicial de conta:** na primeira abertura, escolha entre **Entrar**, **Criar conta** ou **Continuar neste computador**, numa tela própria que ocupa a janela. A recuperação de senha acontece no mesmo fluxo.
+* **Conta ativa à vista no mural:** ao lado de **Conectado** aparece o estado da sincronização em linguagem simples, como "Sincronizado há 2 min", "Sincronizando" ou "Sem conexão", e o painel da conta mostra o e-mail e lembra que tudo continua salvo neste computador quando a conexão cai.
+
+### Corrigido
+* A sincronização volta a tentar sozinha quando a conexão retorna depois de uma falha.
+
 ## [0.5.0] · 2026-11-25
 
 ### Adicionado

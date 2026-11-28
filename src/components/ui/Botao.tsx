@@ -1,6 +1,6 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
-export type VarianteBotao = 'primario' | 'suave' | 'fantasma' | 'perigo';
+export type VarianteBotao = 'primario' | 'contraste' | 'suave' | 'fantasma' | 'perigo';
 
 interface BotaoProps extends ButtonHTMLAttributes<HTMLButtonElement> {
   variante?: VarianteBotao;
@@ -11,6 +11,8 @@ interface BotaoProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 const ESTILOS_VARIANTE: Record<VarianteBotao, string> = {
   primario:
     'bg-brand text-ink-on-accent hover:bg-brand-hover border border-transparent font-semibold shadow-xs',
+  contraste:
+    'bg-ink text-panel hover:bg-ink-secondary border border-transparent font-semibold',
   suave:
     'bg-subtle text-ink hover:bg-hover border border-border-subtle font-medium',
   fantasma:

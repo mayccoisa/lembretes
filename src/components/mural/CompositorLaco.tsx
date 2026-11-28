@@ -1,4 +1,5 @@
 import {
+  useEffect,
   useRef,
   useState,
   type ClipboardEvent,
@@ -50,7 +51,7 @@ export function CompositorLaco({
   aoSalvarRascunho,
   aoLimparRascunho,
 }: CompositorLacoProps) {
-  const [expandido, setExpandido] = useState(false);
+  const [expandido, setExpandido] = useState(gatilhoFocoNovo > 0);
   const [ultimoGatilho, setUltimoGatilho] = useState(gatilhoFocoNovo);
   const [titulo, setTitulo] = useState('');
   const [modo, setModo] = useState<ModoConteudo>('texto');
@@ -79,6 +80,12 @@ export function CompositorLaco({
       setExpandido(true);
     }
   }
+
+  useEffect(() => {
+    if (gatilhoFocoNovo === 0) return;
+    const campos = containerRef.current?.querySelectorAll<HTMLElement>('textarea, [data-captura-conteudo]');
+    if (campos?.length) campos[campos.length - 1].focus();
+  }, [gatilhoFocoNovo]);
 
   const montarRascunho = (parcial?: Partial<NovoLacoInput>): NovoLacoInput => {
     const dataIso =
@@ -390,6 +397,7 @@ export function CompositorLaco({
                     />
                     <input
                       autoFocus={idx === itens.length - 1}
+                      data-captura-conteudo
                       type="text"
                       value={item.texto}
                       onChange={(ev) => {

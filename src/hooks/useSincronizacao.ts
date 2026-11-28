@@ -4,13 +4,27 @@ import {
   tauriAssinarMudancas, tauriContaSincronizada, tauriVersaoExternaBanco, tauriVincularConta,
 } from '../services/tauriBridge';
 
-type Fase = 'iniciando' | 'desligada' | 'outra-conta' | 'sincronizando' | 'em-dia' | 'erro';
-type Estado = { fase: Fase; uid: string | null };
+import type { FaseSincronizacao as Fase } from '../contracts/statusSincronizacao';
 
-let estado: Estado = { fase: 'iniciando', uid: null };
+type Estado = { fase: Fase; uid: string | null; ultimaEmDia: number | null };
+
+let estado: Estado = { fase: 'iniciando', uid: null, ultimaEmDia: null };
 let reiniciar: (() => void) | null = null;
 let pendente: Promise<void> = Promise.resolve();
 const ouvintes = new Set<() => void>();
+
+function conexaoAtual() {
+  return typeof navigator === 'undefined' ? true : navigator.onLine !== false;
+}
+
+function assinarConexao(ouvinte: () => void) {
+  window.addEventListener('online', ouvinte);
+  window.addEventListener('offline', ouvinte);
+  return () => {
+    window.removeEventListener('online', ouvinte);
+    window.removeEventListener('offline', ouvinte);
+  };
+}
 
 function assinar(ouvinte: () => void) {
   ouvintes.add(ouvinte);
@@ -18,7 +32,9 @@ function assinar(ouvinte: () => void) {
 }
 
 function publicar(fase: Fase, uid: string | null) {
-  estado = { fase, uid };
+  const mesmaConta = estado.uid === uid;
+  const ultimaEmDia = fase === 'em-dia' ? Date.now() : mesmaConta ? estado.ultimaEmDia : null;
+  estado = { fase, uid, ultimaEmDia };
   for (const ouvinte of ouvintes) ouvinte();
 }
 
@@ -106,12 +122,15 @@ export function ControladorSincronizacao() {
       cancelarConta = iniciarConta(uid);
     };
     reiniciar = atualizar;
+    const aoVoltarConexao = () => { if (estado.fase === 'erro') atualizar(); };
+    window.addEventListener('online', aoVoltarConexao);
     const cancelarAuth = observarConta((conta) => {
       uid = conta?.uid ?? null;
       atualizar();
     });
     return () => {
       cancelarAuth();
+      window.removeEventListener('online', aoVoltarConexao);
       cancelarConta?.();
       reiniciar = null;
     };
@@ -121,6 +140,7 @@ export function ControladorSincronizacao() {
 
 export function useSincronizacao() {
   const atual = useSyncExternalStore(assinar, () => estado, () => estado);
+  const online = useSyncExternalStore(assinarConexao, conexaoAtual, () => true);
   async function ativar() {
     if (!atual.uid || atual.fase !== 'desligada') return;
     try {
@@ -131,5 +151,5 @@ export function useSincronizacao() {
       publicar('erro', atual.uid);
     }
   }
-  return { ...atual, ativar, tentarNovamente: () => reiniciar?.() };
+  return { ...atual, online, ativar, tentarNovamente: () => reiniciar?.() };
 }

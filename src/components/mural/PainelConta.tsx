@@ -1,89 +1,126 @@
-import type { FormEvent } from 'react';
-import { useConta } from '../../hooks/useConta';
-import { useSincronizacao } from '../../hooks/useSincronizacao';
+import { useEffect, useRef, useState } from 'react';
+import { CircleCheck, Cloud, CloudAlert, CloudOff, CloudUpload, LoaderCircle, LogOut, X } from 'lucide-react';
+import type { ResumoSincronizacao } from '../../contracts/statusSincronizacao';
+import type { useConta } from '../../hooks/useConta';
+import type { useSincronizacao } from '../../hooks/useSincronizacao';
 import { Botao } from '../ui/Botao';
-import { CampoTexto } from '../ui/CampoTexto';
 
-type Acao = 'entrar' | 'criar' | 'redefinir';
+type Sincronizacao = ReturnType<typeof useSincronizacao>;
 
-const rotulos: Record<Acao, string> = {
-  entrar: 'Entrar',
-  criar: 'Criar conta',
-  redefinir: 'Enviar link de redefinição',
+interface PainelContaProps {
+  dados: ReturnType<typeof useConta>;
+  sincronizacao: Sincronizacao;
+  fase: Sincronizacao['fase'] | null;
+  resumo: ResumoSincronizacao | null;
+  aoFechar: () => void;
+}
+
+const estados = {
+  iniciando: { icone: LoaderCircle, rotulo: 'Verificando sincronização' },
+  desligada: { icone: CloudUpload, rotulo: 'Sincronize este computador' },
+  'outra-conta': { icone: CloudAlert, rotulo: 'Este computador usa outra conta' },
+  sincronizando: { icone: LoaderCircle, rotulo: 'Sincronizando' },
+  'em-dia': { icone: CircleCheck, rotulo: 'Sincronização em dia' },
+  erro: { icone: CloudAlert, rotulo: 'A sincronização precisa de atenção' },
 };
 
-export default function PainelConta({ sincronizacaoDisponivel }: { sincronizacaoDisponivel: boolean }) {
-  const {
-    conta, iniciando, indisponivel, acao, email, setEmail,
-    ocupado, erro, aviso, mudarAcao, enviarSenha, sair,
-  } = useConta();
-  const sincronizacao = useSincronizacao();
+function StatusSincronizacao({ fase, resumo, sincronizacao }: {
+  fase: Sincronizacao['fase'];
+  resumo: ResumoSincronizacao | null;
+  sincronizacao: Sincronizacao;
+}) {
+  const [ativando, setAtivando] = useState(false);
+  const semConexao = !sincronizacao.online && fase !== 'desligada' && fase !== 'outra-conta';
+  const Icone = semConexao ? CloudOff : estados[fase].icone;
+  const rotulo = semConexao ? 'Sem conexão' : estados[fase].rotulo;
+  const precisaAtencao = semConexao || fase === 'erro' || fase === 'outra-conta';
+  const emAndamento = !semConexao && (fase === 'iniciando' || fase === 'sincronizando');
+  const descricao = {
+    iniciando: 'Conferindo a conexão deste computador.',
+    desligada: 'Inclua nesta conta os lembretes e anexos que já estão neste computador.',
+    'outra-conta': 'Entre com a conta que foi vinculada aos lembretes deste computador.',
+    sincronizando: 'Enviando e recebendo lembretes e imagens.',
+    'em-dia': 'Seus lembretes e imagens estão atualizados.',
+    erro: 'Seus lembretes continuam disponíveis neste computador. Você pode tentar de novo.',
+  }[fase];
+  const texto = semConexao || fase === 'em-dia' ? resumo?.detalhe ?? descricao : descricao;
 
-  function enviar(evento: FormEvent<HTMLFormElement>) {
-    evento.preventDefault();
-    const dados = new FormData(evento.currentTarget);
-    void enviarSenha(String(dados.get('senha') ?? ''));
+  async function ativar() {
+    setAtivando(true);
+    try {
+      await sincronizacao.ativar();
+    } finally {
+      setAtivando(false);
+    }
   }
 
-  if (iniciando) return <p role="status" className="text-xs text-ink-muted">Abrindo conta…</p>;
-  if (indisponivel) return <p className="text-xs text-ink-muted">A conexão de conta ainda não está disponível nesta versão.</p>;
+  return (
+    <div className="space-y-3 rounded-xl bg-subtle p-4">
+      <div className="flex items-start gap-3" role="status">
+        <span className={`grid h-8 w-8 shrink-0 place-items-center rounded-lg ${precisaAtencao ? 'bg-warning-bg text-warning-ink' : 'bg-panel text-ink-secondary'}`}>
+          <Icone aria-hidden="true" className={`h-4 w-4 ${emAndamento ? 'motion-safe:animate-spin' : ''}`} />
+        </span>
+        <div className="min-w-0">
+          <p className="text-sm font-semibold text-ink">{rotulo}</p>
+          <p className="mt-1 text-xs leading-relaxed text-ink-secondary">{texto}</p>
+        </div>
+      </div>
+      {fase === 'desligada' && (
+        <Botao variante="contraste" disabled={ativando} onClick={() => void ativar()}>
+          {ativando ? 'Ativando…' : 'Ativar sincronização'}
+        </Botao>
+      )}
+      {fase === 'erro' && !semConexao && <Botao onClick={sincronizacao.tentarNovamente}>Tentar novamente</Botao>}
+    </div>
+  );
+}
+
+export function PainelConta({ dados, sincronizacao, fase, resumo, aoFechar }: PainelContaProps) {
+  const janela = useRef<HTMLDialogElement>(null);
+  const titulo = useRef<HTMLHeadingElement>(null);
+
+  useEffect(() => {
+    const dialogo = janela.current;
+    if (!dialogo) return;
+    dialogo.showModal();
+    titulo.current?.focus();
+    return () => dialogo.close();
+  }, []);
 
   return (
-    <section aria-label="Conta dos Lembretes" aria-busy={ocupado} className="space-y-3">
-      {conta ? (
-        <div className="flex flex-wrap items-center gap-3">
-          <p className="text-xs text-ink">Conectado como {conta.email}</p>
-          <Botao disabled={ocupado} onClick={() => void sair()}>Sair da conta</Botao>
-        </div>
-      ) : (
-        <form onSubmit={enviar} className="max-w-sm space-y-3">
-          <label className="block space-y-1 text-xs text-ink">
-            <span>E-mail</span>
-            <CampoTexto name="email" type="email" autoComplete="username" required value={email}
-              onChange={(ev) => setEmail(ev.target.value)} aria-describedby={erro ? 'conta-erro' : undefined} />
-          </label>
-          {acao !== 'redefinir' && (
-            <label className="block space-y-1 text-xs text-ink">
-              <span>Senha</span>
-              <CampoTexto key={acao} name="senha" type="password" required minLength={acao === 'criar' ? 6 : undefined}
-                autoComplete={acao === 'criar' ? 'new-password' : 'current-password'}
-                aria-describedby={erro ? 'conta-erro' : undefined} />
-            </label>
-          )}
-          <div className="flex flex-wrap items-center gap-2">
-            <Botao type="submit" variante="primario" disabled={ocupado}>{ocupado ? 'Aguarde…' : rotulos[acao]}</Botao>
-            {acao === 'entrar' ? (
-              <>
-                <Botao variante="fantasma" disabled={ocupado} onClick={() => mudarAcao('criar')}>Criar conta</Botao>
-                <Botao variante="fantasma" disabled={ocupado} onClick={() => mudarAcao('redefinir')}>Esqueci a senha</Botao>
-              </>
-            ) : (
-              <Botao variante="fantasma" disabled={ocupado} onClick={() => mudarAcao('entrar')}>Voltar para entrar</Botao>
-            )}
+    <dialog
+      ref={janela}
+      aria-labelledby="conta-titulo"
+      aria-describedby="conta-descricao"
+      onCancel={(evento) => { evento.preventDefault(); aoFechar(); }}
+      onClick={(evento) => { if (evento.target === evento.currentTarget) aoFechar(); }}
+      style={{ boxShadow: 'var(--shadow-elevated)' }}
+      className="m-auto max-h-dvh w-11/12 max-w-md overflow-y-auto rounded-2xl border border-border-subtle bg-panel p-0 text-ink backdrop:bg-overlay"
+    >
+      <div className="relative space-y-6 p-6 sm:p-8">
+        <Botao variante="fantasma" apenasIcone aria-label="Fechar conta" onClick={aoFechar}
+          className="absolute right-4 top-4">
+          <X aria-hidden="true" className="h-4 w-4" />
+        </Botao>
+        <div className="space-y-4 pr-8">
+          <span aria-hidden="true" className="grid h-12 w-12 place-items-center rounded-xl bg-brand-soft text-ink">
+            <Cloud className="h-5 w-5" />
+          </span>
+          <div className="space-y-2">
+            <h2 ref={titulo} tabIndex={-1} id="conta-titulo" className="text-2xl font-semibold leading-tight tracking-tight outline-none">
+              Conta conectada
+            </h2>
+            <p id="conta-descricao" className="break-all text-sm leading-relaxed text-ink-secondary">{dados.conta?.email}</p>
           </div>
-        </form>
-      )}
-      {conta && sincronizacaoDisponivel && sincronizacao.uid === conta.uid && (
-        <div className="space-y-2 text-xs text-ink-muted" role="status">
-          {sincronizacao.fase === 'desligada' && (
-            <>
-              <p>Vincule este computador para reunir seus lembretes e imagens nesta conta.</p>
-              <Botao variante="primario" onClick={() => void sincronizacao.ativar()}>Ativar sincronização neste computador</Botao>
-            </>
-          )}
-          {sincronizacao.fase === 'outra-conta' && <p>Entre com a conta vinculada aos lembretes deste computador.</p>}
-          {sincronizacao.fase === 'sincronizando' && <p>Sincronizando lembretes e imagens…</p>}
-          {sincronizacao.fase === 'em-dia' && <p>Lembretes e imagens em dia.</p>}
-          {sincronizacao.fase === 'erro' && (
-            <>
-              <p>A sincronização encontrou um problema. Seus lembretes continuam disponíveis neste computador.</p>
-              <Botao onClick={sincronizacao.tentarNovamente}>Tentar novamente</Botao>
-            </>
-          )}
         </div>
-      )}
-      {erro && <p role="alert" id="conta-erro" className="text-xs text-danger">{erro}</p>}
-      {aviso && <p role="status" className="text-xs text-ink-muted">{aviso}</p>}
-    </section>
+        <div className="space-y-4">
+          {fase && <StatusSincronizacao fase={fase} resumo={resumo} sincronizacao={sincronizacao} />}
+          {dados.erro && <p role="alert" className="text-xs text-danger">{dados.erro}</p>}
+          <Botao variante="fantasma" disabled={dados.ocupado} onClick={() => void dados.sair()}>
+            <LogOut aria-hidden="true" className="h-4 w-4" />{dados.ocupado ? 'Saindo…' : 'Sair da conta'}
+          </Botao>
+        </div>
+      </div>
+    </dialog>
   );
 }

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { FirebaseError } from 'firebase/app';
+import type { AcaoConta } from '../contracts/entradaConta';
 import {
   criarConta,
   entrarNaConta,
@@ -8,8 +9,6 @@ import {
   sairDaConta,
   type ContaLembretes,
 } from '../services/contaService';
-
-type Acao = 'entrar' | 'criar' | 'redefinir';
 
 function mensagemDeErro(erro: unknown) {
   if (erro instanceof FirebaseError) {
@@ -28,7 +27,7 @@ export function useConta() {
   const [conta, setConta] = useState<ContaLembretes | null>(null);
   const [iniciando, setIniciando] = useState(true);
   const [indisponivel, setIndisponivel] = useState(false);
-  const [acao, setAcao] = useState<Acao>('entrar');
+  const [acao, setAcao] = useState<AcaoConta>('entrar');
   const [email, setEmail] = useState('');
   const [ocupado, setOcupado] = useState(false);
   const [erro, setErro] = useState('');
@@ -46,7 +45,7 @@ export function useConta() {
     }
   }, []);
 
-  function mudarAcao(novaAcao: Acao) {
+  function mudarAcao(novaAcao: AcaoConta) {
     setAcao(novaAcao);
     setErro('');
     setAviso('');

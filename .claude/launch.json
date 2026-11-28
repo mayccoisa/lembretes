@@ -1,0 +1,12 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "lembretes-dev-emulador",
+      "runtimeExecutable": "npm",
+      "runtimeArgs": ["run", "dev"],
+      "env": { "VITE_FIREBASE_EMULADOR": "true" },
+      "port": 1420
+    }
+  ]
+}

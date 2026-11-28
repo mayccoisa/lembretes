@@ -1,0 +1,108 @@
+import { useEffect, useRef } from 'react';
+import { ArrowLeft, ArrowRight, Laptop, Moon, Sun } from 'lucide-react';
+import type { AcaoConta, OrigemFormularioConta, TelaEntradaConta as EstadoTela } from '../../contracts/entradaConta';
+import type { useConta } from '../../hooks/useConta';
+import { IconeLacinhoDiscreto } from '../arte/IconeLacinhoDiscreto';
+import { Botao } from '../ui/Botao';
+import { FormularioConta, textosFormulario } from './FormularioConta';
+
+interface Props {
+  tela: Exclude<EstadoTela, 'mural'>;
+  dados: ReturnType<typeof useConta>;
+  origem: OrigemFormularioConta | null;
+  tema: 'claro' | 'escuro';
+  aoAlternarTema: () => void;
+  aoEscolher: (acao: AcaoConta) => void;
+  aoContinuarLocalmente: () => void;
+  aoVoltar: () => void;
+}
+
+export function TelaEntradaConta({ tela, dados, origem, tema, aoAlternarTema, aoEscolher, aoContinuarLocalmente, aoVoltar }: Props) {
+  const titulo = useRef<HTMLHeadingElement>(null);
+  const boasVindas = tela === 'boas-vindas';
+  const aguardando = tela === 'aguardando';
+  const texto = boasVindas || aguardando ? null : textosFormulario[tela];
+
+  useEffect(() => { if (boasVindas) titulo.current?.focus(); }, [boasVindas]);
+
+  return (
+    <main aria-labelledby="entrada-conta-titulo"
+      onKeyDown={(evento) => {
+        if (evento.key === 'Escape' && origem) {
+          evento.preventDefault();
+          aoVoltar();
+        }
+      }}
+      className="grid min-h-dvh bg-panel text-ink md:grid-cols-2">
+      <div className="flex flex-col gap-6 bg-brand-soft px-6 py-6 sm:px-12 md:justify-between md:gap-12 md:py-12">
+        <div className="flex items-center gap-2 text-sm font-semibold">
+          <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-lg bg-panel">
+            <IconeLacinhoDiscreto tamanho={20} corTracoCss="var(--text-primary)" />
+          </span>
+          Lembretes
+        </div>
+        <div className="max-w-sm space-y-4 md:my-auto">
+          <div aria-hidden="true" className="hidden h-20 w-20 place-items-center rounded-2xl bg-panel md:grid">
+            <IconeLacinhoDiscreto tamanho={32} corTracoCss="var(--text-primary)" />
+          </div>
+          <p className="text-2xl font-semibold leading-tight tracking-tight md:text-4xl">Seus lembretes vão com você.</p>
+          <p className="hidden text-sm leading-relaxed md:block">Reúna seus laços, listas e imagens em uma conta para acessar de qualquer computador.</p>
+        </div>
+      </div>
+
+      <div className="flex min-w-0 flex-col px-6 py-4 sm:px-12 md:py-8">
+        <div className="flex min-h-8 items-center justify-between gap-2">
+          {origem ? (
+            <Botao variante="fantasma" onClick={aoVoltar}>
+              <ArrowLeft aria-hidden="true" className="h-4 w-4" />{origem === 'mural' ? 'Voltar ao mural' : 'Voltar ao início'}
+            </Botao>
+          ) : <span />}
+          <Botao variante="fantasma" apenasIcone onClick={aoAlternarTema}
+            aria-label={tema === 'claro' ? 'Mudar para tema escuro' : 'Mudar para tema claro'}>
+            {tema === 'claro' ? <Moon aria-hidden="true" className="h-4 w-4" /> : <Sun aria-hidden="true" className="h-4 w-4" />}
+          </Botao>
+        </div>
+
+        <div className="mx-auto my-auto w-full max-w-sm space-y-6 py-8">
+          <div className="space-y-2">
+            <h1 ref={titulo} id="entrada-conta-titulo" tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none sm:text-3xl">
+              {texto?.titulo ?? (aguardando ? 'Abrindo Lembretes…' : 'Boas-vindas')}
+            </h1>
+            <p className="text-sm leading-relaxed text-ink-secondary">
+              {texto?.descricao ?? (aguardando ? 'Conferindo sua sessão.' : 'Entre para sincronizar seus lembretes ou comece neste computador.')}
+            </p>
+          </div>
+
+          {aguardando ? (
+            <>
+              <p role="status" className="sr-only">Conferindo sua sessão</p>
+              {!origem && <Botao variante="fantasma" onClick={aoContinuarLocalmente}>Continuar neste computador</Botao>}
+            </>
+          ) : boasVindas ? (
+            <div className="space-y-3">
+              <Botao variante="contraste" className="w-full justify-center" onClick={() => aoEscolher('entrar')}>
+                Entrar <ArrowRight aria-hidden="true" className="h-4 w-4" />
+              </Botao>
+              <Botao className="w-full justify-center" onClick={() => aoEscolher('criar')}>Criar conta</Botao>
+              <div className="border-t border-border-subtle pt-3">
+                <Botao variante="fantasma" className="w-full justify-center" onClick={aoContinuarLocalmente}>
+                  <Laptop aria-hidden="true" className="h-4 w-4" /> Continuar neste computador
+                </Botao>
+              </div>
+            </div>
+          ) : (
+            <>
+              <FormularioConta key={tela} dados={dados} />
+              <div className="flex flex-wrap items-center gap-2 border-t border-border-subtle pt-3">
+                {tela === 'entrar' ? (
+                  <><span className="text-xs text-ink-secondary">Ainda sem conta?</span>
+                    <Botao variante="fantasma" disabled={dados.ocupado} onClick={() => aoEscolher('criar')}>Criar conta</Botao></>
+                ) : <Botao variante="fantasma" disabled={dados.ocupado} onClick={() => aoEscolher('entrar')}>Voltar para entrar</Botao>}
+              </div>
+            </>
+          )}
+        </div>
+      </div>
+    </main>
+  );
+}

@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useState, type ReactNode } from 'react';
 import {
   Bell,
   BellRing,
@@ -35,9 +35,7 @@ import { useLacos } from './hooks/useLacos';
 import { usePreferencias } from './hooks/usePreferencias';
 
 type AbaMural = 'ativo' | 'agendado' | 'desfeito';
-const PainelConta = lazy(() => import('./components/mural/PainelConta'));
-const ControladorSincronizacao = lazy(() => import('./hooks/useSincronizacao')
-  .then((modulo) => ({ default: modulo.ControladorSincronizacao })));
+const FluxoConta = lazy(() => import('./components/conta/FluxoConta'));
 const contaDisponivel = Boolean(import.meta.env.VITE_FIREBASE_PROJECT_ID && import.meta.env.VITE_FIREBASE_API_KEY)
   || (import.meta.env.DEV && import.meta.env.VITE_FIREBASE_EMULADOR === 'true');
 
@@ -67,6 +65,7 @@ export function App() {
   const modoJanelaWidget = detectarModoJanelaWidget();
   const [busca, setBusca] = useState('');
   const [aba, setAba] = useState<AbaMural>('ativo');
+  const [ultimaCaptura, setUltimaCaptura] = useState(0);
   const [somenteHoje, setSomenteHoje] = useState(false);
   const [faixaHojeDispensada, setFaixaHojeDispensada] = useState(false);
   const [lacoEditando, setLacoEditando] = useState<Laco | null>(null);
@@ -75,19 +74,17 @@ export function App() {
   );
   const [modalAtalhoAberto, setModalAtalhoAberto] = useState(false);
   const [modalHojeAberto, setModalHojeAberto] = useState(false);
-  const [painelContaAberto, setPainelContaAberto] = useState(false);
-  const [iniciarSincronizacao, setIniciarSincronizacao] = useState(false);
 
   const prefs = usePreferencias();
   const lacos = useLacos(busca, somenteHoje && aba === 'ativo');
   const atualizacao = useAtualizacao(!modoJanelaWidget);
   const corFundoWidget = useCorFundoWidget(modoJanelaWidget);
 
-  useEffect(() => {
-    if (modoJanelaWidget || !contaDisponivel || !prefs.emTauri) return;
-    const timer = setTimeout(() => setIniciarSincronizacao(true), 750);
-    return () => clearTimeout(timer);
-  }, [modoJanelaWidget, prefs.emTauri]);
+  if (!modoJanelaWidget && lacos.gatilhoFocoNovo !== ultimaCaptura) {
+    setUltimaCaptura(lacos.gatilhoFocoNovo);
+    setAba('ativo');
+    setSomenteHoje(false);
+  }
 
   if (modoJanelaWidget) {
     return (
@@ -108,11 +105,8 @@ export function App() {
   const temAtivosNaVisao =
     lacos.ativosFixados.length > 0 || lacos.ativosOutros.length > 0;
 
-  return (
+  const renderizarMural = (controleConta?: ReactNode) => (
     <div className="min-h-screen bg-canvas text-ink transition-colors">
-      {iniciarSincronizacao && (
-        <Suspense fallback={null}><ControladorSincronizacao /></Suspense>
-      )}
       {!prefs.emTauri && prefs.modoAtalho === 'flutuante' && (
         <DedoFlutuanteWidget
           modoJanelaNativa={false}
@@ -172,10 +166,6 @@ export function App() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {contaDisponivel && (
-              <Botao aria-controls="painel-conta" aria-expanded={painelContaAberto}
-                onClick={() => setPainelContaAberto((aberto) => !aberto)}>Conta</Botao>
-            )}
             <AlternadorAba
               valor={aba}
               aoMudar={(nova) => {
@@ -262,17 +252,9 @@ export function App() {
                 <Sun className="h-4 w-4" />
               )}
             </Botao>
+            {controleConta}
           </div>
         </div>
-        {contaDisponivel && (
-          <div id="painel-conta" hidden={!painelContaAberto} className="mx-auto max-w-6xl px-4 pb-4">
-            {painelContaAberto && (
-              <Suspense fallback={<p role="status" className="text-xs text-ink-muted">Abrindo conta…</p>}>
-                <PainelConta sincronizacaoDisponivel={prefs.emTauri} />
-              </Suspense>
-            )}
-          </div>
-        )}
       </header>
 
       <main className="mx-auto max-w-6xl px-4 py-6 space-y-6">
@@ -591,5 +573,18 @@ export function App() {
         />
       )}
     </div>
+  );
+
+  if (!contaDisponivel) return renderizarMural();
+
+  return (
+    <Suspense fallback={lacos.gatilhoFocoNovo > 0 ? renderizarMural() : (
+      <div role="status" className="grid min-h-dvh place-items-center bg-canvas p-6 text-sm text-ink-secondary">
+        Abrindo Lembretes…
+      </div>
+    )}>
+      <FluxoConta renderizarMural={renderizarMural} sincronizacaoDisponivel={prefs.emTauri}
+        gatilhoCaptura={lacos.gatilhoFocoNovo} tema={prefs.tema} aoAlternarTema={prefs.alternarTema} />
+    </Suspense>
   );
 }

@@ -1,0 +1,222 @@
+/*
+ * Site público do Lembretes. Cores espelham src/theme/tokens.css (BoardUI carmim):
+ * claro em :root, escuro por prefers-color-scheme. Peso máximo 600.
+ */
+:root {
+  --bg-canvas: #fbf8f4;
+  --bg-panel: #ffffff;
+  --border-subtle: #e7dfd4;
+  --text-primary: #211c18;
+  --text-secondary: #5c5248;
+  --fita-viva: #e0314b;
+  --botao-bg: #dc2440;
+  --botao-bg-hover: #b91933;
+  --botao-texto: #ffffff;
+  --link: #b91933;
+  --foco: #211c18;
+  --shadow-card: 0 2px 8px rgba(33, 28, 24, 0.06), 0 1px 2px rgba(33, 28, 24, 0.05);
+  color-scheme: light dark;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg-canvas: #161311;
+    --bg-panel: #201c19;
+    --border-subtle: #38302b;
+    --text-primary: #f6f1eb;
+    --text-secondary: #c5b9ad;
+    --fita-viva: #ff5c74;
+    --botao-bg: #dc2440;
+    --botao-bg-hover: #b91933;
+    --link: #fda1ac;
+    --foco: #f6f1eb;
+    --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.3);
+  }
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html { scroll-behavior: smooth; }
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
+
+body {
+  margin: 0;
+  background: var(--bg-canvas);
+  color: var(--text-primary);
+  font-family: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, sans-serif;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.6;
+  -webkit-font-smoothing: antialiased;
+}
+
+a { color: var(--link); text-underline-offset: 3px; }
+a:hover { text-decoration-thickness: 2px; }
+
+:focus-visible {
+  outline: 2px solid var(--foco);
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+
+.pular {
+  position: absolute;
+  inset-inline-start: 16px;
+  inset-block-start: -48px;
+  padding: 8px 12px;
+  background: var(--bg-panel);
+  color: var(--text-primary);
+  border-radius: 8px;
+}
+.pular:focus { inset-block-start: 12px; }
+
+.topo, main, .rodape {
+  max-width: 960px;
+  margin-inline: auto;
+  padding-inline: 16px;
+}
+
+.topo {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 16px;
+}
+
+.marca {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-primary);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 1.0625rem;
+}
+
+.topo nav { display: flex; gap: 20px; }
+.topo nav a {
+  color: var(--text-secondary);
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 0.9375rem;
+}
+.topo nav a:hover { color: var(--text-primary); }
+
+.lacinho {
+  stroke: var(--fita-viva);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+.lacinho-grande { stroke-width: 1.1; }
+
+.heroi {
+  text-align: center;
+  padding-block: 48px 64px;
+}
+
+h1, h2, h3 { font-weight: 600; line-height: 1.2; margin: 0; letter-spacing: -0.01em; }
+
+h1 {
+  font-size: clamp(2rem, 5.5vw, 3.25rem);
+  margin-block-start: 16px;
+  text-wrap: balance;
+}
+
+.lead {
+  max-width: 34rem;
+  margin: 16px auto 0;
+  color: var(--text-secondary);
+  font-size: 1.125rem;
+  text-wrap: pretty;
+}
+
+.acoes {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 12px;
+  margin-block-start: 32px;
+}
+
+.botao {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding-inline: 24px;
+  border-radius: 12px;
+  font-weight: 600;
+  font-size: 1rem;
+  text-decoration: none;
+  transition-property: background-color, transform;
+  transition-duration: 150ms;
+}
+.botao:active { transform: scale(0.96); }
+@media (prefers-reduced-motion: reduce) { .botao { transition: none; } .botao:active { transform: none; } }
+
+.botao-primario { background: var(--botao-bg); color: var(--botao-texto); }
+.botao-primario:hover { background: var(--botao-bg-hover); }
+
+.botao-secundario {
+  background: var(--bg-panel);
+  color: var(--text-primary);
+  border: 1px solid var(--border-subtle);
+}
+
+.nota {
+  margin-block-start: 16px;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+}
+
+.secao { padding-block: 48px; }
+.secao h2 { font-size: 1.75rem; }
+
+.recursos {
+  list-style: none;
+  padding: 0;
+  margin: 24px 0 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 210px), 1fr));
+  gap: 16px;
+}
+
+.recursos li, .versao {
+  background: var(--bg-panel);
+  border-radius: 16px;
+  box-shadow: var(--shadow-card);
+  padding: 20px;
+}
+
+.recursos h3 { font-size: 1.0625rem; }
+.recursos p { margin: 8px 0 0; color: var(--text-secondary); font-size: 0.9375rem; }
+
+.versoes { display: grid; gap: 16px; margin-block-start: 24px; }
+
+.versao h3 { font-size: 1.125rem; }
+.versao h3 time { font-weight: 400; color: var(--text-secondary); font-size: 0.9375rem; margin-inline-start: 8px; }
+.versao h4 {
+  margin: 16px 0 4px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+.versao ul { margin: 0; padding-inline-start: 20px; }
+.versao li { margin-block: 6px; color: var(--text-secondary); }
+.versao li strong { color: var(--text-primary); font-weight: 600; }
+.versao code {
+  font-family: ui-monospace, "Cascadia Code", Consolas, monospace;
+  font-size: 0.875em;
+}
+
+.rodape {
+  padding-block: 32px 48px;
+  color: var(--text-secondary);
+  font-size: 0.875rem;
+  text-align: center;
+}

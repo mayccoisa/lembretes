@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Lembretes · seus lembretes vão com você</title>
+  <meta name="description" content="Lembretes é um app leve para Windows: cada lembrança é um laço que você amarra no mural e desfaz ao concluir.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="stylesheet" href="/estilo.css">
+</head>
+<body>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="topo">
+    <a class="marca" href="/" aria-label="Lembretes, página inicial">
+      <svg class="lacinho" width="28" height="28" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M10.2 10.6C7.5 7.2 3.4 8.2 3.4 11.4C3.4 14.6 7.5 15.6 10.2 12.2"/>
+        <path d="M13.8 10.6C16.5 7.2 20.6 8.2 20.6 11.4C20.6 14.6 16.5 15.6 13.8 12.2"/>
+        <path d="M10.8 13.2L7.8 18.8"/>
+        <path d="M13.2 13.2L16.2 18.8"/>
+        <circle cx="12" cy="11.4" r="1.95"/>
+      </svg>
+      <span>Lembretes</span>
+    </a>
+    <nav aria-label="Seções">
+      <a href="#recursos">Recursos</a>
+      <a href="#novidades">Novidades</a>
+    </nav>
+  </header>
+
+  <main id="conteudo">
+    <section class="heroi" aria-labelledby="titulo">
+      <svg class="lacinho lacinho-grande" width="96" height="96" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+        <path d="M10.2 10.6C7.5 7.2 3.4 8.2 3.4 11.4C3.4 14.6 7.5 15.6 10.2 12.2"/>
+        <path d="M13.8 10.6C16.5 7.2 20.6 8.2 20.6 11.4C20.6 14.6 16.5 15.6 13.8 12.2"/>
+        <path d="M10.8 13.2L7.8 18.8"/>
+        <path d="M13.2 13.2L16.2 18.8"/>
+        <circle cx="12" cy="11.4" r="1.95"/>
+      </svg>
+      <h1 id="titulo">Seus lembretes vão com você</h1>
+      <p class="lead">Cada lembrança é um laço que você amarra no mural em segundos e desfaz ao concluir. Leve, nativo do Windows, sem projetos nem cronômetro.</p>
+      <div class="acoes">
+        <a class="botao botao-primario" href="https://github.com/mayccoisa/lembretes/releases/latest/download/lembretes.exe">Baixar para Windows</a>
+        <!-- RESERVADO: "Abrir no navegador" liga na fatia 3 (mural web em /app). Ver scripts/build-site.mjs, ABRIR_NO_NAVEGADOR. -->
+        <!--ABRIR_NO_NAVEGADOR-->
+      </div>
+      <p class="nota">Versão <!--VERSAO--> para Windows ·<a href="https://github.com/mayccoisa/lembretes/releases/latest">ver todas as versões</a></p>
+    </section>
+
+    <section id="recursos" class="secao" aria-labelledby="titulo-recursos">
+      <h2 id="titulo-recursos">O que é</h2>
+      <ul class="recursos">
+        <li>
+          <h3>Mural no estilo Keep</h3>
+          <p>Título opcional, texto livre ou checklist marcável direto no card, seis cores de fita, fixar no topo, busca instantânea e temas claro e escuro.</p>
+        </li>
+        <li>
+          <h3>Nada se perde</h3>
+          <p>Clicar fora ou apertar Esc salva sozinho. O rascunho é gravado a cada tecla e o histórico de versões fica no seu computador.</p>
+        </li>
+        <li>
+          <h3>Sempre à mão</h3>
+          <p>Bolinha flutuante arrastável ou ícone na barra do Windows, atalho global Ctrl+Alt+L e alerta nativo no horário do lembrete.</p>
+        </li>
+        <li>
+          <h3>Sincronização opcional</h3>
+          <p>Entre com o mesmo e-mail em cada computador e ative a sincronização: lembretes, checklists e imagens acompanham a sua conta.</p>
+        </li>
+      </ul>
+    </section>
+
+    <section id="novidades" class="secao" aria-labelledby="titulo-novidades">
+      <h2 id="titulo-novidades">Novidades</h2>
+      <!--NOVIDADES-->
+      <p class="nota"><a href="https://github.com/mayccoisa/lembretes/releases">Histórico completo no GitHub</a></p>
+    </section>
+  </main>
+
+  <footer class="rodape">
+    <p>Lembretes · feito por Maykcoisa</p>
+  </footer>
+</body>
+</html>
