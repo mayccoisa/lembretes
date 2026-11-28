@@ -33,8 +33,10 @@ import { useAtualizacao } from './hooks/useAtualizacao';
 import { useCorFundoWidget } from './hooks/useCorFundoWidget';
 import { useLacos } from './hooks/useLacos';
 import { usePreferencias } from './hooks/usePreferencias';
+import { recursosDaPlataforma } from './services/plataforma';
 
 type AbaMural = 'ativo' | 'agendado' | 'desfeito';
+const recursos = recursosDaPlataforma();
 const FluxoConta = lazy(() => import('./components/conta/FluxoConta'));
 const contaDisponivel = Boolean(import.meta.env.VITE_FIREBASE_PROJECT_ID && import.meta.env.VITE_FIREBASE_API_KEY)
   || (import.meta.env.DEV && import.meta.env.VITE_FIREBASE_EMULADOR === 'true');
@@ -77,7 +79,7 @@ export function App() {
 
   const prefs = usePreferencias();
   const lacos = useLacos(busca, somenteHoje && aba === 'ativo');
-  const atualizacao = useAtualizacao(!modoJanelaWidget);
+  const atualizacao = useAtualizacao(!modoJanelaWidget && recursos.autoUpdate);
   const corFundoWidget = useCorFundoWidget(modoJanelaWidget);
 
   if (!modoJanelaWidget && lacos.gatilhoFocoNovo !== ultimaCaptura) {
@@ -107,7 +109,7 @@ export function App() {
 
   const renderizarMural = (controleConta?: ReactNode) => (
     <div className="min-h-screen bg-canvas text-ink transition-colors">
-      {!prefs.emTauri && prefs.modoAtalho === 'flutuante' && (
+      {recursos.widget && !prefs.emTauri && prefs.modoAtalho === 'flutuante' && (
         <DedoFlutuanteWidget
           modoJanelaNativa={false}
           tom={prefs.tomAtalho}
@@ -202,26 +204,30 @@ export function App() {
               <span>Hoje ({lacos.totalVencendoHoje})</span>
             </Botao>
 
+            {recursos.autoUpdate && (
             <Botao
-              variante="suave"
-              onClick={atualizacao.verificarAgora}
-              disabled={atualizacao.verificando || atualizacao.instalando}
-              title={`Versão atual v${atualizacao.versaoAtual} · Clique para procurar nova release`}
-            >
-              <RefreshCw
-                className={`h-3.5 w-3.5 ${atualizacao.verificando ? 'animate-spin' : ''}`}
-              />
-              <span>v{atualizacao.versaoAtual}</span>
-            </Botao>
+                variante="suave"
+                onClick={atualizacao.verificarAgora}
+                disabled={atualizacao.verificando || atualizacao.instalando}
+                title={`Versão atual v${atualizacao.versaoAtual} · Clique para procurar nova release`}
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${atualizacao.verificando ? 'animate-spin' : ''}`}
+                />
+                <span>v{atualizacao.versaoAtual}</span>
+              </Botao>
+            )}
 
+            {recursos.widget && (
             <Botao
-              variante="suave"
-              onClick={() => setModalAtalhoAberto(true)}
-              title="Escolher entre bolinha flutuante ou ícone na barra de ferramentas"
-            >
-              <SlidersHorizontal className="h-3.5 w-3.5" />
-              <span>{prefs.modoAtalho === 'barra' ? 'Na barra' : 'Flutuante'}</span>
-            </Botao>
+                variante="suave"
+                onClick={() => setModalAtalhoAberto(true)}
+                title="Escolher entre bolinha flutuante ou ícone na barra de ferramentas"
+              >
+                <SlidersHorizontal className="h-3.5 w-3.5" />
+                <span>{prefs.modoAtalho === 'barra' ? 'Na barra' : 'Flutuante'}</span>
+              </Botao>
+            )}
 
             <Botao
               variante="suave"
@@ -478,6 +484,7 @@ export function App() {
 
       {modalHojeAberto && (
         <ModalNotificacoesHoje
+          notificacoesNativas={recursos.notificacoesNativas}
           vencendoHoje={lacos.vencendoHoje}
           filtroHojeAtivo={somenteHoje}
           aoAlternarFiltroHoje={() => {
@@ -485,7 +492,7 @@ export function App() {
             setSomenteHoje(!somenteHoje);
           }}
           aoSelecionarLaco={setLacoEditando}
-          aoTestarAlertaWindows={lacos.enviarNotificacaoResumoHoje}
+          aoTestarAlertaWindows={recursos.notificacoesNativas ? lacos.enviarNotificacaoResumoHoje : undefined}
           aoFechar={() => setModalHojeAberto(false)}
         />
       )}
@@ -555,7 +562,7 @@ export function App() {
         </div>
       )}
 
-      {atualizacao.infoPendente && (
+      {recursos.autoUpdate && atualizacao.infoPendente && (
         <ModalConfirmarAtualizacao
           info={atualizacao.infoPendente}
           instalando={atualizacao.instalando}
@@ -566,7 +573,7 @@ export function App() {
         />
       )}
 
-      {atualizacao.novidadesPosUpdate && (
+      {recursos.autoUpdate && atualizacao.novidadesPosUpdate && (
         <ModalMelhoriasVersao
           novidades={atualizacao.novidadesPosUpdate}
           aoFechar={atualizacao.fecharModalMelhorias}

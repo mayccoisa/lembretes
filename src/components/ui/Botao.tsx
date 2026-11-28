@@ -2,11 +2,15 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
 export type VarianteBotao = 'primario' | 'contraste' | 'suave' | 'fantasma' | 'perigo';
 
-interface BotaoProps extends ButtonHTMLAttributes<HTMLButtonElement> {
+interface BaseBotao extends ButtonHTMLAttributes<HTMLButtonElement> {
   variante?: VarianteBotao;
-  apenasIcone?: boolean;
   children: ReactNode;
 }
+
+/** Botão só de ícone exige nome acessível no tipo: sem texto visível, o leitor de tela depende dele. */
+type BotaoProps =
+  | (BaseBotao & { apenasIcone?: false })
+  | (BaseBotao & { apenasIcone: true; 'aria-label': string });
 
 const ESTILOS_VARIANTE: Record<VarianteBotao, string> = {
   primario:

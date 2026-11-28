@@ -13,7 +13,7 @@ interface Props {
   tema: 'claro' | 'escuro';
   aoAlternarTema: () => void;
   aoEscolher: (acao: AcaoConta) => void;
-  aoContinuarLocalmente: () => void;
+  aoContinuarLocalmente?: () => void;
   aoVoltar: () => void;
 }
 
@@ -69,14 +69,14 @@ export function TelaEntradaConta({ tela, dados, origem, tema, aoAlternarTema, ao
               {texto?.titulo ?? (aguardando ? 'Abrindo Lembretes…' : 'Boas-vindas')}
             </h1>
             <p className="text-sm leading-relaxed text-ink-secondary">
-              {texto?.descricao ?? (aguardando ? 'Conferindo sua sessão.' : 'Entre para sincronizar seus lembretes ou comece neste computador.')}
+              {texto?.descricao ?? (aguardando ? 'Conferindo sua sessão.' : (aoContinuarLocalmente ? 'Entre para sincronizar seus lembretes ou comece neste computador.' : 'Entre na sua conta para ver seus lembretes.'))}
             </p>
           </div>
 
           {aguardando ? (
             <>
               <p role="status" className="sr-only">Conferindo sua sessão</p>
-              {!origem && <Botao variante="fantasma" onClick={aoContinuarLocalmente}>Continuar neste computador</Botao>}
+              {!origem && aoContinuarLocalmente && <Botao variante="fantasma" onClick={aoContinuarLocalmente}>Continuar neste computador</Botao>}
             </>
           ) : boasVindas ? (
             <div className="space-y-3">
@@ -84,11 +84,13 @@ export function TelaEntradaConta({ tela, dados, origem, tema, aoAlternarTema, ao
                 Entrar <ArrowRight aria-hidden="true" className="h-4 w-4" />
               </Botao>
               <Botao className="w-full justify-center" onClick={() => aoEscolher('criar')}>Criar conta</Botao>
-              <div className="border-t border-border-subtle pt-3">
-                <Botao variante="fantasma" className="w-full justify-center" onClick={aoContinuarLocalmente}>
-                  <Laptop aria-hidden="true" className="h-4 w-4" /> Continuar neste computador
-                </Botao>
-              </div>
+              {aoContinuarLocalmente && (
+                <div className="border-t border-border-subtle pt-3">
+                  <Botao variante="fantasma" className="w-full justify-center" onClick={aoContinuarLocalmente}>
+                    <Laptop aria-hidden="true" className="h-4 w-4" /> Continuar neste computador
+                  </Botao>
+                </div>
+              )}
             </div>
           ) : (
             <>

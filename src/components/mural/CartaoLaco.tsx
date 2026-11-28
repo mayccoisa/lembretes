@@ -16,6 +16,7 @@ import {
   type Laco,
 } from '../../contracts/laco';
 import { AnimacaoLacoCard } from '../arte/AnimacaoLacoCard';
+import { useEstadoFonteWeb } from '../../hooks/useEstadoFonteWeb';
 import { Botao } from '../ui/Botao';
 import { Insignia } from '../ui/Insignia';
 
@@ -54,6 +55,8 @@ export function CartaoLaco({
   aoAmpliarImagem,
 }: CartaoLacoProps) {
   const [saindo, setSaindo] = useState(false);
+  const estadoWeb = useEstadoFonteWeb();
+  const imagemNaoSalva = estadoWeb.imagensComFalha.has(laco.id);
 
   const estaAgendado = lacoEstaOcultoAteProximoCiclo(laco);
   const estaAtivo = laco.estado === 'ativo' && !estaAgendado;
@@ -103,6 +106,14 @@ export function CartaoLaco({
           <span className="absolute bottom-2 right-2 inline-flex h-6 w-6 items-center justify-center rounded-md bg-panel/85 text-ink opacity-0 group-hover/img:opacity-100 transition-opacity">
             <Maximize2 className="h-3.5 w-3.5" />
           </span>
+        </div>
+      )}
+
+      {imagemNaoSalva && (
+        <div role="status" onClick={(ev) => ev.stopPropagation()}
+          className="flex items-center justify-between gap-2 bg-warning-bg ps-3 pe-1 py-1 text-xs text-warning-ink">
+          <span>Não foi possível salvar a imagem. O texto já está salvo.</span>
+          <Botao variante="fantasma" onClick={estadoWeb.tentarDeNovo}>Tentar de novo</Botao>
         </div>
       )}
 
@@ -158,6 +169,7 @@ export function CartaoLaco({
               >
                 <input
                   type="checkbox"
+                  aria-label={item.texto || 'Item sem texto'}
                   checked={item.concluido}
                   onChange={() => {}}
                   disabled={!estaAtivo}

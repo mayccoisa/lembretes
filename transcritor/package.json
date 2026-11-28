@@ -1,0 +1,18 @@
+{
+  "name": "lembretes-transcritor",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Transcritor local do Lembretes: escuta a fila no Firebase e transcreve com whisper.cpp na GPU.",
+  "type": "module",
+  "main": "src/index.mjs",
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/index.mjs",
+    "test": "node --test test/*.teste.mjs",
+    "prova": "node scripts/com-emuladores.mjs \"node scripts/prova-emulador.mjs\"",
+    "regras": "node scripts/com-emuladores.mjs \"node ../scripts/verificar-regras-transcricao.mjs\""
+  },
+  "dependencies": {
+    "firebase-admin": "13.4.0"
+  }
+}

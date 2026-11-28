@@ -73,7 +73,20 @@ function semearExemplosIniciais(): Laco[] {
   ];
 }
 
+export interface ArmazemLacos {
+  ler(): Laco[];
+  gravar(lacos: Laco[]): void;
+}
+
+let armazemExterno: ArmazemLacos | null = null;
+
+/** Na web a lista vive no Firestore; a regra de negócio abaixo continua a mesma. */
+export function definirArmazemLacos(armazem: ArmazemLacos | null): void {
+  armazemExterno = armazem;
+}
+
 function lerBancoLocal(): Laco[] {
+  if (armazemExterno) return armazemExterno.ler();
   if (typeof localStorage === 'undefined') return [];
   const bruto = localStorage.getItem(CHAVE_STORAGE);
   if (!bruto) {
@@ -90,6 +103,10 @@ function lerBancoLocal(): Laco[] {
 }
 
 function gravarBancoLocal(lacos: Laco[]): void {
+  if (armazemExterno) {
+    armazemExterno.gravar(lacos);
+    return;
+  }
   if (typeof localStorage === 'undefined') return;
   localStorage.setItem(CHAVE_STORAGE, JSON.stringify(lacos));
 }

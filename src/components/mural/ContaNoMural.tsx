@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ChevronDown, CircleCheck, CloudAlert, CloudOff, LoaderCircle, LogIn } from 'lucide-react';
 import { resumirSincronizacao, type ResumoSincronizacao } from '../../contracts/statusSincronizacao';
 import type { useConta } from '../../hooks/useConta';
+import { useEstadoFonteWeb } from '../../hooks/useEstadoFonteWeb';
 import { useSincronizacao } from '../../hooks/useSincronizacao';
 import { Botao } from '../ui/Botao';
 import { PainelConta } from './PainelConta';
@@ -23,7 +24,9 @@ export default function ContaNoMural({ dadosConta, sincronizacaoDisponivel, aoEn
   const resumo = fase ? resumirSincronizacao({
     fase, ultimaEmDia: sincronizacao.ultimaEmDia, online: sincronizacao.online, agora,
   }) : null;
-  const resumoSincronizacao = resumo?.detalhe ?? '';
+  const estadoWeb = useEstadoFonteWeb();
+  const resumoWeb = !sincronizacaoDisponivel ? resumirFalhaWeb(estadoWeb) : null;
+  const resumoSincronizacao = (resumoWeb ?? resumo)?.detalhe ?? '';
   const rotulo = dadosConta.iniciando ? 'Conta' : 'Entrar';
 
   useEffect(() => {
@@ -41,7 +44,14 @@ export default function ContaNoMural({ dadosConta, sincronizacaoDisponivel, aoEn
   return (
     <>
       {conta && resumo && <SeloSincronizacao resumo={resumo} />}
+      {conta && resumoWeb && (
+        <>
+          <SeloSincronizacao resumo={resumoWeb} />
+          <Botao variante="fantasma" onClick={estadoWeb.tentarDeNovo}>Tentar de novo</Botao>
+        </>
+      )}
       <Botao
+        data-gatilho-conta
         variante={conta ? 'suave' : 'fantasma'}
         aria-haspopup={conta ? 'dialog' : undefined}
         aria-label={conta ? [`Conta conectada: ${conta.email ?? 'sem e-mail'}.`, resumoSincronizacao, 'Abrir opções da conta'].filter(Boolean).join(' ')
@@ -88,6 +98,17 @@ function SeloSincronizacao({ resumo }: { resumo: ResumoSincronizacao }) {
       <span>{resumo.curto}</span>
     </span>
   );
+}
+
+/** Na web não há fila de sincronização: o selo só aparece quando uma escrita na conta falhou. */
+function resumirFalhaWeb(estado: ReturnType<typeof useEstadoFonteWeb>): ResumoSincronizacao | null {
+  if (estado.imagensComFalha.size > 0) {
+    return { curto: 'Imagem não salva', detalhe: 'Não foi possível salvar a imagem. O texto do laço já está salvo.', tom: 'atencao' };
+  }
+  if (estado.gravacaoFalhou) {
+    return { curto: 'Alteração pendente', detalhe: 'Não foi possível salvar na conta. A alteração ficou guardada neste navegador.', tom: 'atencao' };
+  }
+  return null;
 }
 
 /** Relógio que só anda quando há texto relativo na tela ("há 2 min"). */

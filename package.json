@@ -18,8 +18,10 @@
     "check": "npm run typecheck && npm run test && npm run check:fronteiras && npm run check:traco && npm run check:visual && npm run build && npm run medir:boot",
     "tauri:dev": "tauri dev",
     "tauri:build": "tauri build",
-    "site:build": "node scripts/build-site.mjs",
-    "site:dev": "node scripts/build-site.mjs && node scripts/dev-site.mjs"
+    "web:build": "tsc --noEmit && vite build --mode web",
+    "web:dev": "vite --mode web --port 1421 --strictPort",
+    "site:build": "npm run web:build && node scripts/build-site.mjs",
+    "site:dev": "npm run site:build && node scripts/dev-site.mjs"
   },
   "dependencies": {
     "@modelcontextprotocol/server": "2.4.0",

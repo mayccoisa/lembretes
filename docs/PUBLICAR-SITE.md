@@ -35,20 +35,17 @@ Novidades mostra as 3 versões mais recentes do `CHANGELOG.md`. Toda release nov
    * Apagar qualquer registro `A`, `AAAA` ou `CNAME` antigo com o nome `lembretes`, senão o certificado não sai.
 7. **Certificado.** O Firebase emite o HTTPS sozinho depois que o DNS propaga; o status passa de **Pendente** para **Conectado** em até 24 horas.
 
-## Rewrite reservado para o mural web (fatia 3, não ativo)
+## Mural web em /app (ativo)
 
-Quando o mural web existir, ele entra em `/app`. Nesse dia, duas mudanças:
+O mural roda no navegador em `lembretes.maykcoisa.com.br/app`; a landing continua na raiz.
 
-1. Em `firebase.json`, dentro de `hosting`, acrescentar:
+1. `npm run web:build` gera o mural com base `/app/` em `dist-web/` (`vite build --mode web`). O `npm run site:build` já roda esse passo e copia `dist-web/` para `site/dist/app/`.
+2. `firebase.json`, na chave `hosting`, tem o rewrite ativo: `{ "source": "/app/**", "destination": "/app/index.html" }`.
+3. `ABRIR_NO_NAVEGADOR` está `true` em `scripts/build-site.mjs`: o botão **Abrir no navegador** aparece ao lado do download, apontando para `/app`.
 
-   ```json
-   "rewrites": [
-     { "source": "/app/**", "destination": "/app/index.html" }
-   ]
-   ```
+**Passo do dono antes do primeiro deploy:** no console do Firebase, em **Authentication > Settings > Authorized domains**, adicionar `lembretes.maykcoisa.com.br`. Sem isso o login do mural web falha no domínio próprio (o domínio `*.web.app` já vem autorizado).
 
-   e garantir que o build do mural grave em `site/dist/app/`.
-2. Em `scripts/build-site.mjs`, trocar `ABRIR_NO_NAVEGADOR` para `true`: o botão **Abrir no navegador** aparece ao lado do download, apontando para `/app`.
+Na web a conta é obrigatória: os laços e anexos vêm do Firestore e do Storage da conta (`usuarios/{uid}/lembretes`), as mesmas coleções que o app sincroniza, sem regra nova. Widget, atalho global, bandeja, atualização automática e aviso nativo do Windows não existem no navegador.
 
 ## Comando de deploy
 

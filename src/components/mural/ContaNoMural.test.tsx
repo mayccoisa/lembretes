@@ -110,6 +110,9 @@ describe('conta no mural', () => {
     const entrada = botao('Entrar na conta');
     act(() => entrada.click());
     expect(area.querySelector('main h1')?.textContent).toBe('Entre na sua conta');
+    // R6: com a entrada na frente o mural não fica montado atrás.
+    expect(area.querySelectorAll('main')).toHaveLength(1);
+    expect(area.querySelector('[data-gatilho-conta]')).toBeNull();
     expect(area.querySelector('dialog')).toBeNull();
     expect(document.activeElement?.id).toBe('conta-email');
     expect(area.querySelector<HTMLInputElement>('#conta-senha')?.type).toBe('password');
@@ -120,7 +123,9 @@ describe('conta no mural', () => {
     expect(area.querySelector('#conta-senha')).toBeNull();
     act(() => document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true })));
     expect(area.querySelector('main')).toBeNull();
-    expect(document.activeElement).toBe(entrada);
+    // O mural remonta ao voltar da entrada: o foco cai no botão da conta novo, não no nó antigo.
+    expect(entrada.isConnected).toBe(false);
+    expect(document.activeElement).toBe(botao('Entrar na conta'));
   });
 
   it('prioriza a captura rápida quando o formulário está aberto', () => {

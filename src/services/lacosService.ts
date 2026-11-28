@@ -40,6 +40,7 @@ import {
   tauriSalvarImagem,
   type ModoAtalhoWindows,
 } from './tauriBridge';
+import { emWeb } from './plataforma';
 
 export type { ModoAtalhoWindows };
 
@@ -150,6 +151,10 @@ export function lacoEstaVencido(laco: Laco, referenciaMs = Date.now()): boolean 
 export async function listarLacos(): Promise<Laco[]> {
   if (emAmbienteTauri()) {
     return tauriListarLacos();
+  }
+  if (emWeb()) {
+    const { aguardarFonteWeb } = await import('./fonteWebService');
+    if (!(await aguardarFonteWeb())) return [];
   }
   return fallbackListarLacos();
 }
@@ -298,6 +303,14 @@ export function assinarSincronizacaoExterna(aoMudar: () => void): () => void {
     cancelarTauri = fn;
   });
 
+  let cancelarWeb: (() => void) | null = null;
+  let encerrado = false;
+  if (emWeb()) {
+    void import('./fonteWebService').then(({ assinarFonteWeb }) => {
+      if (!encerrado) cancelarWeb = assinarFonteWeb(aoMudar);
+    });
+  }
+
   let canal: BroadcastChannel | null = null;
   if (typeof BroadcastChannel !== 'undefined') {
     canal = new BroadcastChannel(CANAL_SYNC);
@@ -312,7 +325,9 @@ export function assinarSincronizacaoExterna(aoMudar: () => void): () => void {
   }
 
   return () => {
+    encerrado = true;
     if (cancelarTauri) cancelarTauri();
+    if (cancelarWeb) cancelarWeb();
     if (canal) canal.close();
     if (typeof window !== 'undefined') {
       window.removeEventListener('storage', aoMudarStorage);

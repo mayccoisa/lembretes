@@ -13,7 +13,9 @@ const ORIGEM = path.join(ROOT, 'site');
 const SAIDA = path.join(ORIGEM, 'dist');
 
 /** Liga o botão "Abrir no navegador" quando o mural web existir em /app (fatia 3). */
-const ABRIR_NO_NAVEGADOR = false;
+const ABRIR_NO_NAVEGADOR = true;
+// Mural web gerado por npm run web:build (vite --mode web, base /app/).
+const MURAL_WEB = path.join(ROOT, 'dist-web');
 /** Quantas versões do CHANGELOG entram em Novidades. */
 const VERSOES_NA_PAGINA = 3;
 
@@ -72,7 +74,8 @@ function renderizar(versoes) {
 
 function construir() {
   const changelog = fs.readFileSync(path.join(ROOT, 'CHANGELOG.md'), 'utf8');
-  const versoes = lerChangelog(changelog);
+  // A seção "Não lançado" ainda não está no .exe da release, então não vai para a página.
+  const versoes = lerChangelog(changelog).filter((v) => /^\d+\.\d+\.\d+$/.test(v.versao));
   if (versoes.length === 0) throw new Error('CHANGELOG.md sem nenhuma versão no formato "## [x.y.z] · AAAA-MM-DD".');
 
   const botaoApp = ABRIR_NO_NAVEGADOR
@@ -91,8 +94,16 @@ function construir() {
   fs.copyFileSync(path.join(ORIGEM, 'estilo.css'), path.join(SAIDA, 'estilo.css'));
   fs.copyFileSync(path.join(ROOT, 'public', 'favicon.png'), path.join(SAIDA, 'favicon.png'));
 
+  if (!fs.existsSync(path.join(MURAL_WEB, 'index.html'))) {
+    throw new Error('dist-web/index.html não existe: rode npm run web:build antes (o site:build já faz isso).');
+  }
+  fs.cpSync(MURAL_WEB, path.join(SAIDA, 'app'), { recursive: true });
+
   let total = 0;
-  for (const nome of fs.readdirSync(SAIDA)) total += fs.statSync(path.join(SAIDA, nome)).size;
+  for (const arquivo of fs.readdirSync(SAIDA, { recursive: true })) {
+    const caminho = path.join(SAIDA, String(arquivo));
+    if (fs.statSync(caminho).isFile()) total += fs.statSync(caminho).size;
+  }
   console.log(`site/dist pronto: versão ${versoes[0].versao}, ${Math.min(versoes.length, VERSOES_NA_PAGINA)} versões em Novidades, ${(total / 1024).toFixed(1)} KB no total.`);
 }
 

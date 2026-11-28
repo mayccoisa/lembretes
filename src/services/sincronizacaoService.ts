@@ -13,7 +13,7 @@ const imagemSchema = z.object({
   id: z.uuid(), hash: z.string().regex(/^[a-f0-9]{64}$/), extensao: z.string().regex(/^[a-z0-9]{1,16}$/),
 });
 const dataIso = z.string().refine((valor) => Number.isFinite(Date.parse(valor)));
-const remotoSchema = z.object({
+export const remotoSchema = z.object({
   id: z.uuid(), revisao: z.uuid(), imagem: imagemSchema.nullable(),
   titulo: z.string(), modo: z.enum(['texto', 'checklist']), texto: z.string(),
   itens: z.array(z.object({ id: z.string(), texto: z.string(), concluido: z.boolean() })),
@@ -26,19 +26,21 @@ const remotoSchema = z.object({
   createdAt: dataIso, updatedAt: dataIso, deletedAt: dataIso.nullable(), syncVersion: z.number().int().positive(),
 });
 type Remoto = z.infer<typeof remotoSchema>;
-type ImagemRemota = z.infer<typeof imagemSchema>;
+export type ImagemRemota = z.infer<typeof imagemSchema>;
 
-const tiposImagem: Readonly<Record<string, string>> = {
+export const tiposImagem: Readonly<Record<string, string>> = {
   png: 'image/png', jpeg: 'image/jpeg', jpg: 'image/jpeg', webp: 'image/webp', gif: 'image/gif',
   bmp: 'image/bmp', ico: 'image/x-icon', avif: 'image/avif', svg: 'image/svg+xml',
   tif: 'image/tiff', tiff: 'image/tiff', jfif: 'image/jpeg', apng: 'image/apng', heic: 'image/heic',
 };
 let emuladoresConectados = false;
 
-function recursos(uid: string) {
+export function recursos(uid: string) {
   const app = obterAppDaConta(uid);
   const banco = getFirestore(app);
   const storage = getStorage(app);
+  // O SDK insiste por até 10 min antes de rejeitar o envio; 20 s deixa a falha visível logo.
+  storage.maxUploadRetryTime = 20_000;
   if (usarEmulador && !emuladoresConectados) {
     connectFirestoreEmulator(banco, '127.0.0.1', 8080);
     connectStorageEmulator(storage, '127.0.0.1', 9199);
@@ -62,7 +64,7 @@ function deveEnviar(local: Laco, remoto?: Remoto): boolean {
   return tempo > 0 || (tempo === 0 && local.syncVersion > remoto.syncVersion);
 }
 
-function paraRemoto(local: Laco, imagem: ImagemRemota | null): Remoto {
+export function paraRemoto(local: Laco, imagem: ImagemRemota | null): Remoto {
   const conteudo = local.deletedAt ? {
     ...local, titulo: '', texto: '', itens: [], imagemNome: null, chaveExterna: null, canalOrigem: null,
     lembrarEm: null, ocultoAte: null, recorrencia: null,

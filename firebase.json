@@ -16,6 +16,7 @@
     "cleanUrls": true,
     "trailingSlash": false,
     "ignore": ["firebase.json", "**/.*"],
+    "rewrites": [{ "source": "/app/**", "destination": "/app/index.html" }],
     "headers": [
       {
         "source": "**/*.@(css|js|png|svg|ico|woff2)",

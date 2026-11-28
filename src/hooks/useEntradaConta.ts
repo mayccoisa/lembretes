@@ -1,7 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { resolverTelaEntradaConta, type AcaoConta, type OrigemFormularioConta } from '../contracts/entradaConta';
 import { guardarBoasVindasConcluidas, lerBoasVindasConcluidas } from '../services/preferenciaEntradaConta';
+import { recursosDaPlataforma } from '../services/plataforma';
 import { useConta } from './useConta';
+
+const { contaObrigatoria } = recursosDaPlataforma();
 
 export function useEntradaConta(gatilhoCaptura: number) {
   const dados = useConta();
@@ -17,6 +20,7 @@ export function useEntradaConta(gatilhoCaptura: number) {
     contaConectada, restaurandoSessao: dados.iniciando, contaIndisponivel: dados.indisponivel,
     concluiuBoasVindas, origemFormulario: origem, acao: dados.acao,
     capturaRapida: novaCaptura || (capturaAtiva && !origem),
+    contaObrigatoria,
   });
 
   useEffect(() => {
@@ -38,8 +42,12 @@ export function useEntradaConta(gatilhoCaptura: number) {
 
   useEffect(() => {
     if (tela !== 'mural' || novaCaptura) return;
-    gatilhoMural.current?.focus();
+    const gatilho = gatilhoMural.current;
     gatilhoMural.current = null;
+    if (!gatilho) return;
+    // O mural desmonta enquanto a entrada está na frente: o botão da conta é outro nó ao voltar.
+    const alvo = gatilho.isConnected ? gatilho : document.querySelector<HTMLButtonElement>('[data-gatilho-conta]');
+    alvo?.focus();
   }, [tela, novaCaptura]);
 
   function escolher(acao: AcaoConta) {
@@ -64,5 +72,8 @@ export function useEntradaConta(gatilhoCaptura: number) {
     if (!dados.ocupado) dados.mudarAcao('entrar');
   }
 
-  return { dados, tela, origem, escolher, entrarPeloMural, continuarLocalmente, voltar };
+  return {
+    dados, tela, origem, escolher, entrarPeloMural, voltar,
+    continuarLocalmente: contaObrigatoria ? undefined : continuarLocalmente,
+  };
 }

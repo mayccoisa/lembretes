@@ -385,6 +385,7 @@ export function CompositorLaco({
                   <div key={item.id} className="flex items-center gap-2">
                     <input
                       type="checkbox"
+                      aria-label={item.texto || 'Item sem texto'}
                       checked={item.concluido}
                       onChange={() => {
                         const prox = itens.map((it) =>

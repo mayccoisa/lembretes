@@ -4,5 +4,37 @@ service cloud.firestore {
     match /usuarios/{uid}/lembretes/{lembreteId} {
       allow read, create, update, delete: if request.auth != null && request.auth.uid == uid;
     }
+
+    // Transcrição (docs/TRANSCRICAO.md). A lista de liberados só se escreve pelo console ou pelo
+    // admin. Ler o documento funciona como sonda: só quem está na lista consegue.
+    function liberadoTranscricao() {
+      return request.auth != null
+        && request.auth.token.email_verified == true
+        && request.auth.token.email in get(/databases/$(database)/documents/config/transcricao).data.liberados;
+    }
+
+    match /config/transcricao {
+      allow get: if liberadoTranscricao();
+      allow list, write: if false;
+    }
+
+    match /transcricoes/{id} {
+      // O cliente só cria a própria entrada em na_fila; status, texto e erro são do transcritor.
+      allow create: if liberadoTranscricao()
+        && request.resource.data.keys().hasOnly(['uid', 'status', 'caminhoAudio', 'duracaoDeclarada', 'criadoEm', 'atualizadoEm'])
+        && request.resource.data.keys().hasAll(['uid', 'status', 'caminhoAudio', 'duracaoDeclarada', 'criadoEm', 'atualizadoEm'])
+        && request.resource.data.uid == request.auth.uid
+        && request.resource.data.status == 'na_fila'
+        && request.resource.data.caminhoAudio is string
+        && request.resource.data.caminhoAudio.matches('transcricoes/' + request.auth.uid + '/' + id + '[.](webm|ogg|opus|mp3|m4a|wav)')
+        && request.resource.data.duracaoDeclarada is number
+        && request.resource.data.duracaoDeclarada > 0
+        && request.resource.data.duracaoDeclarada <= 120
+        && request.resource.data.criadoEm == request.time
+        && request.resource.data.atualizadoEm == request.time;
+      // Ler e apagar a própria entrada vale mesmo para quem saiu da lista: o dado continua dele.
+      allow read, delete: if request.auth != null && resource.data.uid == request.auth.uid;
+      allow update: if false;
+    }
   }
 }

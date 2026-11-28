@@ -4,11 +4,13 @@ import { Botao } from '../ui/Botao';
 import { Insignia } from '../ui/Insignia';
 
 interface ModalNotificacoesHojeProps {
+  /** Só o app nativo avisa pelo Windows; na web o resumo fica no mural. */
+  notificacoesNativas?: boolean;
   vencendoHoje: Laco[];
   filtroHojeAtivo: boolean;
   aoAlternarFiltroHoje: () => void;
   aoSelecionarLaco: (laco: Laco) => void;
-  aoTestarAlertaWindows: () => Promise<void>;
+  aoTestarAlertaWindows?: () => Promise<void>;
   aoFechar: () => void;
 }
 
@@ -31,6 +33,7 @@ export function ModalNotificacoesHoje({
   aoSelecionarLaco,
   aoTestarAlertaWindows,
   aoFechar,
+  notificacoesNativas = false,
 }: ModalNotificacoesHojeProps) {
   const agoraMs = Date.now();
   const qtd = vencendoHoje.length;
@@ -78,8 +81,7 @@ export function ModalNotificacoesHoje({
               <Bell className="mx-auto h-6 w-6 text-ink-muted" />
               <p className="text-xs font-semibold text-ink">Seu dia está livre de prazos!</p>
               <p className="text-[11px] text-ink-secondary">
-                Quando um laço com horário ou recorrência vencer hoje, você verá o resumo aqui e na
-                notificação do Windows.
+                Quando um laço com horário ou recorrência vencer hoje, você verá o resumo aqui{notificacoesNativas ? ' e na notificação do Windows.' : '.'}
               </p>
             </div>
           ) : (
@@ -156,10 +158,12 @@ export function ModalNotificacoesHoje({
                   <span>{filtroHojeAtivo ? 'Mostrar todos' : 'Filtrar só hoje'}</span>
                 </Botao>
 
-                <Botao variante="suave" onClick={() => void aoTestarAlertaWindows()}>
-                  <BellRing className="h-3.5 w-3.5" />
-                  <span>Avisar no Windows</span>
-                </Botao>
+                {aoTestarAlertaWindows && (
+                  <Botao variante="suave" onClick={() => void aoTestarAlertaWindows()}>
+                    <BellRing className="h-3.5 w-3.5" />
+                    <span>Avisar no Windows</span>
+                  </Botao>
+                )}
               </div>
             ) : (
               <span />

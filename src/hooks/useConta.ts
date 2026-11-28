@@ -1,5 +1,4 @@
 import { useEffect, useState } from 'react';
-import { FirebaseError } from 'firebase/app';
 import type { AcaoConta } from '../contracts/entradaConta';
 import {
   criarConta,
@@ -10,16 +9,25 @@ import {
   type ContaLembretes,
 } from '../services/contaService';
 
-function mensagemDeErro(erro: unknown) {
-  if (erro instanceof FirebaseError) {
-    switch (erro.code) {
-      case 'auth/invalid-credential': return 'Confira o e-mail e a senha e tente de novo.';
-      case 'auth/email-already-in-use': return 'Já existe uma conta com esse e-mail. Use Entrar.';
-      case 'auth/weak-password': return 'Escolha uma senha mais forte.';
-      case 'auth/too-many-requests': return 'Muitas tentativas. Aguarde e tente novamente.';
-      case 'auth/network-request-failed': return 'Falha de conexão. Confira a internet e tente de novo.';
-    }
+/**
+ * Traduz o erro do Firebase Auth pelo código, sem depender de instanceof: o erro pode chegar
+ * de outra cópia do SDK (import dinâmico) e aí a classe não bate, e a tela caía no genérico.
+ */
+export function mensagemDeErro(erro: unknown) {
+  const codigo = typeof erro === 'object' && erro !== null && 'code' in erro ? String((erro as { code: unknown }).code) : '';
+  switch (codigo) {
+    case 'auth/invalid-credential':
+    case 'auth/invalid-login-credentials':
+    case 'auth/wrong-password':
+    case 'auth/user-not-found':
+      return 'E-mail ou senha incorretos.';
+    case 'auth/invalid-email': return 'Confira o e-mail digitado.';
+    case 'auth/email-already-in-use': return 'Já existe uma conta com esse e-mail. Use Entrar.';
+    case 'auth/weak-password': return 'Escolha uma senha mais forte.';
+    case 'auth/too-many-requests': return 'Muitas tentativas. Aguarde e tente novamente.';
+    case 'auth/network-request-failed': return 'Sem conexão. Confira a internet e tente de novo.';
   }
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) return 'Sem conexão. Confira a internet e tente de novo.';
   return 'Não foi possível concluir. Tente de novo.';
 }
 

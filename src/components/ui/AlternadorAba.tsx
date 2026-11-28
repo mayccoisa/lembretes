@@ -29,6 +29,7 @@ export function AlternadorAba<T extends string>({
             type="button"
             role="tab"
             aria-selected={selecionado}
+            aria-label={op.contador === undefined ? op.rotulo : `${op.rotulo}, ${op.contador}`}
             onClick={() => aoMudar(op.id)}
             className={`inline-flex h-7 items-center gap-1.5 rounded-md px-2.5 text-xs font-medium transition-colors cursor-pointer ${
               selecionado
@@ -36,9 +37,9 @@ export function AlternadorAba<T extends string>({
                 : 'text-ink-secondary hover:text-ink'
             }`}
           >
-            <span>{op.rotulo}</span>
+            <span aria-hidden="true">{op.rotulo}</span>
             {op.contador !== undefined && (
-              <span
+              <span aria-hidden="true"
                 className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold ${
                   selecionado ? 'bg-brand-soft text-brand' : 'bg-hover text-ink-muted'
                 }`}

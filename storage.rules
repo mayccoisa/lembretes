@@ -10,5 +10,26 @@ service firebase.storage {
       allow create: if contaDona() && request.resource.size > 0
         && request.resource.contentType.matches('image/[^;]+');
     }
+
+    // Áudio da fila de transcrição (docs/TRANSCRICAO.md): até 3 MB, cerca de 2 minutos em Opus.
+    // O transcritor apaga o arquivo assim que termina; ele usa o admin e não passa por aqui.
+    match /transcricoes/{uid}/{arquivo} {
+      function donoDoAudio() {
+        return request.auth != null && request.auth.uid == uid;
+      }
+
+      function liberadoTranscricao() {
+        return request.auth.token.email_verified == true
+          && request.auth.token.email in firestore.get(/databases/(default)/documents/config/transcricao).data.liberados;
+      }
+
+      allow create: if donoDoAudio() && liberadoTranscricao()
+        && arquivo.matches('[A-Za-z0-9_-]+[.](webm|ogg|opus|mp3|m4a|wav)')
+        && request.resource.size > 0
+        && request.resource.size <= 3 * 1024 * 1024
+        && request.resource.contentType.matches('audio/[^;]+(;.*)?');
+      allow get, delete: if donoDoAudio();
+      allow update, list: if false;
+    }
   }
 }
