@@ -19,6 +19,8 @@ import { IconeLacinhoDiscreto } from './components/arte/IconeLacinhoDiscreto';
 import { BarraDesfazerToast } from './components/mural/BarraDesfazerToast';
 import { CartaoLaco } from './components/mural/CartaoLaco';
 import { CompositorLaco } from './components/mural/CompositorLaco';
+import { CANAL_ORIGEM_TRANSCRITO } from './contracts/transcricao';
+import { useTranscricao } from './hooks/useTranscricao';
 import { ModalConfigAtalho } from './components/mural/ModalConfigAtalho';
 import { ModalConfirmarAtualizacao } from './components/mural/ModalConfirmarAtualizacao';
 import { ModalEditarLaco } from './components/mural/ModalEditarLaco';
@@ -79,6 +81,11 @@ export function App() {
 
   const prefs = usePreferencias();
   const lacos = useLacos(busca, somenteHoje && aba === 'ativo');
+  // Compositor fechado quando o texto volta: vira laço novo, marcado como transcrito.
+  const transcricao = useTranscricao(async (texto) => {
+    if (!texto) return;
+    await lacos.criar({ texto, canalOrigem: CANAL_ORIGEM_TRANSCRITO }, prefs.somAtivo);
+  });
   const atualizacao = useAtualizacao(!modoJanelaWidget && recursos.autoUpdate);
   const corFundoWidget = useCorFundoWidget(modoJanelaWidget);
 
@@ -310,6 +317,7 @@ export function App() {
             aoImportarImagem={lacos.importarImagem}
             aoSalvarRascunho={lacos.salvarRascunho}
             aoLimparRascunho={lacos.limparRascunho}
+            transcricao={transcricao}
           />
         </div>
 

@@ -5,6 +5,7 @@ Todas as mudanças relevantes para quem usa o **Lembretes** ficam registradas aq
 ## [Não lançado]
 
 ### Adicionado
+* **Falar em vez de digitar:** para contas liberadas, o botão **Falar** no compositor grava até 2 minutos, com o tempo à vista, e o texto transcrito entra no compositor para você revisar. Também dá para arrastar um arquivo de áudio, como se faz com uma imagem. Se o compositor já fechou quando o texto voltar, ele vira um laço novo marcado como *Transcrito por voz*. O áudio é apagado assim que a transcrição termina.
 * **Lembretes no navegador:** o mural abre em lembretes.maykcoisa.com.br/app. Entre com a sua conta e os laços, fixados e imagens coladas aparecem do mesmo jeito que no app do computador, sincronizados pela conta. No navegador não há bolinha flutuante, atalho global nem aviso do Windows.
 * **Tela inicial de conta:** na primeira abertura, escolha entre **Entrar**, **Criar conta** ou **Continuar neste computador**, numa tela própria que ocupa a janela. A recuperação de senha acontece no mesmo fluxo.
 * **Conta ativa à vista no mural:** ao lado de **Conectado** aparece o estado da sincronização em linguagem simples, como "Sincronizado há 2 min", "Sincronizando" ou "Sem conexão", e o painel da conta mostra o e-mail e lembra que tudo continua salvo neste computador quando a conexão cai.

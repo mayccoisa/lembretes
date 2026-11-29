@@ -29,6 +29,9 @@ import {
 } from '../../contracts/laco';
 import { Botao } from '../ui/Botao';
 import { SeletorCorFita } from '../ui/SeletorCorFita';
+import { ehArquivoDeAudio } from '../../contracts/transcricao';
+import type { UseTranscricao } from '../../hooks/useTranscricao';
+import { BotaoMicrofone, StatusTranscricao } from './MicrofoneCompositor';
 
 interface CompositorLacoProps {
   gatilhoFocoNovo: number;
@@ -36,6 +39,8 @@ interface CompositorLacoProps {
   aoImportarImagem: (arquivo: File) => Promise<{ url: string; nome: string }>;
   aoSalvarRascunho: (input: NovoLacoInput) => void;
   aoLimparRascunho: () => void;
+  /** Ausente ou indisponível: o microfone não aparece (conta fora da lista de liberados). */
+  transcricao?: UseTranscricao;
 }
 
 function novoIdItem(): string {
@@ -50,6 +55,7 @@ export function CompositorLaco({
   aoImportarImagem,
   aoSalvarRascunho,
   aoLimparRascunho,
+  transcricao,
 }: CompositorLacoProps) {
   const [expandido, setExpandido] = useState(gatilhoFocoNovo > 0);
   const [ultimoGatilho, setUltimoGatilho] = useState(gatilhoFocoNovo);
@@ -87,6 +93,8 @@ export function CompositorLaco({
     if (campos?.length) campos[campos.length - 1].focus();
   }, [gatilhoFocoNovo]);
 
+  const microfone = transcricao?.disponivel ? transcricao : null;
+
   const montarRascunho = (parcial?: Partial<NovoLacoInput>): NovoLacoInput => {
     const dataIso =
       parcial?.lembrarEm !== undefined
@@ -109,6 +117,27 @@ export function CompositorLaco({
       ...parcial,
     };
   };
+
+  // Texto transcrito entra no compositor aberto para revisão e já vira rascunho (regra 6).
+  const receberTranscricao = (transcrito: string) => {
+    if (!transcrito) return;
+    if (modo === 'texto') {
+      const v = texto.trim() ? `${texto}\n${transcrito}` : transcrito;
+      setTexto(v);
+      aoSalvarRascunho(montarRascunho({ texto: v }));
+      return;
+    }
+    const preenchidos = itens.filter((i) => i.texto.trim());
+    const novos = [...preenchidos, { id: novoIdItem(), texto: transcrito, concluido: false }];
+    setItens(novos);
+    aoSalvarRascunho(montarRascunho({ itens: novos }));
+  };
+
+  useEffect(() => {
+    if (!microfone) return;
+    microfone.registrarReceptor(expandido ? receberTranscricao : null);
+    return () => microfone.registrarReceptor(null);
+  });
 
   const limparFormulario = () => {
     aoLimparRascunho();
@@ -148,6 +177,11 @@ export function CompositorLaco({
 
   const anexarArquivo = async (arquivo: File | undefined) => {
     abrindoSeletorArquivoRef.current = false;
+    if (arquivo && microfone && ehArquivoDeAudio(arquivo)) {
+      microfone.enviarArquivo(arquivo);
+      if (!expandido) setExpandido(true);
+      return;
+    }
     if (!arquivo || !arquivo.type.startsWith('image/')) return;
     const resultado = await aoImportarImagem(arquivo);
     setImagemUrl(resultado.url);
@@ -175,7 +209,7 @@ export function CompositorLaco({
     ev.preventDefault();
     setArrastandoArquivo(false);
     const arq = ev.dataTransfer.files?.[0];
-    if (arq && arq.type.startsWith('image/')) {
+    if (arq && (arq.type.startsWith('image/') || ehArquivoDeAudio(arq))) {
       void anexarArquivo(arq);
     }
   };
@@ -262,7 +296,7 @@ export function CompositorLaco({
       <input
         ref={inputArquivoRef}
         type="file"
-        accept="image/*"
+        accept={microfone ? 'image/*,audio/*' : 'image/*'}
         className="hidden"
         onChange={(ev) => {
           void anexarArquivo(ev.target.files?.[0]);
@@ -536,6 +570,14 @@ export function CompositorLaco({
               </div>
             )}
 
+            {microfone && (
+              <StatusTranscricao
+                etapa={microfone.etapa}
+                aoTentarDeNovo={microfone.tentarDeNovo}
+                aoDispensar={microfone.dispensar}
+              />
+            )}
+
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-border-subtle/70">
               <div className="flex flex-wrap items-center gap-1.5">
                 <SeletorCorFita
@@ -575,6 +617,17 @@ export function CompositorLaco({
                   <ImagePlus className="h-3.5 w-3.5" />
                   <span>Imagem</span>
                 </Botao>
+
+                {microfone && (
+                  <BotaoMicrofone
+                    etapa={microfone.etapa}
+                    aoGravar={() => {
+                      if (!expandido) setExpandido(true);
+                      microfone.gravar();
+                    }}
+                    aoParar={microfone.parar}
+                  />
+                )}
 
                 <Botao
                   variante={lembrarEm || recorrencia ? 'primario' : 'suave'}
