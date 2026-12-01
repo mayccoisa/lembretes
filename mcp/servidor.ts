@@ -79,7 +79,7 @@ const lacoSchema = z.object({
 
 export function criarServidorMcp() {
   const server = new McpServer(
-    { name: 'lembretes', version: '0.4.1' },
+    { name: 'lembretes', version: '0.6.0' },
     { instructions: GUIA_AGENTE }
   );
 

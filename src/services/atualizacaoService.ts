@@ -11,8 +11,11 @@ import { emAmbienteTauri } from './tauriBridge';
 
 const CHAVE_NOVIDADES_LOCAL = 'lembretes:pos-atualizacao:v1';
 
-export const NOTAS_VERSAO_ATUAL = `### Corrigido na v0.4.1
-* O mural às vezes abria vazio logo depois de fechar e reabrir o app, mesmo com laços salvos. Agora ele sempre abre com os seus laços.`;
+export const NOTAS_VERSAO_ATUAL = `### Novo na v0.6.0
+* **Sua ordem no mural:** arraste um cartão para onde quiser e ele fica lá. Editar não joga mais o cartão para o topo. Pelo teclado, Alt + setas move uma posição.
+* **Tags:** escreva #mercado no texto ou use o campo de tags. A barra acima do mural filtra por tag, e Gerenciar tags renomeia e apaga.
+* **Conta à vista:** escolha entre entrar, criar conta ou continuar neste computador, e veja o estado da sincronização ao lado de Conectado.
+* **Abre mais rápido:** partes que você não usa ao abrir só carregam quando precisam.`;
 
 interface GithubReleasePayload {
   tag_name?: string;

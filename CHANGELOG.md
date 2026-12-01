@@ -2,7 +2,7 @@
 
 Todas as mudanças relevantes para quem usa o **Lembretes** ficam registradas aqui.
 
-## [Não lançado]
+## [0.6.0] · 2026-12-01
 
 ### Adicionado
 * **Sua ordem no mural:** arraste um cartão para onde quiser e ele fica lá. Editar um laço não joga mais o cartão para o topo. Arrastar para **Fixados no topo** fixa, e tirar de lá desafixa. Pelo teclado, com o cartão em foco, **Alt + setas** move uma posição. O seletor ao lado das abas troca entre **Minha ordem**, **Mais recentes** e **Data do lembrete** (sem data vai para o fim), e a escolha fica guardada neste computador. Laços novos, inclusive os criados pelo MCP, entram no topo do grupo. Na primeira abertura, os laços que você já tinha ganham posição na mesma ordem em que apareciam.
