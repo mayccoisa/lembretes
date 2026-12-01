@@ -60,7 +60,7 @@ pub fn listar_para_sincronizar(conn: &Connection, uid: &str) -> Result<Vec<Laco>
             "SELECT id, titulo, modo, texto, itens_json, cor_fita,
                 imagem_url, imagem_nome, fixado, lembrar_em, notificado_em,
                 recorrencia, intervalo_recorrencia, oculto_ate, chave_externa, canal_origem,
-                estado, desfeito_em, created_at, updated_at, deleted_at, sync_version
+                estado, desfeito_em, created_at, updated_at, deleted_at, sync_version, ordem, tags_json
          FROM lacos",
         )
         .map_err(|e| e.to_string())?;
@@ -81,14 +81,15 @@ pub fn aplicar_laco_remoto(
 ) -> Result<bool, String> {
     validar_conta(conn, uid)?;
     let itens_json = serde_json::to_string(&laco.itens).map_err(|e| e.to_string())?;
+    let tags_json = serde_json::to_string(&laco.tags).map_err(|e| e.to_string())?;
     let alterados = conn.execute(
         "INSERT INTO lacos (
            id, titulo, modo, texto, itens_json, cor_fita, imagem_url, imagem_nome, fixado,
            lembrar_em, recorrencia, intervalo_recorrencia, oculto_ate, chave_externa, canal_origem,
-           estado, desfeito_em, created_at, updated_at, deleted_at, sync_version
+           estado, desfeito_em, created_at, updated_at, deleted_at, sync_version, ordem, tags_json
          )
          SELECT ?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10, ?11, ?12, ?13, ?14, ?15,
-                ?16, ?17, ?18, ?19, ?20, ?21
+                ?16, ?17, ?18, ?19, ?20, ?21, ?24, ?25
          WHERE ?22 IS NULL OR EXISTS (
             SELECT 1 FROM lacos WHERE id = ?1 AND sync_version = ?22 AND updated_at = ?23
          )
@@ -104,13 +105,14 @@ pub fn aplicar_laco_remoto(
             canal_origem = excluded.canal_origem, estado = excluded.estado,
             desfeito_em = excluded.desfeito_em, created_at = excluded.created_at,
             updated_at = excluded.updated_at, deleted_at = excluded.deleted_at,
-            sync_version = excluded.sync_version
+            sync_version = excluded.sync_version, ordem = excluded.ordem,
+            tags_json = excluded.tags_json
          WHERE lacos.sync_version = ?22 AND lacos.updated_at = ?23",
         params![laco.id, laco.titulo, laco.modo, laco.texto, itens_json, laco.cor_fita,
             laco.imagem_url, laco.imagem_nome, laco.fixado, laco.lembrar_em, laco.recorrencia,
             laco.intervalo_recorrencia, laco.oculto_ate, laco.chave_externa, laco.canal_origem,
             laco.estado, laco.desfeito_em, laco.created_at, laco.updated_at, laco.deleted_at,
-            laco.sync_version, versao_esperada, data_esperada],
+            laco.sync_version, versao_esperada, data_esperada, laco.ordem, tags_json],
     ).map_err(|e| e.to_string())?;
     Ok(alterados == 1)
 }

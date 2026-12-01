@@ -1,5 +1,8 @@
-import { ExternalLink, LayoutPanelTop, PanelBottom, X } from 'lucide-react';
-import type { TomBotaoAtalho } from '../../hooks/usePreferencias';
+import { ExternalLink, LayoutPanelTop, Mic, PanelBottom, X } from 'lucide-react';
+import { useId, useState, type KeyboardEvent } from 'react';
+import { ATALHO_MURAL, atalhoDaTecla, rotuloDoAtalho } from '../../contracts/vozRapida';
+import { ATALHO_VOZ_PADRAO, type TomBotaoAtalho } from '../../hooks/usePreferencias';
+import { CampoTexto } from '../ui/CampoTexto';
 import { IconeLacinhoDiscreto } from '../arte/IconeLacinhoDiscreto';
 import { Botao } from '../ui/Botao';
 
@@ -11,6 +14,69 @@ interface ModalConfigAtalhoProps {
   aoEscolherTom: (tom: TomBotaoAtalho) => void;
   aoAbrirConfigBarraWindows: () => Promise<void>;
   aoFechar: () => void;
+  /** Atalho global de voz (A-5), ao lado do atalho do mural. */
+  atalhoVoz?: string;
+  aoEscolherAtalhoVoz?: (atalho: string) => void;
+}
+
+/**
+ * Campo que escuta a combinação: com o foco nele, apertar Ctrl+Alt+uma tecla troca o atalho de voz.
+ * Combinação sem modificador ou igual à do mural não troca e diz por quê ao lado do campo.
+ */
+function CampoAtalhoVoz({ atalho, aoEscolher }: { atalho: string; aoEscolher: (atalho: string) => void }) {
+  const [erro, setErro] = useState<string | null>(null);
+  const idDica = useId();
+
+  const aoTeclar = (ev: KeyboardEvent<HTMLInputElement>) => {
+    if (ev.key === 'Tab' || ev.key === 'Escape') return;
+    ev.preventDefault();
+    if (['Control', 'Alt', 'Shift', 'Meta'].includes(ev.key)) return;
+    const novo = atalhoDaTecla(ev);
+    if (!novo) {
+      setErro('Use Ctrl ou Alt junto com uma letra, número ou F1 a F12.');
+      return;
+    }
+    if (novo === ATALHO_MURAL) {
+      setErro(`${rotuloDoAtalho(ATALHO_MURAL)} já abre o mural. Escolha outra combinação.`);
+      return;
+    }
+    setErro(null);
+    aoEscolher(novo);
+  };
+
+  return (
+    <div className="space-y-1.5">
+      <label htmlFor={`${idDica}-campo`} className="text-xs font-semibold text-ink">
+        Atalho de voz
+      </label>
+      <p id={idDica} className="text-[11px] text-ink-secondary">
+        Aperte para gravar sem abrir o mural e aperte de novo para parar. {rotuloDoAtalho(ATALHO_MURAL)} continua
+        abrindo o mural.
+      </p>
+      <div className="flex items-center gap-2">
+        <CampoTexto
+          id={`${idDica}-campo`}
+          readOnly
+          value={rotuloDoAtalho(atalho)}
+          onKeyDown={aoTeclar}
+          aria-describedby={erro ? `${idDica} ${idDica}-erro` : idDica}
+          aria-invalid={erro ? true : undefined}
+          iconeEsquerda={<Mic className="h-3.5 w-3.5" />}
+          className="flex-1"
+        />
+        {atalho !== ATALHO_VOZ_PADRAO && (
+          <Botao variante="fantasma" onClick={() => aoEscolher(ATALHO_VOZ_PADRAO)}>
+            Voltar ao padrão
+          </Botao>
+        )}
+      </div>
+      {erro && (
+        <p id={`${idDica}-erro`} role="alert" className="text-[11px] text-danger">
+          {erro}
+        </p>
+      )}
+    </div>
+  );
 }
 
 const OPCOES_TOM: ReadonlyArray<{ id: TomBotaoAtalho; rotulo: string }> = [
@@ -27,6 +93,8 @@ export function ModalConfigAtalho({
   aoEscolherTom,
   aoAbrirConfigBarraWindows,
   aoFechar,
+  atalhoVoz,
+  aoEscolherAtalhoVoz,
 }: ModalConfigAtalhoProps) {
   return (
     <div
@@ -142,6 +210,10 @@ export function ModalConfigAtalho({
                 })}
               </div>
             </div>
+          )}
+
+          {emTauri && atalhoVoz !== undefined && aoEscolherAtalhoVoz && (
+            <CampoAtalhoVoz atalho={atalhoVoz} aoEscolher={aoEscolherAtalhoVoz} />
           )}
 
           {/* Dica rapida para fixar visivel fora do ^ na barra do Windows 11 */}

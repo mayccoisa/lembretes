@@ -28,6 +28,10 @@ export interface Laco {
   imagemUrl: string | null;
   imagemNome: string | null;
   fixado: boolean;
+  /** Chave de índice fracionário da ordem manual; null em laço legado ainda não normalizado. */
+  ordem: string | null;
+  /** Tags normalizadas (minusculas, sem espaco, ate 24 caracteres), no maximo 5. */
+  tags: string[];
   lembrarEm: string | null;
   notificadoEm: string | null;
   recorrencia: RecorrenciaLaco | null;
@@ -52,6 +56,8 @@ export interface NovoLacoInput {
   imagemUrl?: string | null;
   imagemNome?: string | null;
   fixado?: boolean;
+  ordem?: string | null;
+  tags?: string[];
   lembrarEm?: string | null;
   recorrencia?: RecorrenciaLaco | null;
   intervaloRecorrencia?: number;
@@ -69,6 +75,8 @@ export interface AtualizarLacoInput {
   imagemUrl?: string | null;
   imagemNome?: string | null;
   fixado?: boolean;
+  ordem?: string | null;
+  tags?: string[];
   lembrarEm?: string | null;
   notificadoEm?: string | null;
   recorrencia?: RecorrenciaLaco | null;
@@ -216,4 +224,13 @@ export function lacoVenceHoje(laco: Laco, referencia = new Date()): boolean {
   const fimDeHoje = new Date(referencia.getTime());
   fimDeHoje.setHours(23, 59, 59, 999);
   return alvo.getTime() <= fimDeHoje.getTime();
+}
+
+/** ISO para o valor do input datetime-local (hora local). */
+export function paraDatetimeLocal(iso: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }

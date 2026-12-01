@@ -3,6 +3,7 @@ import {
 } from 'firebase/firestore';
 import { connectStorageEmulator, deleteObject, getBytes, getStorage, ref, uploadBytes } from 'firebase/storage';
 import { z } from 'zod';
+import { normalizarListaTags } from '../contracts/tags';
 import type { Laco } from '../contracts/laco';
 import { obterAppDaConta, usarEmulador } from './contaService';
 import {
@@ -18,7 +19,11 @@ export const remotoSchema = z.object({
   titulo: z.string(), modo: z.enum(['texto', 'checklist']), texto: z.string(),
   itens: z.array(z.object({ id: z.string(), texto: z.string(), concluido: z.boolean() })),
   corFita: z.enum(['carmim', 'ambar', 'salvia', 'ceu', 'lavanda', 'pessego']),
-  imagemNome: z.string().nullable(), fixado: z.boolean(), lembrarEm: dataIso.nullable(),
+  imagemNome: z.string().nullable(), fixado: z.boolean(),
+  // Documento gravado antes da ordem manual não tem o campo: aceito como nulo.
+  ordem: z.string().max(200).nullable().optional(),
+  // Documento gravado antes das tags não tem o campo: aceito como lista vazia.
+  tags: z.array(z.string().max(64)).max(20).optional(), lembrarEm: dataIso.nullable(),
   recorrencia: z.enum(['diaria', 'dias-uteis', 'semanal', 'mensal', 'intervalo-horas', 'intervalo-dias']).nullable(),
   intervaloRecorrencia: z.number().int().positive(), ocultoAte: dataIso.nullable(),
   chaveExterna: z.string().nullable(), canalOrigem: z.string().nullable(),
@@ -67,7 +72,7 @@ function deveEnviar(local: Laco, remoto?: Remoto): boolean {
 export function paraRemoto(local: Laco, imagem: ImagemRemota | null): Remoto {
   const conteudo = local.deletedAt ? {
     ...local, titulo: '', texto: '', itens: [], imagemNome: null, chaveExterna: null, canalOrigem: null,
-    lembrarEm: null, ocultoAte: null, recorrencia: null,
+    lembrarEm: null, ocultoAte: null, recorrencia: null, tags: [],
   } : local;
   return remotoSchema.parse({ ...conteudo, imagem, revisao: crypto.randomUUID() });
 }
@@ -148,7 +153,7 @@ export async function sincronizarLembretes(uid: string, signal: AbortSignal) {
           : null;
         signal.throwIfAborted();
         obterAppDaConta(uid);
-        const aplicou = await tauriAplicarLacoRemoto(uid, { ...dados, imagemUrl, notificadoEm: null }, local);
+        const aplicou = await tauriAplicarLacoRemoto(uid, { ...dados, ordem: dados.ordem ?? null, tags: normalizarListaTags(dados.tags), imagemUrl, notificadoEm: null }, local);
         precisaRepetir ||= !aplicou;
       }
     } catch (erro) {

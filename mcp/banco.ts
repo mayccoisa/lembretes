@@ -4,6 +4,8 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
+import { gerarChaveEntre } from '../src/contracts/ordem';
+import { lerTagsJson, normalizarListaTags } from '../src/contracts/tags';
 import {
   calcularProximoCicloRecorrente,
   lacoEstaOcultoAteProximoCiclo,
@@ -147,6 +149,22 @@ function abrirBanco(): DatabaseSync {
     `);
   }
 
+  if (versao < 4) {
+    // Idêntica à migração 004 do Rust (src-tauri/src/db.rs): ordem manual do mural.
+    db.exec(`
+      ALTER TABLE lacos ADD COLUMN ordem TEXT;
+      PRAGMA user_version = 4;
+    `);
+  }
+
+  if (versao < 5) {
+    // Idêntica à migração 005 do Rust (src-tauri/src/db.rs): tags do laço.
+    db.exec(`
+      ALTER TABLE lacos ADD COLUMN tags_json TEXT NOT NULL DEFAULT '[]';
+      PRAGMA user_version = 5;
+    `);
+  }
+
   return db;
 }
 
@@ -154,7 +172,7 @@ const COLUNAS_LACO = `
   id, titulo, modo, texto, itens_json, cor_fita,
   imagem_url, imagem_nome, fixado, lembrar_em, notificado_em,
   recorrencia, intervalo_recorrencia, oculto_ate, chave_externa, canal_origem,
-  estado, desfeito_em, created_at, updated_at, deleted_at, sync_version
+  estado, desfeito_em, created_at, updated_at, deleted_at, sync_version, ordem, tags_json
 `;
 
 interface LinhaSqlite {
@@ -180,6 +198,8 @@ interface LinhaSqlite {
   updated_at: string;
   deleted_at: string | null;
   sync_version: number;
+  ordem: string | null;
+  tags_json: string | null;
 }
 
 function mapearLinha(row: LinhaSqlite): Laco {
@@ -212,6 +232,8 @@ function mapearLinha(row: LinhaSqlite): Laco {
     updatedAt: row.updated_at,
     deletedAt: row.deleted_at,
     syncVersion: row.sync_version,
+    ordem: row.ordem ?? null,
+    tags: lerTagsJson(row.tags_json),
   };
 }
 
@@ -225,12 +247,24 @@ function lerPorId(db: DatabaseSync, id: string): Laco {
   return mapearLinha(row);
 }
 
+/** Cartão criado pelo MCP entra no topo do seu grupo (O-3), como no app. */
+function chaveTopoDoGrupoMcp(db: DatabaseSync, fixado: boolean): string {
+  const linha = db
+    .prepare(
+      `SELECT ordem FROM lacos
+       WHERE deleted_at IS NULL AND estado = 'ativo' AND fixado = ? AND ordem IS NOT NULL
+       ORDER BY ordem ASC LIMIT 1`
+    )
+    .get(fixado ? 1 : 0) as { ordem?: string } | undefined;
+  return gerarChaveEntre(null, linha?.ordem ?? null);
+}
+
 export function mcpListarTodos(): Laco[] {
   const db = abrirBanco();
   try {
     const rows = db
       .prepare(
-        `SELECT ${COLUNAS_LACO} FROM lacos WHERE deleted_at IS NULL ORDER BY fixado DESC, updated_at DESC`
+        `SELECT ${COLUNAS_LACO} FROM lacos WHERE deleted_at IS NULL ORDER BY fixado DESC, ordem IS NOT NULL, ordem ASC, updated_at DESC`
       )
       .all() as unknown as LinhaSqlite[];
     return rows.map(mapearLinha);
@@ -293,6 +327,7 @@ export function mcpCriarOuAtualizarLaco(
           intervaloRecorrencia: input.intervaloRecorrencia,
           chaveExterna: chaveLimpa,
           canalOrigem: input.canalOrigem,
+          tags: input.tags,
         });
         return { acao: 'atualizado', laco: editado };
       }
@@ -308,8 +343,8 @@ export function mcpCriarOuAtualizarLaco(
         id, titulo, modo, texto, itens_json, cor_fita,
         imagem_url, imagem_nome, fixado, lembrar_em, notificado_em,
         recorrencia, intervalo_recorrencia, oculto_ate, chave_externa, canal_origem,
-        estado, desfeito_em, created_at, updated_at, deleted_at, sync_version
-      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, NULL, ?, ?, 'ativo', NULL, ?, ?, NULL, 1)`
+        estado, desfeito_em, created_at, updated_at, deleted_at, sync_version, ordem, tags_json
+      ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, NULL, ?, ?, NULL, ?, ?, 'ativo', NULL, ?, ?, NULL, 1, ?, ?)`
     ).run(
       id,
       (input.titulo ?? '').trim(),
@@ -326,7 +361,9 @@ export function mcpCriarOuAtualizarLaco(
       chaveLimpa,
       input.canalOrigem?.trim() || null,
       agora,
-      agora
+      agora,
+      chaveTopoDoGrupoMcp(db, Boolean(input.fixado)),
+      JSON.stringify(normalizarListaTags(input.tags))
     );
 
     const criado = lerPorId(db, id);
@@ -361,7 +398,9 @@ export function mcpAtualizarLaco(input: AtualizarLacoInput): Laco {
         chave_externa = ?,
         canal_origem = ?,
         updated_at = ?,
-        sync_version = sync_version + 1
+        sync_version = sync_version + 1,
+        ordem = ?,
+        tags_json = ?
        WHERE id = ? AND deleted_at IS NULL`
     ).run(
       input.titulo !== undefined ? input.titulo.trim() : atual.titulo,
@@ -384,6 +423,8 @@ export function mcpAtualizarLaco(input: AtualizarLacoInput): Laco {
       input.chaveExterna !== undefined ? input.chaveExterna : atual.chaveExterna,
       input.canalOrigem !== undefined ? input.canalOrigem : atual.canalOrigem,
       agora,
+      input.ordem !== undefined ? input.ordem : atual.ordem,
+      JSON.stringify(input.tags !== undefined ? normalizarListaTags(input.tags) : atual.tags),
       input.id
     );
 

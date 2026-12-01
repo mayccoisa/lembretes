@@ -27,6 +27,8 @@ function laco(id: string): Laco {
     imagemUrl: null,
     imagemNome: null,
     fixado: false,
+    ordem: null,
+    tags: [],
     lembrarEm: null,
     notificadoEm: null,
     recorrencia: null,

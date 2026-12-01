@@ -5,6 +5,8 @@ export const COLECAO_TRANSCRICOES = 'transcricoes';
 export const DOCUMENTO_CONFIG_TRANSCRICAO = 'config/transcricao';
 export const LIMITE_SEGUNDOS_AUDIO = 120;
 export const TOLERANCIA_SEGUNDOS_AUDIO = 1;
+/** Nos últimos segundos do limite a gravação avisa que vai cortar (A-2). */
+export const AVISO_SEGUNDOS_RESTANTES = 15;
 export const LIMITE_BYTES_AUDIO = 3 * 1024 * 1024;
 export const EXTENSOES_AUDIO = ['webm', 'ogg', 'opus', 'mp3', 'm4a', 'wav'] as const;
 export type ExtensaoAudio = (typeof EXTENSOES_AUDIO)[number];
@@ -60,4 +62,10 @@ export function recusaDoAudio(bytes: number, segundos: number | null, extensao: 
 export function formatarTempo(segundos: number): string {
   const s = Math.max(0, Math.floor(segundos));
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+/** Segundos inteiros que faltam para o corte, ou null enquanto ainda não é hora de avisar. */
+export function segundosRestantesParaAviso(segundos: number): number | null {
+  const restam = Math.max(0, Math.ceil(LIMITE_SEGUNDOS_AUDIO - segundos));
+  return restam <= AVISO_SEGUNDOS_RESTANTES ? restam : null;
 }

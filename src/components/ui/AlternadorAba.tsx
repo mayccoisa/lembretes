@@ -8,17 +8,20 @@ interface AlternadorAbaProps<T extends string> {
   opcoes: ReadonlyArray<OpcaoAba<T>>;
   valor: T;
   aoMudar: (novo: T) => void;
+  /** Nome acessível do grupo; o padrão é o filtro de estado do mural. */
+  rotulo?: string;
 }
 
 export function AlternadorAba<T extends string>({
   opcoes,
   valor,
   aoMudar,
+  rotulo = 'Filtro de estado dos laços',
 }: AlternadorAbaProps<T>) {
   return (
     <div
       role="tablist"
-      aria-label="Filtro de estado dos laços"
+      aria-label={rotulo}
       className="inline-flex h-8 items-center gap-1 rounded-lg border border-border-subtle bg-subtle p-0.5"
     >
       {opcoes.map((op) => {

@@ -4,6 +4,7 @@ import {
   type Laco,
   type NovoLacoInput,
 } from '../contracts/laco';
+import { normalizarListaTags } from '../contracts/tags';
 
 const CHAVE_STORAGE = 'lembretes:lacos:v1';
 
@@ -26,6 +27,8 @@ function normalizarLacoLegado(parcial: Partial<Laco> & { id: string }): Laco {
     imagemUrl: parcial.imagemUrl ?? null,
     imagemNome: parcial.imagemNome ?? null,
     fixado: Boolean(parcial.fixado),
+    ordem: typeof parcial.ordem === 'string' ? parcial.ordem : null,
+    tags: normalizarListaTags(parcial.tags),
     lembrarEm: parcial.lembrarEm ?? null,
     notificadoEm: parcial.notificadoEm ?? null,
     recorrencia: parcial.recorrencia ?? null,
@@ -143,6 +146,8 @@ export function fallbackCriarLaco(input: NovoLacoInput): Laco {
         imagemUrl: input.imagemUrl,
         imagemNome: input.imagemNome,
         fixado: input.fixado,
+        ordem: input.ordem,
+        tags: input.tags,
         lembrarEm: input.lembrarEm,
         recorrencia: input.recorrencia,
         intervaloRecorrencia: input.intervaloRecorrencia,
@@ -162,6 +167,8 @@ export function fallbackCriarLaco(input: NovoLacoInput): Laco {
     imagemUrl: input.imagemUrl ?? null,
     imagemNome: input.imagemNome ?? null,
     fixado: Boolean(input.fixado),
+    ordem: input.ordem ?? null,
+    tags: normalizarListaTags(input.tags),
     lembrarEm: input.lembrarEm ?? null,
     notificadoEm: null,
     recorrencia: input.recorrencia ?? null,
@@ -197,6 +204,8 @@ export function fallbackAtualizarLaco(input: AtualizarLacoInput): Laco {
     imagemUrl: input.imagemUrl !== undefined ? input.imagemUrl : atual.imagemUrl,
     imagemNome: input.imagemNome !== undefined ? input.imagemNome : atual.imagemNome,
     fixado: input.fixado !== undefined ? input.fixado : atual.fixado,
+    ordem: input.ordem !== undefined ? input.ordem : atual.ordem,
+    tags: input.tags !== undefined ? normalizarListaTags(input.tags) : atual.tags,
     lembrarEm: input.lembrarEm !== undefined ? input.lembrarEm : atual.lembrarEm,
     notificadoEm:
       input.lembrarEm !== undefined && input.lembrarEm !== atual.lembrarEm

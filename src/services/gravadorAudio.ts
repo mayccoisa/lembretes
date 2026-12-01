@@ -18,9 +18,52 @@ export function gravacaoDisponivel(): boolean {
   return typeof navigator !== 'undefined' && Boolean(navigator.mediaDevices?.getUserMedia) && typeof MediaRecorder !== 'undefined';
 }
 
+/** Nível da voz entre 0 e 1 a partir de amostras de 8 bits centradas em 128 (RMS com ganho). */
+export function nivelDasAmostras(amostras: ArrayLike<number>): number {
+  if (amostras.length === 0) return 0;
+  let soma = 0;
+  for (let i = 0; i < amostras.length; i++) {
+    const v = (amostras[i] - 128) / 128;
+    soma += v * v;
+  }
+  // Fala comum fica em RMS 0,05 a 0,3; o ganho leva isso para a metade de cima da escala.
+  return Math.min(1, Math.sqrt(soma / amostras.length) * 4);
+}
+
+/** Lê o nível da voz no mesmo MediaStream da gravação. Devolve a função que desliga. */
+function medirNivel(fluxo: MediaStream, aoNivel: (nivel: number) => void): () => void {
+  const Contexto =
+    typeof window !== 'undefined'
+      ? (window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext)
+      : undefined;
+  if (!Contexto) return () => undefined;
+  let contexto: AudioContext;
+  try {
+    contexto = new Contexto();
+  } catch {
+    return () => undefined;
+  }
+  const analisador = contexto.createAnalyser();
+  analisador.fftSize = 512;
+  const fonte = contexto.createMediaStreamSource(fluxo);
+  fonte.connect(analisador);
+  const amostras = new Uint8Array(analisador.fftSize);
+  const relogio = setInterval(() => {
+    analisador.getByteTimeDomainData(amostras);
+    aoNivel(nivelDasAmostras(amostras));
+  }, 100);
+  return () => {
+    clearInterval(relogio);
+    fonte.disconnect();
+    void contexto.close().catch(() => undefined);
+    aoNivel(0);
+  };
+}
+
 export async function iniciarGravacao(
   aoTique: (segundos: number) => void,
   aoTerminar: (resultado: ResultadoGravacao) => void,
+  aoNivel?: (nivel: number) => void,
 ): Promise<Gravacao> {
   let fluxo: MediaStream;
   try {
@@ -35,6 +78,7 @@ export async function iniciarGravacao(
   const pedacos: Blob[] = [];
   const inicio = Date.now();
   let cancelado = false;
+  const desligarNivel = aoNivel ? medirNivel(fluxo, aoNivel) : () => undefined;
   const relogio = setInterval(() => {
     const segundos = (Date.now() - inicio) / 1000;
     aoTique(segundos);
@@ -45,6 +89,7 @@ export async function iniciarGravacao(
   };
   gravador.onstop = () => {
     clearInterval(relogio);
+    desligarNivel();
     fluxo.getTracks().forEach((faixa) => faixa.stop());
     if (cancelado) return;
     const segundos = Math.min(LIMITE_SEGUNDOS_AUDIO, (Date.now() - inicio) / 1000);

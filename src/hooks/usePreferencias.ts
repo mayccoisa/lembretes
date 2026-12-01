@@ -1,5 +1,6 @@
 import { useSyncExternalStore } from 'react';
 import { acoesJanela, type ModoAtalhoWindows } from '../services/lacosService';
+import type { ModoOrdem } from '../services/ordemLacos';
 
 export type TomBotaoAtalho = 'lavanda' | 'neutro' | 'carmim';
 
@@ -9,7 +10,13 @@ export interface PreferenciasApp {
   modoAtalho: ModoAtalhoWindows;
   tomAtalho: TomBotaoAtalho;
   posicaoWidgetPreview: { x: number; y: number };
+  /** Ordem do mural (O-5), local por máquina. */
+  modoOrdem: ModoOrdem;
+  /** Atalho global de voz (A-5), no formato do plugin global-shortcut. */
+  atalhoVoz: string;
 }
+
+export const ATALHO_VOZ_PADRAO = 'Control+Alt+M';
 
 const CHAVE_PREFS = 'lembretes:preferencias:v2';
 const CANAL_PREFS = 'lembretes-prefs-sync';
@@ -28,6 +35,8 @@ function lerInicial(): PreferenciasApp {
     modoAtalho: 'flutuante',
     tomAtalho: 'lavanda',
     posicaoWidgetPreview: { x: 24, y: 120 },
+    modoOrdem: 'manual',
+    atalhoVoz: ATALHO_VOZ_PADRAO,
   };
 
   if (typeof localStorage === 'undefined') return base;
@@ -138,6 +147,14 @@ export function usePreferencias() {
     salvarNotificar({ ...estadoPrefs, tomAtalho });
   };
 
+  const escolherModoOrdem = (modoOrdem: ModoOrdem) => {
+    salvarNotificar({ ...estadoPrefs, modoOrdem });
+  };
+
+  const escolherAtalhoVoz = (atalhoVoz: string) => {
+    salvarNotificar({ ...estadoPrefs, atalhoVoz });
+  };
+
   const moverWidgetPreview = (x: number, y: number) => {
     salvarNotificar({
       ...estadoPrefs,
@@ -152,7 +169,9 @@ export function usePreferencias() {
     alternarSom,
     escolherModoAtalho,
     escolherTomAtalho,
+    escolherAtalhoVoz,
     moverWidgetPreview,
+    escolherModoOrdem,
     mostrarMenuWidgetNativo: acoesJanela.mostrarMenuWidget,
     abrirConfigBarraWindows: acoesJanela.abrirConfigBarraWindows,
   };

@@ -1,4 +1,4 @@
-import { useRef, useState, type ClipboardEvent } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ClipboardEvent } from 'react';
 import {
   AlignLeft,
   Bell,
@@ -21,20 +21,27 @@ import {
 } from '../../contracts/laco';
 import { Botao } from '../ui/Botao';
 import { SeletorCorFita } from '../ui/SeletorCorFita';
+import type { UseTranscricao } from '../../hooks/useTranscricao';
+import { BotaoMicrofone, StatusTranscricao } from './MicrofoneCompositor';
+import { CampoTags } from '../ui/CampoTags';
+import { extrairHashtags, extrairTagsDoLaco, normalizarListaTags } from '../../contracts/tags';
+import type { AchadoAplicado, CamposFala } from '../../contracts/achadosFala';
+import { paraDatetimeLocal } from '../../contracts/laco';
+
+// A linha "Entendi:" e a interpretação da fala só carregam quando a voz chega (orçamento de boot).
+const EntendiFala = lazy(() => import('./EntendiFala').then((m) => ({ default: m.EntendiFala })));
+const carregarFala = () =>
+  Promise.all([import('../../contracts/interpretarVoz'), import('../../contracts/achadosFala')]);
 
 interface ModalEditarLacoProps {
   laco: Laco;
   aoSalvar: (input: AtualizarLacoInput) => Promise<void>;
   aoImportarImagem: (arquivo: File) => Promise<{ url: string; nome: string }>;
   aoFechar: () => void;
-}
-
-function paraDatetimeLocal(iso: string | null): string {
-  if (!iso) return '';
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return '';
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  /** Microfone do mural (A-4). Com o modal aberto, o texto transcrito vem para cá. */
+  transcricao?: UseTranscricao;
+  /** Tags em uso no mural, sugeridas no campo de tags (T-3). */
+  tagsExistentes?: string[];
 }
 
 function novoIdItem(): string {
@@ -48,6 +55,8 @@ export function ModalEditarLaco({
   aoSalvar,
   aoImportarImagem,
   aoFechar,
+  transcricao,
+  tagsExistentes = [],
 }: ModalEditarLacoProps) {
   const [titulo, setTitulo] = useState(laco.titulo);
   const [modo, setModo] = useState<ModoConteudo>(laco.modo);
@@ -62,7 +71,52 @@ export function ModalEditarLaco({
   const [intervaloRecorrencia, setIntervaloRecorrencia] = useState(laco.intervaloRecorrencia || 1);
   const [imagemUrl, setImagemUrl] = useState<string | null>(laco.imagemUrl);
   const [imagemNome, setImagemNome] = useState<string | null>(laco.imagemNome);
+  const [tags, setTags] = useState<string[]>(laco.tags ?? []);
+  const [achadosFala, setAchadosFala] = useState<AchadoAplicado[]>([]);
   const inputArquivoRef = useRef<HTMLInputElement | null>(null);
+  const microfone = transcricao?.disponivel ? transcricao : null;
+  const gravando = microfone?.etapa.etapa === 'gravando';
+
+  const camposFala = (): CamposFala => ({
+    modo,
+    texto,
+    itens,
+    lembrarEm: lembrarEm ? new Date(lembrarEm).toISOString() : null,
+    tags,
+  });
+
+  const aplicarCamposFala = (campos: CamposFala) => {
+    setModo(campos.modo);
+    setTexto(campos.texto);
+    setItens(campos.itens);
+    setLembrarEm(paraDatetimeLocal(campos.lembrarEm));
+    setTags(campos.tags);
+  };
+
+  // Texto transcrito passa pela interpretação (data, tag, lista) e entra como no compositor.
+  const receberTranscricao = async (transcrito: string) => {
+    if (!transcrito) return;
+    const [{ interpretarFala }, { aplicarFala }] = await carregarFala();
+    const { campos, aplicados } = aplicarFala(camposFala(), interpretarFala(transcrito, new Date()), novoIdItem);
+    aplicarCamposFala(campos);
+    if (aplicados.length) setAchadosFala((atuais) => [...atuais, ...aplicados]);
+  };
+
+  const desfazerFala = async (achado: AchadoAplicado) => {
+    const [, { desfazerAchado }] = await carregarFala();
+    aplicarCamposFala(desfazerAchado(camposFala(), achado, novoIdItem));
+    setAchadosFala((atuais) => atuais.filter((x) => x.id !== achado.id));
+  };
+
+  const receberRef = useRef(receberTranscricao);
+  receberRef.current = receberTranscricao;
+
+  // Enquanto o modal está aberto ele é o receptor ativo; ao fechar, o compositor volta a receber.
+  const assumirReceptor = microfone?.assumirReceptor;
+  useEffect(() => {
+    if (!assumirReceptor) return;
+    return assumirReceptor((t) => void receberRef.current(t));
+  }, [assumirReceptor]);
 
   const anexarArquivo = async (arquivo: File | undefined) => {
     if (!arquivo || !arquivo.type.startsWith('image/')) return;
@@ -86,12 +140,17 @@ export function ModalEditarLaco({
     }
   };
 
+  const previaTags = normalizarListaTags([...extrairHashtags(titulo).tags, ...extrairHashtags(texto).tags]);
+
   const salvarFechar = async () => {
+    // Hashtags do título e do texto viram tags ao salvar (T-2).
+    const comTags = extrairTagsDoLaco({ titulo, texto, tags });
     await aoSalvar({
       id: laco.id,
-      titulo,
+      titulo: comTags.titulo,
       modo,
-      texto,
+      texto: comTags.texto,
+      tags: comTags.tags,
       itens: itens.filter((i) => i.texto.trim().length > 0),
       corFita,
       fixado,
@@ -108,7 +167,12 @@ export function ModalEditarLaco({
     <div
       onClick={() => void salvarFechar()}
       onKeyDown={(ev) => {
-        if (ev.key === 'Escape') {
+        if (ev.key === 'Escape' && gravando) {
+          // A-3: Esc durante a gravação só descarta o áudio; o modal fica aberto.
+          ev.preventDefault();
+          ev.stopPropagation();
+          microfone?.cancelar();
+        } else if (ev.key === 'Escape') {
           ev.preventDefault();
           void salvarFechar();
         }
@@ -245,6 +309,14 @@ export function ModalEditarLaco({
             </div>
           )}
 
+          {achadosFala.length > 0 && (
+            <Suspense fallback={null}>
+              <EntendiFala achados={achadosFala} aoDesfazer={(a) => void desfazerFala(a)} aoDispensar={() => setAchadosFala([])} />
+            </Suspense>
+          )}
+
+          <CampoTags tags={tags} previa={previaTags} existentes={tagsExistentes} aoMudar={setTags} />
+
           <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border-subtle bg-panel/75 px-3 py-2">
             <Bell className="h-3.5 w-3.5 text-brand" />
             <span className="text-xs font-medium text-ink-secondary">Lembrar em:</span>
@@ -302,6 +374,14 @@ export function ModalEditarLaco({
             )}
           </div>
 
+          {microfone && (
+            <StatusTranscricao
+              etapa={microfone.etapa}
+              aoTentarDeNovo={microfone.tentarDeNovo}
+              aoDispensar={microfone.dispensar}
+            />
+          )}
+
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-border-subtle/70">
             <div className="flex flex-wrap items-center gap-1.5">
               <SeletorCorFita valor={corFita} aoMudar={setCorFita} />
@@ -325,6 +405,15 @@ export function ModalEditarLaco({
                 <ImagePlus className="h-3.5 w-3.5" />
                 <span>Imagem</span>
               </Botao>
+              {microfone && (
+                <BotaoMicrofone
+                  etapa={microfone.etapa}
+                  nivel={microfone.nivel}
+                  aoGravar={microfone.gravar}
+                  aoParar={microfone.parar}
+                  aoCancelar={microfone.cancelar}
+                />
+              )}
             </div>
 
             <div className="flex items-center gap-1.5">

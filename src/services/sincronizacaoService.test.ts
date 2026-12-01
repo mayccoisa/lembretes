@@ -38,7 +38,7 @@ describe.skipIf(import.meta.env.VITE_FIREBASE_EMULADOR !== 'true')('sincronizaç
     const primeiro: Laco[] = [{
       id, imagemNome: 'print.png', imagemUrl: `http://asset.localhost/${nomeArquivo}`,
       modo: 'checklist', titulo: 'Primeiro PC', texto: '', itens: [{ id: '1', texto: 'Conferir print', concluido: false }],
-      corFita: 'ceu', estado: 'ativo', fixado: false, lembrarEm: null, notificadoEm: null,
+      corFita: 'ceu', estado: 'ativo', fixado: false, ordem: null, tags: [], lembrarEm: null, notificadoEm: null,
       recorrencia: null, intervaloRecorrencia: 1, ocultoAte: null, chaveExterna: null, canalOrigem: null,
       desfeitoEm: null, createdAt: '2026-11-25T12:00:00Z', updatedAt: '2026-11-25T12:00:00Z',
       deletedAt: null, syncVersion: 1,

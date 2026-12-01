@@ -55,5 +55,5 @@ npm run tauri:build    # Gera o instalador nativo do Windows (.msi / .exe)
 
 ## Orçamento de performance (Passo 7 · T-09)
 
-* **Base medida no boot (`dist/index.html` gzipped):** **102,0 KB gzip** (`94,9 KB` JS + `6,9 KB` CSS + `0,3 KB` HTML, medido por `npm run medir:boot` em 25/11/2026 na `v0.4.0`).
+* **Base medida no boot (`dist/index.html` gzipped):** **109,7 KB gzip** (`101,6 KB` JS + `7,8 KB` CSS + `0,3 KB` HTML, medido por `npm run medir:boot` em 01/12/2026, com modais, widget, popover de tags, campo de tags e interpretação da voz carregados sob demanda).
 * **Teto declarado:** **120 KB gzip**. Fatia que ultrapassar o teto bloqueia até ser otimizada ou ter aumento aprovado pelo dono.

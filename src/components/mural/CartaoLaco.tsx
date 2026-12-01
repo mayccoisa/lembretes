@@ -209,6 +209,12 @@ export function CartaoLaco({
             </Insignia>
           )}
 
+          {laco.tags.map((tag) => (
+            <Insignia key={tag} tom="neutro">
+              <span>#{tag}</span>
+            </Insignia>
+          ))}
+
           {laco.canalOrigem && (
             <Insignia tom="destaque">
               <Sparkles className="h-3 w-3" />

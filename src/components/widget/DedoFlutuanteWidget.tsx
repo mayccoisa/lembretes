@@ -1,7 +1,59 @@
-import { useRef, useState, type MouseEvent, type PointerEvent } from 'react';
+import { Check, CircleAlert, LoaderCircle } from 'lucide-react';
+import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
+import type { EtapaTranscricao } from '../../contracts/transcricao';
+import { MS_CLIQUE_LONGO, proximoGesto, type EfeitoGesto, type EventoGesto, type EstadoGesto } from '../../contracts/vozRapida';
 import type { TomBotaoAtalho } from '../../hooks/usePreferencias';
 import { IconeLacinhoDiscreto } from '../arte/IconeLacinhoDiscreto';
 import { coresBolinhaVidro, type Rgb } from '../../theme/corAdaptativa';
+
+/** Voz sem abrir o mural (Fatia 4): o dedo grava no clique longo e mostra o estado. */
+export interface VozNoDedo {
+  etapa: EtapaTranscricao;
+  /** Nível da voz de 0 a 1 enquanto grava. */
+  nivel: number;
+  /** Aviso curto: sem conta liberada, atalho ocupado, erro da transcrição. */
+  aviso: string | null;
+  rotuloAtalho: string;
+  aoComecar: () => void;
+  aoTerminar: () => void;
+}
+
+const BARRAS_NIVEL = 4;
+
+/** Barras do nível na cor do traço do dedo: contrastam com o fundo como o lacinho. */
+function NivelNoDedo({ nivel, cor }: { nivel: number; cor: string }) {
+  const n = Math.min(1, Math.max(0, nivel)) * BARRAS_NIVEL;
+  return (
+    <span aria-hidden="true" data-nivel-dedo className="flex h-4 items-end gap-0.5">
+      {Array.from({ length: BARRAS_NIVEL }, (_, i) => {
+        const cheio = Math.min(1, Math.max(0, n - i));
+        return (
+          <span
+            key={i}
+            className="h-full w-1 origin-bottom rounded-full motion-safe:transition-transform motion-safe:duration-100"
+            style={{ backgroundColor: cor, transform: `scaleY(${0.25 + 0.75 * cheio})` }}
+          />
+        );
+      })}
+    </span>
+  );
+}
+
+function textoDaVoz(voz: VozNoDedo): string | null {
+  switch (voz.etapa.etapa) {
+    case 'gravando':
+      return `Gravando ${voz.etapa.segundos}s. Solte ou aperte ${voz.rotuloAtalho} para parar`;
+    case 'enviando':
+      return 'Enviando o áudio';
+    case 'na_fila':
+    case 'transcrevendo':
+      return 'Transcrevendo o áudio';
+    case 'pronto':
+      return 'Laço criado com o texto';
+    default:
+      return voz.aviso;
+  }
+}
 
 interface DedoFlutuanteWidgetProps {
   modoJanelaNativa: boolean;
@@ -18,6 +70,8 @@ interface DedoFlutuanteWidgetProps {
   aoIniciarArrasteNativo: () => Promise<void>;
   /** Cor lida atras da bolinha (Windows nativo). Com ela a bolinha vira Vidro; sem ela usa o tom fixo. */
   corFundoTela?: Rgb | null;
+  /** Sem voz, o clique longo continua sendo clique. */
+  voz?: VozNoDedo;
 }
 
 /**
@@ -40,10 +94,43 @@ export function DedoFlutuanteWidget({
   aoMenuContexto,
   aoIniciarArrasteNativo,
   corFundoTela = null,
+  voz,
 }: DedoFlutuanteWidgetProps) {
   const [arrastando, setArrastando] = useState(false);
   const [pressionado, setPressionado] = useState(false);
   const [sobre, setSobre] = useState(false);
+  const gestoRef = useRef<EstadoGesto>('ocioso');
+  const temporizadorRef = useRef<number | null>(null);
+  const capturaRef = useRef<{ alvo: HTMLDivElement; id: number } | null>(null);
+
+  const limparTemporizador = () => {
+    if (temporizadorRef.current !== null) window.clearTimeout(temporizadorRef.current);
+    temporizadorRef.current = null;
+  };
+
+  // Aplica o evento à máquina do gesto e devolve o efeito; a gravação começa e termina aqui.
+  const despachar = (evento: EventoGesto): EfeitoGesto => {
+    const { estado, efeito } = proximoGesto(gestoRef.current, evento);
+    gestoRef.current = estado;
+    if (efeito === 'iniciar_gravacao') {
+      setPressionado(false);
+      const captura = capturaRef.current;
+      // Segurar no modo nativo também prende o ponteiro: soltar fora da bolinha ainda para.
+      if (captura && modoJanelaNativa) {
+        try {
+          captura.alvo.setPointerCapture(captura.id);
+        } catch {
+          // Ponteiro já solto: o soltar chega pelo caminho normal.
+        }
+      }
+      voz?.aoComecar();
+    }
+    if (efeito === 'parar_gravacao') voz?.aoTerminar();
+    if (efeito !== null) limparTemporizador();
+    return efeito;
+  };
+
+  useEffect(() => limparTemporizador, []);
   const pontoInicialRef = useRef<{
     clientX: number;
     clientY: number;
@@ -56,6 +143,10 @@ export function DedoFlutuanteWidget({
     if (ev.button !== 0) return;
     virouArrasteRef.current = false;
     setPressionado(true);
+    despachar({ tipo: 'pressionar' });
+    capturaRef.current = { alvo: ev.currentTarget, id: ev.pointerId };
+    limparTemporizador();
+    if (voz) temporizadorRef.current = window.setTimeout(() => despachar({ tipo: 'segurou' }), MS_CLIQUE_LONGO);
     pontoInicialRef.current = {
       clientX: ev.clientX,
       clientY: ev.clientY,
@@ -75,7 +166,8 @@ export function DedoFlutuanteWidget({
     const dy = ev.clientY - ini.clientY;
     const distancia = Math.hypot(dx, dy);
 
-    if (distancia > 4 && !virouArrasteRef.current) {
+    if (gestoRef.current === 'segurando') return;
+    if (despachar({ tipo: 'mover', distancia }) === 'arrastar' && !virouArrasteRef.current) {
       virouArrasteRef.current = true;
       setArrastando(true);
       setPressionado(false);
@@ -97,15 +189,23 @@ export function DedoFlutuanteWidget({
 
   const aoSoltar = (ev: PointerEvent<HTMLDivElement>) => {
     if (ev.button !== 0) return;
-    const eraArraste = virouArrasteRef.current;
     pontoInicialRef.current = null;
     virouArrasteRef.current = false;
+    capturaRef.current = null;
     setArrastando(false);
     setPressionado(false);
 
-    if (!eraArraste) {
+    if (despachar({ tipo: 'soltar' }) === 'clique') {
       aoAbrirLembrancas();
     }
+  };
+
+  const aoCancelarPonteiro = () => {
+    pontoInicialRef.current = null;
+    capturaRef.current = null;
+    setPressionado(false);
+    despachar({ tipo: 'cancelar' });
+    limparTemporizador();
   };
 
   const aoClicarDireito = (ev: MouseEvent<HTMLDivElement>) => {
@@ -125,12 +225,17 @@ export function DedoFlutuanteWidget({
   } else if (temPendente) {
     partesDica.push(`${quantidadePendentes} para hoje`);
   }
-  const dica = `${partesDica.join(' · ')}. Clique para abrir, arraste para mover, botão direito para opções`;
+  const gestoVoz = voz ? `, segure para gravar (${voz.rotuloAtalho})` : '';
+  const dicaBase = `${partesDica.join(' · ')}. Clique para abrir, arraste para mover${gestoVoz}, botão direito para opções`;
+  const estadoVoz = voz ? textoDaVoz(voz) : null;
+  const dica = estadoVoz ? `${estadoVoz}. ${dicaBase}` : dicaBase;
+  const etapaVoz = voz?.etapa.etapa ?? 'parado';
+  const gravando = etapaVoz === 'gravando';
 
-  const vidro = corFundoTela ? coresBolinhaVidro(corFundoTela, sobre || arrastando) : null;
+  const vidro = corFundoTela ? coresBolinhaVidro(corFundoTela, sobre || arrastando || gravando) : null;
   const fundo = vidro
     ? vidro.fundo
-    : sobre || arrastando
+    : sobre || arrastando || gravando
       ? `var(--atalho-${tom}-bg-hover)`
       : `var(--atalho-${tom}-bg)`;
   const borda = vidro ? vidro.borda : `var(--atalho-${tom}-borda)`;
@@ -138,7 +243,15 @@ export function DedoFlutuanteWidget({
   const insigniaHojeBg = vidro ? vidro.insigniaHojeBg : 'var(--atalho-insignia-hoje-bg)';
   const insigniaHojeTexto = vidro ? vidro.insigniaHojeTexto : 'var(--atalho-insignia-hoje-texto)';
   const foco = vidro ? vidro.traco : 'var(--atalho-foco)';
-  const escala = arrastando ? 'scale-105' : pressionado ? 'scale-95' : 'scale-100';
+  const escala = arrastando || gravando ? 'scale-105' : pressionado ? 'scale-95' : 'scale-100';
+
+  let miolo = <IconeLacinhoDiscreto tamanho={20} corTracoCss={traco} />;
+  if (voz && gravando) miolo = <NivelNoDedo nivel={voz.nivel} cor={traco} />;
+  else if (etapaVoz === 'enviando' || etapaVoz === 'na_fila' || etapaVoz === 'transcrevendo')
+    miolo = <LoaderCircle aria-hidden="true" className="h-4 w-4 motion-safe:animate-spin" style={{ color: traco }} />;
+  else if (etapaVoz === 'pronto') miolo = <Check aria-hidden="true" className="h-4 w-4" style={{ color: traco }} />;
+  else if (voz?.aviso || etapaVoz === 'erro')
+    miolo = <CircleAlert aria-hidden="true" className="h-4 w-4" style={{ color: traco }} />;
 
   const circulo = (
     <div className="relative h-10 w-10">
@@ -146,6 +259,7 @@ export function DedoFlutuanteWidget({
         onPointerDown={aoPressionar}
         onPointerMove={aoMover}
         onPointerUp={aoSoltar}
+        onPointerCancel={aoCancelarPonteiro}
         onPointerEnter={() => setSobre(true)}
         onPointerLeave={() => {
           setSobre(false);
@@ -171,8 +285,14 @@ export function DedoFlutuanteWidget({
           arrastando ? 'cursor-grabbing' : 'cursor-pointer'
         }`}
       >
-        <IconeLacinhoDiscreto tamanho={20} corTracoCss={traco} />
+        {miolo}
       </div>
+
+      {voz && (
+        <span role="status" aria-live="polite" className="sr-only">
+          {estadoVoz ?? ''}
+        </span>
+      )}
 
       {temPendente && (
         <span

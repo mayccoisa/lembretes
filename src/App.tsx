@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import {
   Bell,
   BellRing,
@@ -18,27 +18,34 @@ import type { Laco } from './contracts/laco';
 import { IconeLacinhoDiscreto } from './components/arte/IconeLacinhoDiscreto';
 import { BarraDesfazerToast } from './components/mural/BarraDesfazerToast';
 import { CartaoLaco } from './components/mural/CartaoLaco';
+import { MuralOrdenavel } from './components/mural/MuralOrdenavel';
+import { OPCOES_MODO_ORDEM } from './services/ordemLacos';
 import { CompositorLaco } from './components/mural/CompositorLaco';
 import { CANAL_ORIGEM_TRANSCRITO } from './contracts/transcricao';
 import { useTranscricao } from './hooks/useTranscricao';
-import { ModalConfigAtalho } from './components/mural/ModalConfigAtalho';
-import { ModalConfirmarAtualizacao } from './components/mural/ModalConfirmarAtualizacao';
-import { ModalEditarLaco } from './components/mural/ModalEditarLaco';
-import { ModalImagem } from './components/mural/ModalImagem';
-import { ModalMelhoriasVersao } from './components/mural/ModalMelhoriasVersao';
-import { ModalNotificacoesHoje } from './components/mural/ModalNotificacoesHoje';
+import { useVozRapida } from './hooks/useVozRapida';
+import { rotuloDoAtalho } from './contracts/vozRapida';
 import { AlternadorAba } from './components/ui/AlternadorAba';
 import { Botao } from './components/ui/Botao';
 import { CampoTexto } from './components/ui/CampoTexto';
-import { DedoFlutuanteWidget } from './components/widget/DedoFlutuanteWidget';
 import { useAtualizacao } from './hooks/useAtualizacao';
 import { useCorFundoWidget } from './hooks/useCorFundoWidget';
 import { useLacos } from './hooks/useLacos';
+import { BarraTags } from './components/mural/BarraTags';
+import { mesmaTag } from './contracts/tags';
 import { usePreferencias } from './hooks/usePreferencias';
 import { recursosDaPlataforma } from './services/plataforma';
 
 type AbaMural = 'ativo' | 'agendado' | 'desfeito';
 const recursos = recursosDaPlataforma();
+// Modais carregam sob demanda: nenhum aparece na primeira pintura do mural (orçamento de boot).
+const ModalConfigAtalho = lazy(() => import('./components/mural/ModalConfigAtalho').then((m) => ({ default: m.ModalConfigAtalho })));
+const ModalConfirmarAtualizacao = lazy(() => import('./components/mural/ModalConfirmarAtualizacao').then((m) => ({ default: m.ModalConfirmarAtualizacao })));
+const ModalEditarLaco = lazy(() => import('./components/mural/ModalEditarLaco').then((m) => ({ default: m.ModalEditarLaco })));
+const ModalImagem = lazy(() => import('./components/mural/ModalImagem').then((m) => ({ default: m.ModalImagem })));
+const ModalMelhoriasVersao = lazy(() => import('./components/mural/ModalMelhoriasVersao').then((m) => ({ default: m.ModalMelhoriasVersao })));
+const ModalNotificacoesHoje = lazy(() => import('./components/mural/ModalNotificacoesHoje').then((m) => ({ default: m.ModalNotificacoesHoje })));
+const DedoFlutuanteWidget = lazy(() => import('./components/widget/DedoFlutuanteWidget').then((m) => ({ default: m.DedoFlutuanteWidget })));
 const FluxoConta = lazy(() => import('./components/conta/FluxoConta'));
 const contaDisponivel = Boolean(import.meta.env.VITE_FIREBASE_PROJECT_ID && import.meta.env.VITE_FIREBASE_API_KEY)
   || (import.meta.env.DEV && import.meta.env.VITE_FIREBASE_EMULADOR === 'true');
@@ -80,12 +87,30 @@ export function App() {
   const [modalHojeAberto, setModalHojeAberto] = useState(false);
 
   const prefs = usePreferencias();
-  const lacos = useLacos(busca, somenteHoje && aba === 'ativo');
+  const [tagAtiva, setTagAtiva] = useState<string | null>(null);
+  const lacos = useLacos(busca, somenteHoje && aba === 'ativo', prefs.modoOrdem, tagAtiva);
+  // Tag que saiu de uso (apagada ou renomeada por outro canal) deixa de filtrar.
+  useEffect(() => {
+    if (tagAtiva && !lacos.tagsEmUso.some((tag) => mesmaTag(tag, tagAtiva))) setTagAtiva(null);
+  }, [tagAtiva, lacos.tagsEmUso]);
   // Compositor fechado quando o texto volta: vira laço novo, marcado como transcrito.
+  // A fala é interpretada (data, tag, lista) sem chips: o laço já nasce preenchido (A-9).
   const transcricao = useTranscricao(async (texto) => {
     if (!texto) return;
-    await lacos.criar({ texto, canalOrigem: CANAL_ORIGEM_TRANSCRITO }, prefs.somAtivo);
-  });
+    const { interpretarFala } = await import('./contracts/interpretarVoz');
+    const fala = interpretarFala(texto, new Date());
+    const lista = fala.itens.length > 0 && !fala.texto;
+    await lacos.criar({
+      texto: lista ? '' : [fala.texto, ...fala.itens].filter(Boolean).join('\n'),
+      modo: lista ? 'checklist' : 'texto',
+      itens: lista ? fala.itens.map((t, i) => ({ id: `fala-${Date.now()}-${i}`, texto: t, concluido: false })) : undefined,
+      lembrarEm: fala.lembrarEm,
+      tags: fala.tags,
+      canalOrigem: CANAL_ORIGEM_TRANSCRITO,
+    }, prefs.somAtivo);
+  }, { escopoPendencia: modoJanelaWidget ? 'dedo' : undefined });
+  // Voz sem abrir o mural (Fatia 4): só a janela do dedo registra o atalho e grava.
+  const vozRapida = useVozRapida(transcricao, prefs.atalhoVoz, modoJanelaWidget && prefs.emTauri);
   const atualizacao = useAtualizacao(!modoJanelaWidget && recursos.autoUpdate);
   const corFundoWidget = useCorFundoWidget(modoJanelaWidget);
 
@@ -97,6 +122,7 @@ export function App() {
 
   if (modoJanelaWidget) {
     return (
+      <Suspense fallback={null}>
       <DedoFlutuanteWidget
         modoJanelaNativa
         tom={prefs.tomAtalho}
@@ -107,7 +133,20 @@ export function App() {
         aoMenuContexto={() => void prefs.mostrarMenuWidgetNativo()}
         aoIniciarArrasteNativo={lacos.iniciarArrasteJanela}
         corFundoTela={corFundoWidget}
+        voz={
+          prefs.emTauri
+            ? {
+                etapa: transcricao.etapa,
+                nivel: transcricao.nivel,
+                aviso: vozRapida.aviso,
+                rotuloAtalho: rotuloDoAtalho(prefs.atalhoVoz),
+                aoComecar: vozRapida.comecar,
+                aoTerminar: vozRapida.terminar,
+              }
+            : undefined
+        }
       />
+      </Suspense>
     );
   }
 
@@ -117,6 +156,7 @@ export function App() {
   const renderizarMural = (controleConta?: ReactNode) => (
     <div className="min-h-screen bg-canvas text-ink transition-colors">
       {recursos.widget && !prefs.emTauri && prefs.modoAtalho === 'flutuante' && (
+        <Suspense fallback={null}>
         <DedoFlutuanteWidget
           modoJanelaNativa={false}
           tom={prefs.tomAtalho}
@@ -129,6 +169,7 @@ export function App() {
           aoMenuContexto={() => setModalAtalhoAberto(true)}
           aoIniciarArrasteNativo={lacos.iniciarArrasteJanela}
         />
+        </Suspense>
       )}
 
       {/* Barra superior fixa estilo Google Keep */}
@@ -195,6 +236,14 @@ export function App() {
                 { id: 'desfeito', rotulo: 'Desfeitos', contador: lacos.totalDesfeitos },
               ]}
             />
+            {aba === 'ativo' && (
+              <AlternadorAba
+                rotulo="Ordem dos laços"
+                valor={prefs.modoOrdem}
+                aoMudar={prefs.escolherModoOrdem}
+                opcoes={OPCOES_MODO_ORDEM}
+              />
+            )}
 
             {/* Botao de Notificacoes de Hoje */}
             <Botao
@@ -318,68 +367,44 @@ export function App() {
             aoSalvarRascunho={lacos.salvarRascunho}
             aoLimparRascunho={lacos.limparRascunho}
             transcricao={transcricao}
+            tagsExistentes={lacos.tagsEmUso}
           />
         </div>
 
+        <BarraTags
+          tags={lacos.tagsEmUso}
+          tagAtiva={tagAtiva}
+          aoEscolher={setTagAtiva}
+          contarLacos={lacos.contarLacosComTag}
+          aoRenomear={lacos.renomearTag}
+          aoApagar={lacos.apagarTag}
+        />
+
         {aba === 'ativo' ? (
           temAtivosNaVisao ? (
-            <div className="space-y-7">
-              {lacos.ativosFixados.length > 0 && (
-                <section aria-label="Laços fixados" className="space-y-3">
-                  <h2 className="px-1 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-                    Fixados no topo
-                  </h2>
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 items-start">
-                    {lacos.ativosFixados.map((laco) => (
-                      <CartaoLaco
-                        key={laco.id}
-                        laco={laco}
-                        aoDesfazer={async (id) => {
-                          await lacos.desfazer(id, prefs.somAtivo);
-                        }}
-                        aoReamarrar={async (id) => {
-                          await lacos.reamarrar(id, prefs.somAtivo);
-                        }}
-                        aoExcluir={lacos.excluir}
-                        aoAlternarFixado={lacos.alternarFixado}
-                        aoAlternarItemChecklist={lacos.alternarItemChecklist}
-                        aoEditar={setLacoEditando}
-                        aoAmpliarImagem={(url, titulo) => setImagemAmpliada({ url, titulo })}
-                      />
-                    ))}
-                  </div>
-                </section>
+            <MuralOrdenavel
+              fixados={lacos.ativosFixados}
+              outros={lacos.ativosOutros}
+              ordenavel={prefs.modoOrdem === 'manual'}
+              aoMover={lacos.mover}
+              aoMoverUmaPosicao={lacos.moverUmaPosicao}
+              renderizarCartao={(laco) => (
+                <CartaoLaco
+                  laco={laco}
+                  aoDesfazer={async (id) => {
+                    await lacos.desfazer(id, prefs.somAtivo);
+                  }}
+                  aoReamarrar={async (id) => {
+                    await lacos.reamarrar(id, prefs.somAtivo);
+                  }}
+                  aoExcluir={lacos.excluir}
+                  aoAlternarFixado={lacos.alternarFixado}
+                  aoAlternarItemChecklist={lacos.alternarItemChecklist}
+                  aoEditar={setLacoEditando}
+                  aoAmpliarImagem={(url, titulo) => setImagemAmpliada({ url, titulo })}
+                />
               )}
-
-              {lacos.ativosOutros.length > 0 && (
-                <section aria-label="Outros laços" className="space-y-3">
-                  {lacos.ativosFixados.length > 0 && (
-                    <h2 className="px-1 text-[11px] font-bold uppercase tracking-wider text-ink-muted">
-                      Outros laços
-                    </h2>
-                  )}
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 items-start">
-                    {lacos.ativosOutros.map((laco) => (
-                      <CartaoLaco
-                        key={laco.id}
-                        laco={laco}
-                        aoDesfazer={async (id) => {
-                          await lacos.desfazer(id, prefs.somAtivo);
-                        }}
-                        aoReamarrar={async (id) => {
-                          await lacos.reamarrar(id, prefs.somAtivo);
-                        }}
-                        aoExcluir={lacos.excluir}
-                        aoAlternarFixado={lacos.alternarFixado}
-                        aoAlternarItemChecklist={lacos.alternarItemChecklist}
-                        aoEditar={setLacoEditando}
-                        aoAmpliarImagem={(url, titulo) => setImagemAmpliada({ url, titulo })}
-                      />
-                    ))}
-                  </div>
-                </section>
-              )}
-            </div>
+            />
           ) : (
             <div className="flex flex-col items-center justify-center py-16 text-center space-y-3">
               <span
@@ -394,15 +419,15 @@ export function App() {
               <h2 className="text-base font-semibold text-ink">
                 {somenteHoje
                   ? 'Nenhum lembrete pendente para hoje'
-                  : busca
-                    ? 'Nenhum laço combina com essa busca'
+                  : busca || tagAtiva
+                    ? 'Nenhum laço combina com esse filtro'
                     : 'Tudo em dia, mente leve!'}
               </h2>
               <p className="max-w-sm text-xs text-ink-muted leading-relaxed">
                 {somenteHoje
                   ? 'Clique em Mostrando só hoje acima para voltar a ver todos os seus laços.'
-                  : busca
-                    ? 'Tente outro termo ou limpe o campo de pesquisa acima.'
+                  : busca || tagAtiva
+                    ? 'Tente outro termo, limpe a pesquisa ou desmarque a tag acima.'
                     : 'Amarre um laço rápido ali em cima com texto, checklist, imagem ou repetição.'}
               </p>
             </div>
@@ -490,6 +515,7 @@ export function App() {
         )}
       </main>
 
+      <Suspense fallback={null}>
       {modalHojeAberto && (
         <ModalNotificacoesHoje
           notificacoesNativas={recursos.notificacoesNativas}
@@ -513,6 +539,8 @@ export function App() {
           aoEscolherModo={prefs.escolherModoAtalho}
           aoEscolherTom={prefs.escolherTomAtalho}
           aoAbrirConfigBarraWindows={prefs.abrirConfigBarraWindows}
+          atalhoVoz={prefs.atalhoVoz}
+          aoEscolherAtalhoVoz={prefs.escolherAtalhoVoz}
           aoFechar={() => setModalAtalhoAberto(false)}
         />
       )}
@@ -525,6 +553,8 @@ export function App() {
           }}
           aoImportarImagem={lacos.importarImagem}
           aoFechar={() => setLacoEditando(null)}
+          transcricao={transcricao}
+          tagsExistentes={lacos.tagsEmUso}
         />
       )}
 
@@ -535,6 +565,8 @@ export function App() {
           aoFechar={() => setImagemAmpliada(null)}
         />
       )}
+
+      </Suspense>
 
       {lacos.ultimoDesfeito && (
         <BarraDesfazerToast
@@ -570,6 +602,7 @@ export function App() {
         </div>
       )}
 
+      <Suspense fallback={null}>
       {recursos.autoUpdate && atualizacao.infoPendente && (
         <ModalConfirmarAtualizacao
           info={atualizacao.infoPendente}
@@ -587,6 +620,7 @@ export function App() {
           aoFechar={atualizacao.fecharModalMelhorias}
         />
       )}
+      </Suspense>
     </div>
   );
 

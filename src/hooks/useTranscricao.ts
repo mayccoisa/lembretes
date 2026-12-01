@@ -24,28 +24,58 @@ interface AudioEmMaos {
 export interface UseTranscricao {
   disponivel: boolean;
   etapa: EtapaTranscricao;
+  /** Nível da voz de 0 a 1 enquanto grava (A-1); 0 fora da gravação. */
+  nivel: number;
   gravar: () => void;
   parar: () => void;
+  /** Descarta a gravação em curso sem enviar nada (A-3). */
+  cancelar: () => void;
   enviarArquivo: (arquivo: File) => void;
   tentarDeNovo: () => void;
   dispensar: () => void;
+  /** Receptor de base: o compositor aberto. */
   registrarReceptor: (receptor: Receptor | null) => void;
+  /**
+   * Receptor por cima do de base, como o modal de edição aberto (A-4). O último que assumiu
+   * recebe o texto; a função devolvida solta, e o anterior volta a valer.
+   */
+  assumirReceptor: (receptor: Receptor) => () => void;
+}
+
+export interface OpcoesTranscricao {
+  /**
+   * Separa a pendência na fila por janela. Cada janela do Tauri roda a sua instância; sem escopo,
+   * as duas retomariam a mesma entrada ao abrir e o laço nasceria duas vezes.
+   */
+  escopoPendencia?: string;
+}
+
+function chaveDaPendencia(uid: string, escopo: string | undefined): string {
+  return escopo ? uid + ':' + escopo : uid;
 }
 
 const ERRO_ENVIO = 'Não deu para enviar o áudio. Confira a internet e tente de novo.';
 
 /**
- * Microfone do compositor. O texto pronto vai ao compositor aberto; se ele já fechou,
- * aoTextoSemCompositor cria o laço novo marcado como transcrito.
+ * Microfone do mural. O texto pronto vai ao receptor ativo: o modal de edição aberto, senão o
+ * compositor aberto; sem nenhum, aoTextoSemCompositor cria o laço novo marcado como transcrito.
  */
-export function useTranscricao(aoTextoSemCompositor: (texto: string) => Promise<void>): UseTranscricao {
+export function useTranscricao(
+  aoTextoSemCompositor: (texto: string) => Promise<void>,
+  opcoes: OpcoesTranscricao = {},
+): UseTranscricao {
+  const escopo = opcoes.escopoPendencia;
   const [uid, setUid] = useState<string | null>(null);
   const [disponivel, setDisponivel] = useState(false);
   const [etapa, setEtapa] = useState<EtapaTranscricao>({ etapa: 'parado' });
   const [entradaId, setEntradaId] = useState<string | null>(null);
   const [escuta, setEscuta] = useState(0);
+  const [nivel, setNivel] = useState(0);
   const receptorRef = useRef<Receptor | null>(null);
+  const pilhaReceptoresRef = useRef<Array<{ receptor: Receptor }>>([]);
   const gravacaoRef = useRef<{ parar: () => void; cancelar: () => void } | null>(null);
+  // Parar pedido antes de o microfone abrir (clique longo solto cedo): vale assim que abrir.
+  const pararPendenteRef = useRef(false);
   const ultimoAudioRef = useRef<AudioEmMaos | null>(null);
   const semCompositorRef = useRef(aoTextoSemCompositor);
   semCompositorRef.current = aoTextoSemCompositor;
@@ -73,7 +103,7 @@ export function useTranscricao(aoTextoSemCompositor: (texto: string) => Promise<
       const liberada = await servico.contaLiberada(uid);
       if (!ativo) return;
       setDisponivel(liberada);
-      const pendente = liberada ? servico.lerPendencia(uid) : null;
+      const pendente = liberada ? servico.lerPendencia(chaveDaPendencia(uid, escopo)) : null;
       if (pendente) {
         setEtapa({ etapa: 'na_fila' });
         setEntradaId(pendente);
@@ -82,7 +112,7 @@ export function useTranscricao(aoTextoSemCompositor: (texto: string) => Promise<
     return () => {
       ativo = false;
     };
-  }, [uid]);
+  }, [uid, escopo]);
 
   // Escuta a entrada até pronta ou erro.
   useEffect(() => {
@@ -96,7 +126,7 @@ export function useTranscricao(aoTextoSemCompositor: (texto: string) => Promise<
     void carregarServico().then((servico) => {
       if (encerrado) return;
       const terminar = (proxima: EtapaTranscricao) => {
-        servico.guardarPendencia(uid, null);
+        servico.guardarPendencia(chaveDaPendencia(uid, escopo), null);
         setEntradaId(null);
         setEtapa(proxima);
         void servico.apagarEntrada(uid, entradaId).catch(() => undefined);
@@ -114,7 +144,8 @@ export function useTranscricao(aoTextoSemCompositor: (texto: string) => Promise<
           else if (entrada.status === 'pronta') {
             fechar();
             const texto = entrada.texto?.trim() ?? '';
-            const receptor = receptorRef.current;
+            const pilha = pilhaReceptoresRef.current;
+            const receptor = pilha.length > 0 ? pilha[pilha.length - 1].receptor : receptorRef.current;
             const entregar = receptor ? Promise.resolve(receptor(texto)) : semCompositorRef.current(texto);
             entregar
               .then(() => {
@@ -137,7 +168,7 @@ export function useTranscricao(aoTextoSemCompositor: (texto: string) => Promise<
       );
     });
     return fechar;
-  }, [uid, entradaId, escuta]);
+  }, [uid, entradaId, escuta, escopo]);
 
   const enviar = useCallback(
     async (dados: AudioEmMaos) => {
@@ -147,18 +178,19 @@ export function useTranscricao(aoTextoSemCompositor: (texto: string) => Promise<
       try {
         const servico = await carregarServico();
         const id = await servico.enviarAudio(uid, dados.audio, dados.segundos, dados.extensao);
-        servico.guardarPendencia(uid, id);
+        servico.guardarPendencia(chaveDaPendencia(uid, escopo), id);
         setEtapa({ etapa: 'na_fila' });
         setEntradaId(id);
       } catch {
         setEtapa({ etapa: 'erro', mensagem: ERRO_ENVIO, podeRepetir: true });
       }
     },
-    [uid],
+    [uid, escopo],
   );
 
   const gravar = useCallback(() => {
     if (gravacaoRef.current || !uid) return;
+    pararPendenteRef.current = false;
     setEtapa({ etapa: 'gravando', segundos: 0 });
     void carregarGravador().then(async (gravador) => {
       if (!gravador.gravacaoDisponivel()) {
@@ -172,7 +204,12 @@ export function useTranscricao(aoTextoSemCompositor: (texto: string) => Promise<
             gravacaoRef.current = null;
             void enviar({ audio, segundos, extensao: 'webm' });
           },
+          setNivel,
         );
+        if (pararPendenteRef.current) {
+          pararPendenteRef.current = false;
+          gravacaoRef.current.parar();
+        }
       } catch (erro) {
         gravacaoRef.current = null;
         const mensagem =
@@ -184,7 +221,10 @@ export function useTranscricao(aoTextoSemCompositor: (texto: string) => Promise<
     });
   }, [uid, enviar]);
 
-  const parar = useCallback(() => gravacaoRef.current?.parar(), []);
+  const parar = useCallback(() => {
+    if (gravacaoRef.current) gravacaoRef.current.parar();
+    else pararPendenteRef.current = true;
+  }, []);
 
   const enviarArquivo = useCallback(
     (arquivo: File) => {
@@ -217,12 +257,37 @@ export function useTranscricao(aoTextoSemCompositor: (texto: string) => Promise<
   const dispensar = useCallback(() => {
     gravacaoRef.current?.cancelar();
     gravacaoRef.current = null;
+    pararPendenteRef.current = false;
+    setNivel(0);
     setEtapa({ etapa: 'parado' });
   }, []);
+
+  // Mesmo efeito de dispensar, com nome de intenção: quem grava e desiste não manda nada à fila.
+  const cancelar = dispensar;
 
   const registrarReceptor = useCallback((receptor: Receptor | null) => {
     receptorRef.current = receptor;
   }, []);
 
-  return { disponivel, etapa, gravar, parar, enviarArquivo, tentarDeNovo, dispensar, registrarReceptor };
+  const assumirReceptor = useCallback((receptor: Receptor) => {
+    const entrada = { receptor };
+    pilhaReceptoresRef.current = [...pilhaReceptoresRef.current, entrada];
+    return () => {
+      pilhaReceptoresRef.current = pilhaReceptoresRef.current.filter((e) => e !== entrada);
+    };
+  }, []);
+
+  return {
+    disponivel,
+    etapa,
+    nivel,
+    gravar,
+    parar,
+    cancelar,
+    enviarArquivo,
+    tentarDeNovo,
+    dispensar,
+    registrarReceptor,
+    assumirReceptor,
+  };
 }

@@ -1,0 +1,244 @@
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import type { Laco } from '../../contracts/laco';
+
+/** Limiar que separa clique de arrasto (O-6). */
+const LIMIAR_ARRASTO_PX = 6;
+const MARGEM_ROLAGEM_PX = 64;
+const PASSO_ROLAGEM_PX = 14;
+const GRADE = 'grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 items-start';
+const SELETOR_INTERATIVO = 'button, a, input, textarea, select, label, [role="checkbox"], [contenteditable="true"]';
+
+interface Destino {
+  fixado: boolean;
+  /** Cartão de referência; null quando o grupo está vazio. */
+  alvoId: string | null;
+  lado: 'antes' | 'depois';
+}
+
+interface MuralOrdenavelProps {
+  fixados: Laco[];
+  outros: Laco[];
+  /** Só em "Minha ordem" (O-6): fora dele, cartões não arrastam nem respondem a Alt+setas. */
+  ordenavel: boolean;
+  renderizarCartao: (laco: Laco) => ReactNode;
+  aoMover: (id: string, destinoFixado: boolean, indice: number) => Promise<void>;
+  aoMoverUmaPosicao: (id: string, direcao: -1 | 1) => Promise<{ posicao: number; total: number } | null>;
+}
+
+function acharRolavel(el: HTMLElement | null): HTMLElement | null {
+  let atual = el?.parentElement ?? null;
+  while (atual) {
+    const { overflowY } = getComputedStyle(atual);
+    if ((overflowY === 'auto' || overflowY === 'scroll') && atual.scrollHeight > atual.clientHeight) return atual;
+    atual = atual.parentElement;
+  }
+  return null;
+}
+
+/** Índice de destino contado sem o próprio cartão, como `calcularMovimento` espera. */
+export function indiceDoDestino(grupo: Laco[], arrastadoId: string, destino: Destino): number {
+  const semArrastado = grupo.filter((l) => l.id !== arrastadoId);
+  if (destino.alvoId === null) return 0;
+  const pos = semArrastado.findIndex((l) => l.id === destino.alvoId);
+  if (pos < 0) return semArrastado.length;
+  return destino.lado === 'antes' ? pos : pos + 1;
+}
+
+export function MuralOrdenavel({
+  fixados,
+  outros,
+  ordenavel,
+  renderizarCartao,
+  aoMover,
+  aoMoverUmaPosicao,
+}: MuralOrdenavelProps) {
+  const raiz = useRef<HTMLDivElement>(null);
+  const [arrastadoId, setArrastadoId] = useState<string | null>(null);
+  const [deslocamento, setDeslocamento] = useState({ x: 0, y: 0 });
+  const [destino, setDestino] = useState<Destino | null>(null);
+  const [anuncio, setAnuncio] = useState('');
+  const focarDepois = useRef<string | null>(null);
+
+  useEffect(() => {
+    const id = focarDepois.current;
+    if (!id) return;
+    focarDepois.current = null;
+    raiz.current?.querySelector<HTMLElement>(`[data-laco-id="${CSS.escape(id)}"]`)?.focus();
+  });
+
+  const calcularDestino = (x: number, y: number, idArrastado: string): Destino | null => {
+    const el = raiz.current;
+    if (!el) return null;
+    const zonaVazia = el.querySelector<HTMLElement>('[data-zona-vazia="fixados"]');
+    if (zonaVazia) {
+      const r = zonaVazia.getBoundingClientRect();
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return { fixado: true, alvoId: null, lado: 'antes' };
+    }
+    let melhor: { distancia: number; destino: Destino } | null = null;
+    for (const item of el.querySelectorAll<HTMLElement>('[data-laco-id]')) {
+      const id = item.dataset.lacoId!;
+      if (id === idArrastado) continue;
+      const r = item.getBoundingClientRect();
+      const cx = r.left + r.width / 2;
+      const cy = r.top + r.height / 2;
+      const dentro = x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+      const distancia = dentro ? -1 : Math.hypot(x - cx, y - cy);
+      if (!melhor || distancia < melhor.distancia) {
+        melhor = {
+          distancia,
+          destino: { fixado: item.dataset.grupo === 'fixados', alvoId: id, lado: x < cx ? 'antes' : 'depois' },
+        };
+      }
+    }
+    return melhor?.destino ?? null;
+  };
+
+  const iniciarPonteiro = (ev: React.PointerEvent<HTMLDivElement>, laco: Laco) => {
+    if (!ordenavel || ev.button !== 0 || ev.pointerType === 'touch') return;
+    if ((ev.target as HTMLElement).closest(SELETOR_INTERATIVO)) return;
+    const origemX = ev.clientX;
+    const origemY = ev.clientY;
+    const cartao = ev.currentTarget;
+    const rolavel = acharRolavel(cartao);
+    let arrastando = false;
+    let ultimoY = origemY;
+    let destinoAtual: Destino | null = null;
+    let rolagemBase = rolavel ? rolavel.scrollTop : window.scrollY;
+    let timer: number | undefined;
+
+    const rolagemAtual = () => (rolavel ? rolavel.scrollTop : window.scrollY);
+    const rolarPerto = () => {
+      const topo = rolavel ? rolavel.getBoundingClientRect().top : 0;
+      const base = rolavel ? rolavel.getBoundingClientRect().bottom : window.innerHeight;
+      let passo = 0;
+      if (ultimoY < topo + MARGEM_ROLAGEM_PX) passo = -PASSO_ROLAGEM_PX;
+      else if (ultimoY > base - MARGEM_ROLAGEM_PX) passo = PASSO_ROLAGEM_PX;
+      if (passo === 0) return;
+      if (rolavel) rolavel.scrollTop += passo;
+      else window.scrollBy(0, passo);
+    };
+
+    const mover = (e: PointerEvent) => {
+      ultimoY = e.clientY;
+      if (!arrastando) {
+        if (Math.hypot(e.clientX - origemX, e.clientY - origemY) < LIMIAR_ARRASTO_PX) return;
+        arrastando = true;
+        // Sem isso o navegador seleciona o texto dos cartões durante o arrasto.
+        window.getSelection()?.removeAllRanges();
+        document.body.style.userSelect = 'none';
+        rolagemBase = rolagemAtual();
+        setArrastadoId(laco.id);
+        timer = window.setInterval(rolarPerto, 16);
+      }
+      setDeslocamento({ x: e.clientX - origemX, y: e.clientY - origemY + (rolagemAtual() - rolagemBase) });
+      destinoAtual = calcularDestino(e.clientX, e.clientY, laco.id);
+      setDestino(destinoAtual);
+    };
+
+    const encerrar = (soltou: boolean) => {
+      window.removeEventListener('pointermove', mover);
+      window.removeEventListener('pointerup', aoSoltar);
+      window.removeEventListener('pointercancel', aoCancelar);
+      window.clearInterval(timer);
+      if (!arrastando) return;
+      document.body.style.userSelect = '';
+      window.getSelection()?.removeAllRanges();
+      // O clique que vem logo depois do arrasto não pode abrir a edição.
+      const engolirClique = (c: MouseEvent) => {
+        c.stopPropagation();
+        c.preventDefault();
+      };
+      window.addEventListener('click', engolirClique, { capture: true, once: true });
+      window.setTimeout(() => window.removeEventListener('click', engolirClique, { capture: true }), 0);
+      setArrastadoId(null);
+      setDeslocamento({ x: 0, y: 0 });
+      setDestino(null);
+      if (soltou && destinoAtual) {
+        const grupo = destinoAtual.fixado ? fixados : outros;
+        void aoMover(laco.id, destinoAtual.fixado, indiceDoDestino(grupo, laco.id, destinoAtual));
+      }
+    };
+    const aoSoltar = () => encerrar(true);
+    const aoCancelar = () => encerrar(false);
+
+    window.addEventListener('pointermove', mover);
+    window.addEventListener('pointerup', aoSoltar);
+    window.addEventListener('pointercancel', aoCancelar);
+  };
+
+  const aoTeclar = async (ev: React.KeyboardEvent<HTMLDivElement>, laco: Laco) => {
+    if (!ordenavel || !ev.altKey) return;
+    const direcao = ev.key === 'ArrowUp' || ev.key === 'ArrowLeft' ? -1 : ev.key === 'ArrowDown' || ev.key === 'ArrowRight' ? 1 : 0;
+    if (direcao === 0) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    const resultado = await aoMoverUmaPosicao(laco.id, direcao);
+    if (!resultado) {
+      setAnuncio(direcao === -1 ? 'Já está na primeira posição' : 'Já está na última posição');
+      return;
+    }
+    focarDepois.current = laco.id;
+    setAnuncio(`Movido para a posição ${resultado.posicao} de ${resultado.total}`);
+  };
+
+  const renderizarGrupo = (grupo: Laco[], nome: 'fixados' | 'outros') =>
+    grupo.map((laco) => {
+      const ehArrastado = laco.id === arrastadoId;
+      const marcaAntes = destino?.alvoId === laco.id && destino.lado === 'antes';
+      const marcaDepois = destino?.alvoId === laco.id && destino.lado === 'depois';
+      return (
+        <div
+          key={laco.id}
+          data-laco-id={laco.id}
+          data-grupo={nome}
+          tabIndex={ordenavel ? 0 : undefined}
+          aria-keyshortcuts={ordenavel ? 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight' : undefined}
+          onPointerDown={(ev) => iniciarPonteiro(ev, laco)}
+          onKeyDown={(ev) => void aoTeclar(ev, laco)}
+          className={`relative rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+            ehArrastado ? 'z-30 cursor-grabbing opacity-90 shadow-lg' : ''
+          }`}
+          style={ehArrastado ? { transform: `translate(${deslocamento.x}px, ${deslocamento.y}px)` } : undefined}
+        >
+          {marcaAntes && <span aria-hidden className="pointer-events-none absolute -left-2.5 top-0 bottom-0 w-1 rounded-full bg-brand" />}
+          {renderizarCartao(laco)}
+          {marcaDepois && <span aria-hidden className="pointer-events-none absolute -right-2.5 top-0 bottom-0 w-1 rounded-full bg-brand" />}
+        </div>
+      );
+    });
+
+  const arrastando = arrastadoId !== null;
+  const zonaFixarVisivel = arrastando && fixados.length === 0;
+
+  return (
+    <div ref={raiz} className="space-y-7">
+      <p aria-live="polite" className="sr-only">
+        {anuncio}
+      </p>
+      {zonaFixarVisivel && (
+        <div
+          data-zona-vazia="fixados"
+          className={`flex h-16 items-center justify-center rounded-xl border border-dashed text-[13px] text-ink-muted ${
+            destino?.fixado && destino.alvoId === null ? 'border-brand bg-brand-soft' : 'border-border-strong'
+          }`}
+        >
+          Solte aqui para fixar
+        </div>
+      )}
+      {fixados.length > 0 && (
+        <section aria-label="Laços fixados" className="space-y-3">
+          <h2 className="px-1 text-[11px] font-bold uppercase tracking-wider text-ink-muted">Fixados no topo</h2>
+          <div className={GRADE}>{renderizarGrupo(fixados, 'fixados')}</div>
+        </section>
+      )}
+      {outros.length > 0 && (
+        <section aria-label="Outros laços" className="space-y-3">
+          {fixados.length > 0 && (
+            <h2 className="px-1 text-[11px] font-bold uppercase tracking-wider text-ink-muted">Outros laços</h2>
+          )}
+          <div className={GRADE}>{renderizarGrupo(outros, 'outros')}</div>
+        </section>
+      )}
+    </div>
+  );
+}

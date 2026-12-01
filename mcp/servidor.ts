@@ -1,6 +1,7 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import * as z from 'zod/v4';
+import { temTag } from '../src/contracts/tags';
 import {
   lacoEstaOcultoAteProximoCiclo,
   lacoVenceHoje,
@@ -37,7 +38,8 @@ Como operar bem como agente de IA:
    * salvia: rotina leve ou pessoal
    * lavanda: ideia, estrategia ou discovery
    * pessego: retorno pendente com pessoa ou stakeholder
-4. Para acompanhamentos continuos de demandas ocultas, defina recorrencia ("diaria", "dias-uteis", "semanal", "mensal", "intervalo-horas" ou "intervalo-dias") e lembrarEm em ISO 8601. Quando o usuario desfaz um laco recorrente hoje, o sistema o oculta hoje e reagenda automaticamente para o proximo ciclo.`;
+4. Para acompanhamentos continuos de demandas ocultas, defina recorrencia ("diaria", "dias-uteis", "semanal", "mensal", "intervalo-horas" ou "intervalo-dias") e lembrarEm em ISO 8601. Quando o usuario desfaz um laco recorrente hoje, o sistema o oculta hoje e reagenda automaticamente para o proximo ciclo.
+5. Use tags para agrupar lacos por assunto (ex.: "mercado", "produto", "casa"): ate 5 por laco, minusculas, sem espaco, ate 24 caracteres; acento e caixa nao diferenciam ("Mercado" e "mercado" sao a mesma tag). Antes de criar uma tag nova, veja as que ja existem em listar_lacos e reuse. Para listar so um assunto, passe tag em listar_lacos. Tag e assunto; a cor da fita continua sendo urgencia.`;
 
 const itemSchema = z.object({
   id: z.string(),
@@ -55,6 +57,11 @@ const lacoSchema = z.object({
   imagemUrl: z.string().nullable(),
   imagemNome: z.string().nullable(),
   fixado: z.boolean(),
+  ordem: z
+    .string()
+    .nullable()
+    .describe('Chave da ordem manual do mural (comparacao simples de texto). Laco novo entra no topo do seu grupo.'),
+  tags: z.array(z.string()).describe('Tags do laco, normalizadas: minusculas, sem espaco, ate 24 caracteres, no maximo 5.'),
   lembrarEm: z.string().nullable(),
   notificadoEm: z.string().nullable(),
   recorrencia: z.enum(RECORRENCIAS).nullable(),
@@ -163,10 +170,14 @@ export function criarServidorMcp() {
 
   registrar(
     'listar_lacos',
-    'Lista os lacos do mural com filtros opcionais por visao (ativos, agendados para proximo ciclo, desfeitos ou todos), busca textual, canalOrigem ou somente os que vencem hoje.',
+    'Lista os lacos do mural com filtros opcionais por visao (ativos, agendados para proximo ciclo, desfeitos ou todos), busca textual (que tambem encontra por tag), tag exata, canalOrigem ou somente os que vencem hoje.',
     z.strictObject({
       visao: z.enum(['ativos', 'agendados', 'desfeitos', 'todos']).default('ativos'),
       busca: z.string().optional(),
+      tag: z
+        .string()
+        .optional()
+        .describe('Devolve so os lacos com esta tag (ignora acento e caixa; o # inicial e opcional).'),
       canalOrigem: z.string().optional(),
       somenteHoje: z.boolean().default(false),
     }),
@@ -204,8 +215,14 @@ export function criarServidorMcp() {
           (l) =>
             l.titulo.toLowerCase().includes(termo) ||
             l.texto.toLowerCase().includes(termo) ||
-            l.itens.some((i) => i.texto.toLowerCase().includes(termo))
+            l.itens.some((i) => i.texto.toLowerCase().includes(termo)) ||
+            l.tags.some((t) => termo.replace(/^#/, '') !== '' && t.includes(termo.replace(/^#/, '')))
         );
+      }
+
+      if (args.tag) {
+        const alvo = args.tag;
+        lista = lista.filter((l) => temTag(l.tags, alvo));
       }
 
       return { total: lista.length, lacos: lista };
@@ -222,6 +239,11 @@ export function criarServidorMcp() {
       itensChecklist: z.array(z.string().min(1)).max(80).optional(),
       corFita: z.enum(CORES).default('ambar'),
       fixado: z.boolean().default(false),
+      tags: z
+        .array(z.string().min(1))
+        .max(5)
+        .optional()
+        .describe('Ate 5 tags de assunto, ex.: ["mercado", "casa"]. Reuse as que ja existem; o servidor normaliza.'),
       lembrarEm: z
         .string()
         .nullable()
@@ -261,6 +283,7 @@ export function criarServidorMcp() {
         intervaloRecorrencia: args.intervaloRecorrencia,
         chaveExterna: args.chaveExterna ?? null,
         canalOrigem: args.canalOrigem ?? null,
+        tags: args.tags,
       }),
     true
   );
@@ -274,6 +297,11 @@ export function criarServidorMcp() {
       texto: z.string().max(10_000).optional(),
       corFita: z.enum(CORES).optional(),
       fixado: z.boolean().optional(),
+      tags: z
+        .array(z.string().min(1))
+        .max(5)
+        .optional()
+        .describe('Substitui a lista inteira de tags do laco; [] tira todas.'),
       lembrarEm: z.string().nullable().optional(),
       recorrencia: z.enum(RECORRENCIAS).nullable().optional(),
       intervaloRecorrencia: z.number().int().min(1).max(365).optional(),

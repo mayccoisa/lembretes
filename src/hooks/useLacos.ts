@@ -1,5 +1,20 @@
+import {
+  calcularMovimento,
+  calcularMovimentoUmaPosicao,
+  chaveTopoDoGrupo,
+  planejarNormalizacaoOrdem,
+  type ModoOrdem,
+} from '../services/ordemLacos';
 import { useSyncExternalStore } from 'react';
 import type { AtualizarLacoInput, Laco, NovoLacoInput } from '../contracts/laco';
+import {
+  filtrarPorTag,
+  planejarRemocaoTag,
+  planejarRenomeTag,
+  tagsEmUso as listarTagsEmUso,
+  temTag,
+  type MudancaTags,
+} from '../contracts/tags';
 import {
   acoesJanela,
   assinarSincronizacaoExterna,
@@ -72,12 +87,33 @@ async function listarLacosComNovaTentativa(): Promise<Laco[]> {
   }
 }
 
+let normalizandoOrdem = false;
+
+/** Normalização única da ordem manual (O-2): grava chave só nos laços ativos que ainda não têm. */
+async function normalizarOrdemSeNecessario(lista: Laco[]): Promise<Laco[]> {
+  if (normalizandoOrdem) return lista;
+  const plano = planejarNormalizacaoOrdem(lista);
+  if (plano.length === 0) return lista;
+  normalizandoOrdem = true;
+  try {
+    for (const item of plano) {
+      await atualizarLaco({ id: item.id, ordem: item.ordem });
+    }
+    return await listarLacos();
+  } catch {
+    return lista;
+  } finally {
+    normalizandoOrdem = false;
+  }
+}
+
 export async function recarregarCacheLacos(forcar = false): Promise<void> {
   const agora = Date.now();
   if (!forcar && cache.carregado && agora - cache.atualizadoEmMs < STALE_TIME_MS) {
     return;
   }
-  const lista = await listarLacosComNovaTentativa();
+  let lista = await listarLacosComNovaTentativa();
+  lista = await normalizarOrdemSeNecessario(lista);
   cache = {
     ...cache,
     lacos: lista,
@@ -139,14 +175,20 @@ export function lerEstadoCacheLacos(): EstadoCacheLacos {
   return cache;
 }
 
-export function useLacos(busca = '', somenteHoje = false) {
+export function useLacos(
+  busca = '',
+  somenteHoje = false,
+  modoOrdem: ModoOrdem = 'manual',
+  tagAtiva: string | null = null
+) {
   const estado = useSyncExternalStore(assinar, obterSnapshot, obterSnapshot);
 
   const agoraMs = Date.now();
-  const baseFiltrada = filtrarPorBusca(estado.lacos, busca);
+  const baseFiltrada = filtrarPorTag(filtrarPorBusca(estado.lacos, busca), tagAtiva);
+  const tagsEmUso = listarTagsEmUso(estado.lacos);
   const posFiltroHoje = somenteHoje ? listarVencendoHoje(baseFiltrada) : baseFiltrada;
 
-  const ativos = ordenarLacos(posFiltroHoje, 'ativo', agoraMs);
+  const ativos = ordenarLacos(posFiltroHoje, 'ativo', agoraMs, modoOrdem);
   const ativosFixados = ativos.filter((l) => l.fixado);
   const ativosOutros = ativos.filter((l) => !l.fixado);
   const agendados = listarAgendadosRecorrentes(baseFiltrada, agoraMs);
@@ -165,10 +207,23 @@ export function useLacos(busca = '', somenteHoje = false) {
 
   const criar = async (input: NovoLacoInput, somAtivo: boolean) => {
     limparRascunhoCompositor();
-    const novo = await criarLaco(input, somAtivo);
+    const ordem = input.ordem ?? chaveTopoDoGrupo(cache.lacos, input.fixado ?? false);
+    const novo = await criarLaco({ ...input, ordem }, somAtivo);
     await recarregarCacheLacos(true);
     return novo;
   };
+
+  const aplicarMudancasTags = async (mudancas: MudancaTags[]) => {
+    for (const mudanca of mudancas) await atualizarLaco({ id: mudanca.id, tags: mudanca.tags });
+    if (mudancas.length > 0) await recarregarCacheLacos(true);
+    return mudancas.length;
+  };
+
+  /** Renomeia a tag em todos os laços; se o nome novo já existe, as duas se fundem. */
+  const renomearTag = (de: string, para: string) => aplicarMudancasTags(planejarRenomeTag(cache.lacos, de, para));
+
+  /** Tira a tag de todos os laços. */
+  const apagarTag = (tag: string) => aplicarMudancasTags(planejarRemocaoTag(cache.lacos, tag));
 
   const atualizar = async (input: AtualizarLacoInput) => {
     const editado = await atualizarLaco(input);
@@ -177,8 +232,26 @@ export function useLacos(busca = '', somenteHoje = false) {
   };
 
   const alternarFixado = async (laco: Laco) => {
-    await atualizarLaco({ id: laco.id, fixado: !laco.fixado });
+    const fixado = !laco.fixado;
+    await atualizarLaco({ id: laco.id, fixado, ordem: chaveTopoDoGrupo(cache.lacos, fixado, laco.id) });
     await recarregarCacheLacos(true);
+  };
+
+  /** Arrastar e soltar (O-6, O-7): grava só o cartão movido. */
+  const mover = async (id: string, destinoFixado: boolean, indice: number) => {
+    const movimento = calcularMovimento(todosAtivosVisiveis, id, destinoFixado, indice);
+    if (!movimento) return;
+    await atualizarLaco(movimento);
+    await recarregarCacheLacos(true);
+  };
+
+  /** Alt+setas (O-8): devolve a posição nova para o anúncio, ou null quando não move. */
+  const moverUmaPosicao = async (id: string, direcao: -1 | 1) => {
+    const movimento = calcularMovimentoUmaPosicao(todosAtivosVisiveis, id, direcao);
+    if (!movimento) return null;
+    await atualizarLaco({ id: movimento.id, ordem: movimento.ordem, fixado: movimento.fixado });
+    await recarregarCacheLacos(true);
+    return { posicao: movimento.posicao, total: movimento.total };
   };
 
   const alternarItemChecklist = async (laco: Laco, itemId: string) => {
@@ -246,12 +319,18 @@ export function useLacos(busca = '', somenteHoje = false) {
     totalDesfeitos: todosDesfeitos.length,
     totalVencendoHoje: vencendoHoje.length,
     totalPendentesAgora: idsPendentesAgora.size,
+    tagsEmUso,
+    contarLacosComTag: (tag: string) => estado.lacos.filter((l) => temTag(l.tags, tag)).length,
+    renomearTag,
+    apagarTag,
     quantidadeVencidos,
     ultimoDesfeito: estado.ultimoDesfeito,
     gatilhoFocoNovo: estado.gatilhoFocoNovo,
     criar,
     atualizar,
     alternarFixado,
+    mover,
+    moverUmaPosicao,
     alternarItemChecklist,
     desfazer,
     reamarrar,

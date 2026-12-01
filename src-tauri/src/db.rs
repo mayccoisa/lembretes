@@ -40,11 +40,17 @@ pub struct Laco {
     pub updated_at: String,
     pub deleted_at: Option<String>,
     pub sync_version: i64,
+    pub ordem: Option<String>,
+    #[serde(default)]
+    pub tags: Vec<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct NovoLacoInput {
+    pub ordem: Option<String>,
+    #[serde(default)]
+    pub tags: Option<Vec<String>>,
     pub titulo: Option<String>,
     pub modo: Option<String>,
     pub texto: Option<String>,
@@ -81,6 +87,10 @@ pub struct AtualizarLacoInput {
     #[serde(default, deserialize_with = "deserializar_anulavel")]
     pub imagem_nome: Option<Option<String>>,
     pub fixado: Option<bool>,
+    #[serde(default, deserialize_with = "deserializar_anulavel")]
+    pub ordem: Option<Option<String>>,
+    #[serde(default)]
+    pub tags: Option<Vec<String>>,
     #[serde(default, deserialize_with = "deserializar_anulavel")]
     pub lembrar_em: Option<Option<String>>,
     #[serde(default, deserialize_with = "deserializar_anulavel")]
@@ -206,6 +216,22 @@ fn migrar(conn: &Connection) -> Result<(), String> {
         .map_err(|e| format!("Falha na migracao 003 (recorrencia e MCP): {e}"))?;
     }
 
+    if versao < 4 {
+        conn.execute_batch(
+            "ALTER TABLE lacos ADD COLUMN ordem TEXT;
+             PRAGMA user_version = 4;",
+        )
+        .map_err(|e| format!("Falha na migracao 004 (ordem manual): {e}"))?;
+    }
+
+    if versao < 5 {
+        conn.execute_batch(
+            "ALTER TABLE lacos ADD COLUMN tags_json TEXT NOT NULL DEFAULT '[]';
+             PRAGMA user_version = 5;",
+        )
+        .map_err(|e| format!("Falha na migracao 005 (tags): {e}"))?;
+    }
+
     Ok(())
 }
 
@@ -215,7 +241,7 @@ fn ler_laco_por_id(conn: &Connection, id: &str) -> Result<Laco, String> {
             id, titulo, modo, texto, itens_json, cor_fita,
             imagem_url, imagem_nome, fixado, lembrar_em, notificado_em,
             recorrencia, intervalo_recorrencia, oculto_ate, chave_externa, canal_origem,
-            estado, desfeito_em, created_at, updated_at, deleted_at, sync_version
+            estado, desfeito_em, created_at, updated_at, deleted_at, sync_version, ordem, tags_json
          FROM lacos
          WHERE id = ?1 AND deleted_at IS NULL",
         params![id],
@@ -251,6 +277,8 @@ fn mapear_linha(row: &rusqlite::Row<'_>) -> rusqlite::Result<Laco> {
         updated_at: row.get(19)?,
         deleted_at: row.get(20)?,
         sync_version: row.get(21)?,
+        ordem: row.get(22)?,
+        tags: serde_json::from_str(&row.get::<_, String>(23)?).unwrap_or_default(),
     })
 }
 
@@ -261,10 +289,10 @@ pub fn listar_lacos(conn: &Connection) -> Result<Vec<Laco>, String> {
                 id, titulo, modo, texto, itens_json, cor_fita,
                 imagem_url, imagem_nome, fixado, lembrar_em, notificado_em,
                 recorrencia, intervalo_recorrencia, oculto_ate, chave_externa, canal_origem,
-                estado, desfeito_em, created_at, updated_at, deleted_at, sync_version
+                estado, desfeito_em, created_at, updated_at, deleted_at, sync_version, ordem, tags_json
              FROM lacos
              WHERE deleted_at IS NULL
-             ORDER BY fixado DESC, updated_at DESC",
+             ORDER BY fixado DESC, ordem IS NOT NULL, ordem ASC, updated_at DESC",
         )
         .map_err(|e| e.to_string())?;
 
@@ -308,6 +336,8 @@ pub fn criar_laco(conn: &Connection, input: NovoLacoInput) -> Result<Laco, Strin
                     imagem_url: input.imagem_url.map(Some),
                     imagem_nome: input.imagem_nome.map(Some),
                     fixado: input.fixado,
+                    ordem: None,
+                    tags: input.tags.clone(),
                     lembrar_em: input.lembrar_em.map(Some),
                     notificado_em: None,
                     recorrencia: input.recorrencia.map(Some),
@@ -334,6 +364,7 @@ pub fn criar_laco(conn: &Connection, input: NovoLacoInput) -> Result<Laco, Strin
     let itens_json = serde_json::to_string(&itens_filtrados).map_err(|e| e.to_string())?;
     let cor_fita = input.cor_fita.unwrap_or_else(|| "carmim".to_string());
     let fixado_int: i64 = if input.fixado.unwrap_or(false) { 1 } else { 0 };
+    let tags_json = serde_json::to_string(&input.tags.clone().unwrap_or_default()).map_err(|e| e.to_string())?;
     let intervalo = input.intervalo_recorrencia.unwrap_or(1).max(1);
     let canal_limpo = input
         .canal_origem
@@ -345,12 +376,12 @@ pub fn criar_laco(conn: &Connection, input: NovoLacoInput) -> Result<Laco, Strin
             id, titulo, modo, texto, itens_json, cor_fita,
             imagem_url, imagem_nome, fixado, lembrar_em, notificado_em,
             recorrencia, intervalo_recorrencia, oculto_ate, chave_externa, canal_origem,
-            estado, desfeito_em, created_at, updated_at, deleted_at, sync_version
+            estado, desfeito_em, created_at, updated_at, deleted_at, sync_version, ordem, tags_json
         ) VALUES (
             ?1, ?2, ?3, ?4, ?5, ?6,
             ?7, ?8, ?9, ?10, NULL,
             ?11, ?12, NULL, ?13, ?14,
-            'ativo', NULL, ?15, ?15, NULL, 1
+            'ativo', NULL, ?15, ?15, NULL, 1, ?16, ?17
         )",
         params![
             id,
@@ -367,7 +398,9 @@ pub fn criar_laco(conn: &Connection, input: NovoLacoInput) -> Result<Laco, Strin
             intervalo,
             chave_limpa,
             canal_limpo,
-            agora
+            agora,
+            input.ordem,
+            tags_json
         ],
     )
     .map_err(|e| format!("Falha ao inserir laco: {e}"))?;
@@ -435,6 +468,12 @@ pub fn atualizar_laco(conn: &Connection, input: AtualizarLacoInput) -> Result<La
         Some(v) => v,
         None => atual.canal_origem,
     };
+    let ordem = match input.ordem {
+        Some(v) => v,
+        None => atual.ordem,
+    };
+    let tags_json = serde_json::to_string(&input.tags.clone().unwrap_or(atual.tags))
+        .map_err(|e| e.to_string())?;
 
     conn.execute(
         "UPDATE lacos SET
@@ -454,7 +493,9 @@ pub fn atualizar_laco(conn: &Connection, input: AtualizarLacoInput) -> Result<La
             chave_externa = ?14,
             canal_origem = ?15,
             updated_at = ?16,
-            sync_version = sync_version + 1
+            sync_version = sync_version + 1,
+            ordem = ?18,
+            tags_json = ?19
          WHERE id = ?17 AND deleted_at IS NULL",
         params![
             titulo,
@@ -473,7 +514,9 @@ pub fn atualizar_laco(conn: &Connection, input: AtualizarLacoInput) -> Result<La
             chave_externa,
             canal_origem,
             agora,
-            input.id
+            input.id,
+            ordem,
+            tags_json
         ],
     )
     .map_err(|e| format!("Falha ao atualizar laco: {e}"))?;
@@ -669,6 +712,8 @@ mod tests {
                 imagem_url: None,
                 imagem_nome: None,
                 fixado: Some(true),
+                ordem: None,
+                tags: None,
                 lembrar_em: None,
                 recorrencia: Some("diaria".to_string()),
                 intervalo_recorrencia: Some(1),
@@ -690,6 +735,8 @@ mod tests {
                 imagem_url: None,
                 imagem_nome: None,
                 fixado: Some(true),
+                ordem: None,
+                tags: None,
                 lembrar_em: None,
                 recorrencia: Some("diaria".to_string()),
                 intervalo_recorrencia: Some(1),

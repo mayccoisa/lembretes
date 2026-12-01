@@ -1,4 +1,6 @@
 import {
+  lazy,
+  Suspense,
   useEffect,
   useRef,
   useState,
@@ -32,6 +34,16 @@ import { SeletorCorFita } from '../ui/SeletorCorFita';
 import { ehArquivoDeAudio } from '../../contracts/transcricao';
 import type { UseTranscricao } from '../../hooks/useTranscricao';
 import { BotaoMicrofone, StatusTranscricao } from './MicrofoneCompositor';
+import { extrairHashtags, extrairTagsDoLaco, normalizarListaTags } from '../../contracts/tags';
+import type { AchadoAplicado, CamposFala } from '../../contracts/achadosFala';
+import { paraDatetimeLocal } from '../../contracts/laco';
+
+// A linha "Entendi:" e a interpretação da fala só carregam quando a voz chega (orçamento de boot).
+const EntendiFala = lazy(() => import('./EntendiFala').then((m) => ({ default: m.EntendiFala })));
+// O campo de tags só aparece com o compositor aberto; carrega na primeira abertura.
+const CampoTags = lazy(() => import('../ui/CampoTags').then((m) => ({ default: m.CampoTags })));
+const carregarFala = () =>
+  Promise.all([import('../../contracts/interpretarVoz'), import('../../contracts/achadosFala')]);
 
 interface CompositorLacoProps {
   gatilhoFocoNovo: number;
@@ -41,6 +53,8 @@ interface CompositorLacoProps {
   aoLimparRascunho: () => void;
   /** Ausente ou indisponível: o microfone não aparece (conta fora da lista de liberados). */
   transcricao?: UseTranscricao;
+  /** Tags em uso no mural, sugeridas no campo de tags (T-3). */
+  tagsExistentes?: string[];
 }
 
 function novoIdItem(): string {
@@ -56,6 +70,7 @@ export function CompositorLaco({
   aoSalvarRascunho,
   aoLimparRascunho,
   transcricao,
+  tagsExistentes = [],
 }: CompositorLacoProps) {
   const [expandido, setExpandido] = useState(gatilhoFocoNovo > 0);
   const [ultimoGatilho, setUltimoGatilho] = useState(gatilhoFocoNovo);
@@ -75,6 +90,8 @@ export function CompositorLaco({
   const [imagemNome, setImagemNome] = useState<string | null>(null);
   const [arrastandoArquivo, setArrastandoArquivo] = useState(false);
   const [salvando, setSalvando] = useState(false);
+  const [tags, setTags] = useState<string[]>([]);
+  const [achadosFala, setAchadosFala] = useState<AchadoAplicado[]>([]);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputArquivoRef = useRef<HTMLInputElement | null>(null);
@@ -114,28 +131,48 @@ export function CompositorLaco({
       lembrarEm: dataIso,
       recorrencia,
       intervaloRecorrencia,
+      tags,
       ...parcial,
     };
   };
 
+  const camposFala = (): CamposFala => ({
+    modo,
+    texto,
+    itens,
+    lembrarEm: lembrarEm ? new Date(lembrarEm).toISOString() : null,
+    tags,
+  });
+
+  const aplicarCamposFala = (campos: CamposFala) => {
+    setModo(campos.modo);
+    setTexto(campos.texto);
+    setItens(campos.itens);
+    setLembrarEm(paraDatetimeLocal(campos.lembrarEm));
+    if (campos.lembrarEm) setMostrarCampoData(true);
+    setTags(campos.tags);
+    aoSalvarRascunho(montarRascunho(campos));
+  };
+
   // Texto transcrito entra no compositor aberto para revisão e já vira rascunho (regra 6).
-  const receberTranscricao = (transcrito: string) => {
+  // A interpretação (data, tag, lista) carrega sob demanda e aparece na linha "Entendi:".
+  const receberTranscricao = async (transcrito: string) => {
     if (!transcrito) return;
-    if (modo === 'texto') {
-      const v = texto.trim() ? `${texto}\n${transcrito}` : transcrito;
-      setTexto(v);
-      aoSalvarRascunho(montarRascunho({ texto: v }));
-      return;
-    }
-    const preenchidos = itens.filter((i) => i.texto.trim());
-    const novos = [...preenchidos, { id: novoIdItem(), texto: transcrito, concluido: false }];
-    setItens(novos);
-    aoSalvarRascunho(montarRascunho({ itens: novos }));
+    const [{ interpretarFala }, { aplicarFala }] = await carregarFala();
+    const { campos, aplicados } = aplicarFala(camposFala(), interpretarFala(transcrito, new Date()), novoIdItem);
+    aplicarCamposFala(campos);
+    if (aplicados.length) setAchadosFala((atuais) => [...atuais, ...aplicados]);
+  };
+
+  const desfazerFala = async (achado: AchadoAplicado) => {
+    const [, { desfazerAchado }] = await carregarFala();
+    aplicarCamposFala(desfazerAchado(camposFala(), achado, novoIdItem));
+    setAchadosFala((atuais) => atuais.filter((a) => a.id !== achado.id));
   };
 
   useEffect(() => {
     if (!microfone) return;
-    microfone.registrarReceptor(expandido ? receberTranscricao : null);
+    microfone.registrarReceptor(expandido ? (t) => void receberTranscricao(t) : null);
     return () => microfone.registrarReceptor(null);
   });
 
@@ -153,10 +190,13 @@ export function CompositorLaco({
     setMostrarCampoData(false);
     setImagemUrl(null);
     setImagemNome(null);
+    setTags([]);
+    setAchadosFala([]);
     setExpandido(false);
   };
 
   const rascunhoAtual = montarRascunho();
+  const previaTags = normalizarListaTags([...extrairHashtags(titulo).tags, ...extrairHashtags(texto).tags]);
   const podeSalvar = lacoTemConteudoValido(rascunhoAtual) && !salvando;
 
   const salvarLaco = async () => {
@@ -168,7 +208,8 @@ export function CompositorLaco({
     }
     setSalvando(true);
     try {
-      await aoCriar(rascunhoAtual);
+      // Hashtags do título e do texto viram tags ao amarrar (T-2).
+      await aoCriar({ ...rascunhoAtual, ...extrairTagsDoLaco({ titulo, texto, tags }) });
       limparFormulario();
     } finally {
       setSalvando(false);
@@ -263,6 +304,11 @@ export function CompositorLaco({
     if ((ev.ctrlKey || ev.metaKey) && ev.key === 'Enter' && podeSalvar) {
       ev.preventDefault();
       void salvarLaco();
+    } else if (ev.key === 'Escape' && microfone?.etapa.etapa === 'gravando') {
+      // A-3: com o microfone ligado, Esc só descarta a gravação; o compositor fica aberto e nada é salvo.
+      ev.preventDefault();
+      ev.stopPropagation();
+      microfone.cancelar();
     } else if (ev.key === 'Escape') {
       // Padrao Google Keep: Esc fecha e salva o que foi digitado (nunca descarta!)
       ev.preventDefault();
@@ -493,6 +539,24 @@ export function CompositorLaco({
               </div>
             )}
 
+            {achadosFala.length > 0 && (
+            <Suspense fallback={null}>
+              <EntendiFala achados={achadosFala} aoDesfazer={(a) => void desfazerFala(a)} aoDispensar={() => setAchadosFala([])} />
+            </Suspense>
+          )}
+
+            <Suspense fallback={<div className="h-8" />}>
+            <CampoTags
+              tags={tags}
+              previa={previaTags}
+              existentes={tagsExistentes}
+              aoMudar={(prox) => {
+                setTags(prox);
+                aoSalvarRascunho(montarRascunho({ tags: prox }));
+              }}
+            />
+            </Suspense>
+
             {mostrarCampoData && (
               <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border-subtle bg-panel/80 px-3 py-2">
                 <Bell className="h-3.5 w-3.5 text-brand" />
@@ -621,6 +685,8 @@ export function CompositorLaco({
                 {microfone && (
                   <BotaoMicrofone
                     etapa={microfone.etapa}
+                    nivel={microfone.nivel}
+                    aoCancelar={microfone.cancelar}
                     aoGravar={() => {
                       if (!expandido) setExpandido(true);
                       microfone.gravar();

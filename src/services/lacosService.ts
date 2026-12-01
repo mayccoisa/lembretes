@@ -41,6 +41,8 @@ import {
   type ModoAtalhoWindows,
 } from './tauriBridge';
 import { emWeb } from './plataforma';
+import { compararPorModo, type ModoOrdem } from './ordemLacos';
+import { semAcento } from '../contracts/tags';
 
 export type { ModoAtalhoWindows };
 
@@ -98,7 +100,12 @@ export async function recuperarRascunhoInterrompido(): Promise<Laco | null> {
   return criarLaco(pendente, false);
 }
 
-export function ordenarLacos(lacos: Laco[], estado: EstadoLaco, agoraMs = Date.now()): Laco[] {
+export function ordenarLacos(
+  lacos: Laco[],
+  estado: EstadoLaco,
+  agoraMs = Date.now(),
+  modo: ModoOrdem = 'manual',
+): Laco[] {
   const filtrados = lacos.filter((l) => {
     if (l.deletedAt !== null || l.estado !== estado) return false;
     if (estado === 'ativo' && lacoEstaOcultoAteProximoCiclo(l, agoraMs)) {
@@ -110,8 +117,9 @@ export function ordenarLacos(lacos: Laco[], estado: EstadoLaco, agoraMs = Date.n
     if (estado === 'ativo' && a.fixado !== b.fixado) {
       return a.fixado ? -1 : 1;
     }
-    const refA = estado === 'desfeito' ? (a.desfeitoEm ?? a.updatedAt) : a.updatedAt;
-    const refB = estado === 'desfeito' ? (b.desfeitoEm ?? b.updatedAt) : b.updatedAt;
+    if (estado === 'ativo') return compararPorModo(a, b, modo);
+    const refA = a.desfeitoEm ?? a.updatedAt;
+    const refB = b.desfeitoEm ?? b.updatedAt;
     return refB.localeCompare(refA);
   });
 }
@@ -137,6 +145,9 @@ export function filtrarPorBusca(lacos: Laco[], busca: string): Laco[] {
     if (l.itens.some((item) => item.texto.toLowerCase().includes(termo))) return true;
     if (l.imagemNome && l.imagemNome.toLowerCase().includes(termo)) return true;
     if (l.canalOrigem && l.canalOrigem.toLowerCase().includes(termo)) return true;
+    // Busca por tag: "mercado" ou "#mercado" acham o laço com a tag, sem diferença de acento.
+    const termoTag = semAcento(termo.replace(/^#/, ''));
+    if (termoTag && l.tags.some((tag) => semAcento(tag).includes(termoTag))) return true;
     return false;
   });
 }
