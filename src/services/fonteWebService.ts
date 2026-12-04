@@ -3,6 +3,7 @@ import { deleteObject, getBlob, ref, uploadBytes } from 'firebase/storage';
 import type { Laco } from '../contracts/laco';
 import { publicarEstadoFonteWeb, registrarNovaTentativaFonteWeb } from './estadoFonteWeb';
 import { definirArmazemLacos } from './localStoreFallback';
+import { gravarTagsEmUso } from './tagsEmUsoService';
 import { normalizarListaTags } from '../contracts/tags';
 import { deRemoto, paraRemoto, recursos, remotoSchema, tiposImagem, type ImagemRemota } from './sincronizacaoService';
 
@@ -300,6 +301,7 @@ export function iniciarFonteWeb(uid: string): Promise<void> {
       ativa.cache.set(id, { ...dados, ordem: dados.ordem ?? null, tags: normalizarListaTags(dados.tags), imagemUrl, notificadoEm: null });
     }
     ativa.carregada = true;
+    gravarTagsEmUso([...ativa.cache.values()]);
     resolver();
     avisar();
   }, (erro) => {

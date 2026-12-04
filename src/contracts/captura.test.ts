@@ -33,4 +33,25 @@ describe('montarCapturas', () => {
     expect(lacos[0].texto).toBe('Comprar pilhas');
     expect(lacos[0].tags).toEqual([]);
   });
+
+  it('soma as tags escolhidas às hashtags do comentário sem repetir e com teto de 5', () => {
+    const lacos = montarCapturas({
+      titulo: null,
+      texto: null,
+      url: null,
+      imagensCount: 2,
+      comentario: 'leite #Mercado #casa #feira #urgente',
+      tags: ['mercado', 'compras', 'sabado'],
+    });
+    expect(lacos).toHaveLength(2);
+    for (const laco of lacos) {
+      expect(laco.tags).toEqual(['mercado', 'compras', 'sabado', 'casa', 'feira']);
+      expect(laco.texto).toBe('leite');
+    }
+  });
+
+  it('aceita registro antigo sem o campo de tags', () => {
+    const [laco] = montarCapturas({ titulo: null, texto: 'pão', url: null, imagensCount: 0, comentario: '#padaria', tags: null });
+    expect(laco.tags).toEqual(['padaria']);
+  });
 });

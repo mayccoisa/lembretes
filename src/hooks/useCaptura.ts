@@ -1,16 +1,21 @@
 import { useEffect, useState } from 'react';
 import { confirmarCaptura, lerCaptura, type RegistroCaptura } from '../services/capturaService';
+import { lerTagsEmUso } from '../services/tagsEmUsoService';
+
+/** Quantas tags em uso aparecem como chip na captura. */
+const TAGS_VISIVEIS = 12;
 
 export type EstadoCaptura =
   | { fase: 'carregando' }
   | { fase: 'indisponivel' }
   | { fase: 'pronta'; registro: RegistroCaptura; miniaturas: string[] };
 
-/** Lê a captura que o service worker guardou e confirma com o comentário. */
+/** Lê a captura que o service worker guardou e confirma com o comentário e as tags escolhidas. */
 export function useCaptura(id: string | null) {
   const [estado, setEstado] = useState<EstadoCaptura>({ fase: 'carregando' });
   const [salvando, setSalvando] = useState(false);
   const [erro, setErro] = useState<string | null>(null);
+  const [tagsEmUso] = useState(() => lerTagsEmUso().slice(0, TAGS_VISIVEIS));
 
   useEffect(() => {
     if (!id) {
@@ -36,12 +41,12 @@ export function useCaptura(id: string | null) {
     };
   }, [id]);
 
-  const salvar = async (comentario: string) => {
+  const salvar = async (comentario: string, tags: string[] = []) => {
     if (!id) return;
     setSalvando(true);
     setErro(null);
     try {
-      await confirmarCaptura(id, comentario.trim());
+      await confirmarCaptura(id, comentario.trim(), tags);
       window.location.replace('/app/?aba=entrada');
     } catch {
       setErro('Não foi possível guardar no celular. Tente Salvar de novo.');
@@ -49,5 +54,5 @@ export function useCaptura(id: string | null) {
     }
   };
 
-  return { estado, salvando, erro, salvar };
+  return { estado, salvando, erro, salvar, tagsEmUso };
 }

@@ -27,6 +27,16 @@ describe('fila da captura', () => {
     await removerCaptura(registro.id);
   });
 
+  it('guarda as tags escolhidas junto do comentário', async () => {
+    const registro = await gravarCaptura({ titulo: null, texto: 'leite', url: null, imagens: [] });
+    expect((await lerCaptura(registro.id))?.tags).toEqual([]);
+    await confirmarCaptura(registro.id, 'comprar', ['mercado', 'casa']);
+    const salvo = await lerCaptura(registro.id);
+    expect(salvo?.tags).toEqual(['mercado', 'casa']);
+    expect(salvo?.comentario).toBe('comprar');
+    await removerCaptura(registro.id);
+  });
+
   it('escoa em ordem e remove só depois de o envio confirmar', async () => {
     const primeiro = await gravarCaptura({ titulo: 'A', texto: null, url: null, imagens: [] });
     const segundo = await gravarCaptura({ titulo: 'B', texto: null, url: null, imagens: [] });

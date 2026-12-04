@@ -2,16 +2,18 @@ import { useState, type FormEvent } from 'react';
 import { useCaptura } from '../../hooks/useCaptura';
 import { Botao } from '../ui/Botao';
 import { CampoTexto } from '../ui/CampoTexto';
+import { SeletorTagsCaptura } from './SeletorTagsCaptura';
 
-/** Tela que abre depois do compartilhar do Android: prévia, comentário e Salvar. */
+/** Tela que abre depois do compartilhar do Android: prévia, comentário, tags por toque e Salvar. */
 export default function TelaCaptura() {
   const params = new URLSearchParams(window.location.search);
-  const { estado, salvando, erro, salvar } = useCaptura(params.get('id'));
+  const { estado, salvando, erro, salvar, tagsEmUso } = useCaptura(params.get('id'));
   const [comentario, setComentario] = useState('');
+  const [tags, setTags] = useState<string[]>([]);
 
   const enviar = (evento: FormEvent) => {
     evento.preventDefault();
-    void salvar(comentario);
+    void salvar(comentario, tags);
   };
 
   return (
@@ -79,6 +81,8 @@ export default function TelaCaptura() {
                 </p>
               )}
             </div>
+
+            <SeletorTagsCaptura emUso={tagsEmUso} escolhidas={tags} aoMudar={setTags} />
 
             <Botao type="submit" variante="primario" disabled={salvando} className="self-end">
               {salvando ? 'Salvando…' : 'Salvar'}

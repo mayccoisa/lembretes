@@ -1,5 +1,5 @@
 import type { NovoLacoInput } from './laco';
-import { extrairHashtags } from './tags';
+import { extrairHashtags, normalizarListaTags } from './tags';
 
 /** Canal gravado em todo laço que chega pelo compartilhar do Android. */
 export const CANAL_CAPTURA_ANDROID = 'android-compartilhar';
@@ -12,6 +12,8 @@ export interface DadosCaptura {
   url: string | null;
   imagensCount: number;
   comentario: string | null;
+  /** Tags escolhidas por toque na tela de captura; registros antigos não trazem. */
+  tags?: ReadonlyArray<string> | null;
 }
 
 function limpar(valor: string | null | undefined): string {
@@ -26,11 +28,13 @@ function tituloDoComentario(comentario: string): string {
 
 /**
  * Monta os laços de uma captura: um por imagem (todos com o mesmo comentário) ou um só.
- * As hashtags do comentário viram tags e saem do texto; a URL entra uma vez só.
+ * As tags escolhidas vêm primeiro; as hashtags do comentário se somam a elas sem repetir,
+ * até o máximo de 5, e saem do texto. A URL entra uma vez só.
  * A imagem não vai aqui: quem escoa a fila põe o anexo de cada laço na ordem devolvida.
  */
 export function montarCapturas(dados: DadosCaptura): NovoLacoInput[] {
-  const { texto: comentario, tags } = extrairHashtags(limpar(dados.comentario));
+  const { texto: comentario, tags: hashtags } = extrairHashtags(limpar(dados.comentario));
+  const tags = normalizarListaTags([...(dados.tags ?? []), ...hashtags]);
   const compartilhado = limpar(dados.texto);
   const url = limpar(dados.url);
   const partes = [comentario, compartilhado].filter(Boolean);

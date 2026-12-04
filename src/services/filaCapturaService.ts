@@ -16,6 +16,8 @@ export interface RegistroCaptura {
   url: string | null;
   imagens: Blob[];
   comentario: string | null;
+  /** Tags escolhidas por toque; registro gravado antes desta versão não tem o campo. */
+  tags?: string[];
   confirmadoEm: string | null;
 }
 
@@ -57,6 +59,7 @@ export async function gravarCaptura(nova: NovaCaptura): Promise<RegistroCaptura>
     id: crypto.randomUUID(),
     recebidoEm: new Date(ultimoRecebimento).toISOString(),
     comentario: null,
+    tags: [],
     confirmadoEm: null,
   };
   await naLoja('readwrite', (loja) => loja.put(registro));
@@ -67,10 +70,10 @@ export async function lerCaptura(id: string): Promise<RegistroCaptura | null> {
   return (await naLoja<RegistroCaptura | undefined>('readonly', (loja) => loja.get(id))) ?? null;
 }
 
-export async function confirmarCaptura(id: string, comentario: string): Promise<void> {
+export async function confirmarCaptura(id: string, comentario: string, tags: string[] = []): Promise<void> {
   const atual = await lerCaptura(id);
   if (!atual) throw new Error('A captura não está mais neste aparelho.');
-  await naLoja('readwrite', (loja) => loja.put({ ...atual, comentario, confirmadoEm: new Date().toISOString() }));
+  await naLoja('readwrite', (loja) => loja.put({ ...atual, comentario, tags, confirmadoEm: new Date().toISOString() }));
 }
 
 export async function listarConfirmadas(): Promise<RegistroCaptura[]> {
