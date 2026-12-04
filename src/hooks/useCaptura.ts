@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { confirmarCaptura, lerCaptura, type RegistroCaptura } from '../services/capturaService';
+import { confirmarCaptura, descartarCaptura, lerCaptura, type RegistroCaptura } from '../services/capturaService';
 import { lerTagsEmUso } from '../services/tagsEmUsoService';
 
 /** Quantas tags em uso aparecem como chip na captura. */
@@ -54,5 +54,11 @@ export function useCaptura(id: string | null) {
     }
   };
 
-  return { estado, salvando, erro, salvar, tagsEmUso };
+  /** Fecha sem guardar: descarta o registro não confirmado e volta para o mural. */
+  const fechar = async () => {
+    if (id) await descartarCaptura(id).catch(() => undefined);
+    window.location.replace('/app/');
+  };
+
+  return { estado, salvando, erro, salvar, fechar, tagsEmUso };
 }

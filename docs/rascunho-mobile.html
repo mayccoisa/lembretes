@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lembretes no celular · rascunho</title>
+<style>
+/* Valores copiados de src/theme/tokens.css (BoardUI re-tintado). Nenhuma cor nova. */
+:root{
+  --bg-canvas:#fbf8f4;--bg-panel:#fff;--bg-elevated:#fff;--bg-subtle:#f4efe8;--bg-hover:#ede6dc;
+  --border-subtle:#e7dfd4;--border-strong:#d3c7b7;--ring-focus:rgba(220,36,64,.32);
+  --text-primary:#211c18;--text-secondary:#5c5248;--text-muted:#8a7e72;--text-on-accent:#fff;
+  --brand-primary:#dc2440;--brand-hover:#b91933;--brand-soft:#ffe1e4;
+  --shadow-card:0 2px 8px rgba(33,28,24,.06),0 1px 2px rgba(33,28,24,.05);
+  --atalho-lavanda-bg:#c3cefb;--atalho-lavanda-traco:#27325c;
+  --fita-ambar-bg:#fffaf0;--fita-ambar-borda:#f5dfad;--fita-ambar-no:#b86800;
+  --fita-ceu-bg:#f3f9ff;--fita-ceu-borda:#c4dff8;--fita-ceu-no:#1557a6;
+}
+.dark{
+  --bg-canvas:#161311;--bg-panel:#201c19;--bg-elevated:#28231f;--bg-subtle:#2b2521;--bg-hover:#362f2a;
+  --border-subtle:#38302b;--border-strong:#4e433c;--ring-focus:rgba(249,107,125,.4);
+  --text-primary:#f6f1eb;--text-secondary:#c5b9ad;--text-muted:#8f8276;
+  --brand-primary:#ef3e56;--brand-hover:#f96b7d;--brand-soft:rgba(239,62,86,.18);
+  --shadow-card:0 2px 10px rgba(0,0,0,.34);
+  --atalho-lavanda-bg:#b8c5fa;--atalho-lavanda-traco:#1f294d;
+  --fita-ambar-bg:#2a2218;--fita-ambar-borda:#5a4320;--fita-ambar-no:#ffc266;
+  --fita-ceu-bg:#18222c;--fita-ceu-borda:#26476b;--fita-ceu-no:#8cc4ff;
+}
+/* Escala mobile proposta: 4/8/12/16/24; tipo 12/13/14/16/20/24; controle 44 a 48 */
+*{box-sizing:border-box}
+body{margin:0;font-family:"Inter","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;-webkit-font-smoothing:antialiased;background:#d9d2c8;color:#211c18}
+body.dark{background:#0b0908}
+.topo{max-width:1220px;margin:0 auto;padding:24px 24px 8px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px}
+.topo h1{font-size:18px;font-weight:600;margin:0}
+.topo p{margin:4px 0 0;font-size:13px;color:#5c5248;max-width:720px;line-height:1.5}
+body.dark .topo h1{color:#f6f1eb} body.dark .topo p{color:#c5b9ad}
+.controle-tema{height:40px;padding:0 16px;border-radius:10px;border:1px solid #b8ad9f;background:#fff;font-size:13px;font-weight:500;font-family:inherit;cursor:pointer}
+.palco{max-width:1220px;margin:0 auto;padding:16px 24px 48px;display:flex;flex-wrap:wrap;gap:32px;justify-content:center}
+.coluna{display:flex;flex-direction:column;gap:12px;align-items:center}
+.legenda{font-size:13px;font-weight:500;color:#5c5248}
+body.dark .legenda{color:#c5b9ad}
+.celular{width:360px;height:760px;border-radius:28px;border:8px solid #1c1714;overflow:hidden;position:relative;background:var(--bg-canvas);color:var(--text-primary);display:flex;flex-direction:column}
+.status{height:24px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 16px;font-size:12px;color:var(--text-secondary)}
+.rolagem{flex:1;overflow-y:auto;overflow-x:hidden}
+.rolagem::-webkit-scrollbar{width:0}
+.btn{height:48px;border-radius:12px;border:1px solid transparent;font-size:16px;font-weight:500;line-height:1;font-family:inherit;display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:0 16px;cursor:pointer;width:100%}
+.btn-contraste{background:var(--text-primary);color:var(--bg-panel)}
+.btn-primario{background:var(--brand-primary);color:var(--text-on-accent)}
+.btn-primario:active{background:var(--brand-hover)}
+.btn-suave{background:var(--bg-subtle);color:var(--text-primary);border-color:var(--border-subtle)}
+.btn-fantasma{background:transparent;color:var(--text-secondary)}
+.btn-compacto{height:40px;font-size:14px;width:auto;border-radius:10px}
+.icone{width:44px;height:44px;border-radius:12px;border:0;background:transparent;color:var(--text-secondary);display:inline-grid;place-items:center;cursor:pointer;flex:none}
+.icone:active{background:var(--bg-hover)}
+svg.i{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.rotulo{font-size:14px;font-weight:500;color:var(--text-primary)}
+.apoio{font-size:13px;line-height:1.45;color:var(--text-muted);margin:0}
+.chip{height:32px;padding:0 12px;border-radius:999px;border:1px solid var(--border-subtle);background:var(--bg-panel);color:var(--text-secondary);font-size:13px;font-weight:500;font-family:inherit;display:inline-flex;align-items:center;gap:6px;flex:none;cursor:pointer;position:relative}
+.chip::after{content:"";position:absolute;inset:-6px -2px}
+.chip[aria-pressed=true]{background:var(--brand-soft);color:var(--brand-primary);border-color:transparent}
+.chip-novo{border-style:dashed;color:var(--text-muted)}
+.bv-faixa{background:var(--brand-soft);padding:16px 24px 28px}
+.bv-marca{display:flex;align-items:center;justify-content:space-between}
+.bv-marca>span{display:flex;align-items:center;gap:8px;font-size:16px;font-weight:600}
+.bv-logo{width:36px;height:36px;border-radius:10px;background:var(--bg-panel);display:grid;place-items:center}
+.bv-frase{font-size:24px;line-height:1.2;font-weight:600;letter-spacing:-.01em;margin:28px 0 8px}
+.bv-sub{font-size:14px;line-height:1.5;color:var(--text-secondary);margin:0}
+.bv-corpo{padding:28px 24px 24px;display:flex;flex-direction:column;gap:24px;background:var(--bg-panel);flex:1}
+.bv-titulo{font-size:20px;font-weight:600;margin:0 0 4px}
+.bv-acoes{display:flex;flex-direction:column;gap:12px}
+.bv-sep{display:flex;align-items:center;gap:12px;font-size:13px;color:var(--text-muted)}
+.bv-sep::before,.bv-sep::after{content:"";flex:1;height:1px;background:var(--border-subtle)}
+.barra-app{height:56px;flex:none;display:flex;align-items:center;gap:4px;padding:0 6px;background:var(--bg-canvas);border-bottom:1px solid var(--border-subtle)}
+.barra-app h2{font-size:16px;font-weight:600;margin:0;flex:1}
+.cap-corpo{padding:16px;display:flex;flex-direction:column;gap:20px}
+.previa{background:var(--bg-panel);border:1px solid var(--border-subtle);border-radius:16px;overflow:hidden}
+.previa-img{display:grid;grid-template-columns:2fr 1fr;gap:2px;height:168px}
+.previa-img div{background:linear-gradient(135deg,var(--bg-subtle),var(--bg-hover))}
+.previa-img .pilha{display:grid;grid-template-rows:1fr 1fr;gap:2px;background:none}
+.previa-texto{padding:12px 16px 16px;display:flex;flex-direction:column;gap:4px}
+.previa-texto strong{font-size:16px;font-weight:600;line-height:1.35}
+.previa-texto p{margin:0;font-size:14px;line-height:1.5;color:var(--text-secondary)}
+.previa-texto .url{font-size:13px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.campo-area{min-height:96px;border:1px solid var(--border-strong);border-radius:12px;background:var(--bg-panel);padding:12px 14px;font-size:16px;line-height:1.5;font-family:inherit;color:var(--text-primary);width:100%;resize:none}
+.campo-area:focus{outline:none;border-color:var(--brand-primary);box-shadow:0 0 0 3px var(--ring-focus)}
+.grupo{display:flex;flex-direction:column;gap:8px}
+.linha-chips{display:flex;gap:8px;overflow-x:auto;padding:6px 0;margin:-6px 0}
+.linha-chips::-webkit-scrollbar{height:0}
+.rodape-fixo{flex:none;padding:12px 16px 16px;background:var(--bg-canvas);border-top:1px solid var(--border-subtle);display:flex;flex-direction:column;gap:8px}
+.rodape-fixo .apoio{text-align:center}
+.mu-topo{flex:none;background:var(--bg-canvas);border-bottom:1px solid var(--border-subtle);position:relative}
+.mu-linha1{height:56px;display:flex;align-items:center;gap:4px;padding:0 6px 0 16px}
+.mu-pasta{flex:1;min-width:0;height:44px;display:flex;align-items:center;gap:10px;border:0;background:transparent;color:inherit;font-family:inherit;padding:0;cursor:pointer;text-align:left}
+.mu-logo{width:32px;height:32px;border-radius:999px;background:var(--atalho-lavanda-bg);color:var(--atalho-lavanda-traco);display:grid;place-items:center;flex:none}
+.mu-pasta b{display:block;font-size:16px;font-weight:600;line-height:1.2}
+.mu-pasta small{display:flex;align-items:center;gap:2px;font-size:12px;color:var(--text-muted)}
+.abas{display:flex;gap:4px;padding:0 12px 8px;overflow-x:auto}
+.abas::-webkit-scrollbar{height:0}
+.aba{height:40px;padding:0 14px;border-radius:999px;border:0;background:transparent;color:var(--text-secondary);font-size:14px;font-weight:500;font-family:inherit;display:inline-flex;align-items:center;gap:6px;flex:none;cursor:pointer}
+.aba[aria-selected=true]{background:var(--text-primary);color:var(--bg-panel)}
+.aba .n{font-size:12px;font-weight:500;min-width:20px;height:20px;border-radius:999px;display:inline-grid;place-items:center;padding:0 6px;background:var(--bg-hover);color:var(--text-secondary)}
+.aba[aria-selected=true] .n{background:rgba(255,255,255,.18);color:inherit}
+.dark .aba[aria-selected=true] .n{background:rgba(0,0,0,.14)}
+.mu-corpo{padding:16px;display:flex;flex-direction:column;gap:12px}
+.mu-cab{display:flex;flex-direction:column;gap:2px;padding:0 4px 4px}
+.mu-cab h3{margin:0;font-size:16px;font-weight:600}
+.cartao{border-radius:16px;border:1px solid var(--border-subtle);background:var(--bg-panel);box-shadow:var(--shadow-card);overflow:hidden}
+.cartao.ambar{background:var(--fita-ambar-bg);border-color:var(--fita-ambar-borda)}
+.cartao.ceu{background:var(--fita-ceu-bg);border-color:var(--fita-ceu-borda)}
+.cartao-img{height:132px;background:linear-gradient(135deg,var(--bg-subtle),var(--bg-hover))}
+.cartao-corpo{padding:12px 16px;display:flex;flex-direction:column;gap:6px}
+.cartao-meta{font-size:12px;color:var(--text-muted)}
+.cartao-corpo p{margin:0;font-size:15px;line-height:1.45}
+.cartao-tags{display:flex;gap:6px;flex-wrap:wrap}
+.tag{height:24px;padding:0 8px;border-radius:999px;font-size:12px;font-weight:500;display:inline-flex;align-items:center;background:var(--bg-subtle);color:var(--text-secondary)}
+.cartao-acoes{display:flex;align-items:center;gap:4px;padding:4px 8px 8px 16px}
+.cartao-acoes .btn{flex:1}
+.compositor{flex:none;padding:8px 12px 12px;background:var(--bg-canvas);border-top:1px solid var(--border-subtle)}
+.compositor-campo{height:48px;border-radius:999px;background:var(--bg-panel);border:1px solid var(--border-strong);display:flex;align-items:center;gap:4px;padding:0 2px 0 16px;font-size:16px;color:var(--text-muted)}
+.compositor-campo span{flex:1}
+.marca-futuro{position:absolute;right:100px;top:6px;font-size:11px;font-weight:500;color:var(--text-muted);background:var(--bg-subtle);border:1px dashed var(--border-strong);border-radius:6px;padding:2px 6px;pointer-events:none}
+.oculto{display:none!important}
+.notas{max-width:1220px;margin:0 auto;padding:0 24px 48px;display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:16px}
+.nota{background:#fff;border:1px solid #e7dfd4;border-radius:12px;padding:16px;font-size:13px;line-height:1.55;color:#5c5248}
+.nota h4{margin:0 0 6px;font-size:14px;font-weight:600;color:#211c18}
+.nota ul{margin:0;padding-left:18px}
+body.dark .nota{background:#201c19;border-color:#38302b;color:#c5b9ad} body.dark .nota h4{color:#f6f1eb}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute">
+  <symbol id="laco" viewBox="0 0 24 24"><path d="M12 12c-2-3-6-5-8-3s1 6 8 3zm0 0c2-3 6-5 8-3s-1 6-8 3zm0 0l-3 7m3-7l3 7"/></symbol>
+  <symbol id="x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="busca" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-4-4"/></symbol>
+  <symbol id="mais" viewBox="0 0 24 24"><circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/></symbol>
+  <symbol id="desce" viewBox="0 0 24 24"><path d="M7 10l5 5 5-5"/></symbol>
+  <symbol id="seta" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="lixo" viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/></symbol>
+  <symbol id="lua" viewBox="0 0 24 24"><path d="M20 14A8 8 0 1110 4a6 6 0 0010 10z"/></symbol>
+  <symbol id="img" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M21 17l-5-5-9 8"/></symbol>
+  <symbol id="check" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8 12l3 3 5-6"/></symbol>
+  <symbol id="cel" viewBox="0 0 24 24"><rect x="7" y="3" width="10" height="18" rx="2"/><path d="M11 18h2"/></symbol>
+</svg>
+<div class="topo">
+  <div>
+    <h1>Lembretes no celular · rascunho para o seu ok</h1>
+    <p>Três telas principais a 360px, com os tokens de produção (src/theme/tokens.css), sem cor nova. Controles de 44 a 48px, texto corrido a partir de 14px, campos com 16px. Estados vazio, carregando e erro ficam para depois do ok.</p>
+  </div>
+  <button class="controle-tema" id="alternar">Ver no escuro</button>
+</div>
+<div class="palco">
+  <div class="coluna">
+    <span class="legenda">1 · Boas-vindas</span>
+    <div class="celular">
+      <div class="status"><span>9:41</span><span>5G</span></div>
+      <div class="rolagem" style="display:flex;flex-direction:column">
+        <div class="bv-faixa">
+          <div class="bv-marca">
+            <span><span class="bv-logo"><svg class="i"><use href="#laco"/></svg></span>Lembretes</span>
+            <button class="icone tema-btn" aria-label="Mudar para tema escuro"><svg class="i"><use href="#lua"/></svg></button>
+          </div>
+          <p class="bv-frase">Seus lembretes vão com você.</p>
+          <p class="bv-sub">Laços, listas e imagens numa conta só, no celular e no computador.</p>
+        </div>
+        <div class="bv-corpo">
+          <div>
+            <h2 class="bv-titulo">Boas-vindas</h2>
+            <p class="bv-sub">Entre para ver o que você guardou em qualquer aparelho.</p>
+          </div>
+          <div class="bv-acoes">
+            <button class="btn btn-contraste">Entrar <svg class="i"><use href="#seta"/></svg></button>
+            <button class="btn btn-suave">Criar conta</button>
+          </div>
+          <div class="bv-sep">ou</div>
+          <button class="btn btn-fantasma"><svg class="i"><use href="#cel"/></svg>Usar sem conta neste celular</button>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="coluna">
+    <span class="legenda">2 · Captura (abre pelo Compartilhar)</span>
+    <div class="celular">
+      <div class="status"><span>9:41</span><span>5G</span></div>
+      <div class="barra-app">
+        <button class="icone" aria-label="Fechar sem guardar"><svg class="i"><use href="#x"/></svg></button>
+        <h2>Guardar no Lembretes</h2>
+      </div>
+      <div class="rolagem">
+        <div class="cap-corpo">
+          <section class="previa" aria-label="O que chegou">
+            <div class="previa-img"><div></div><div class="pilha"><div></div><div></div></div></div>
+            <div class="previa-texto">
+              <strong>Receita de pão de fermentação natural</strong>
+              <p>Hidratação de 75%, dobras a cada 30 minutos e forno a 250 graus.</p>
+              <span class="url">instagram.com/p/C9x2pao-fermentacao</span>
+            </div>
+          </section>
+          <p class="apoio" style="margin-top:-12px">3 imagens: cada uma vira um laço, com o mesmo comentário.</p>
+          <div class="grupo">
+            <label class="rotulo" for="cmt">Comentário</label>
+            <textarea id="cmt" class="campo-area" placeholder="Ex.: testar no sábado">testar no sábado</textarea>
+          </div>
+          <div class="grupo" role="group" aria-label="Tags">
+            <span class="rotulo">Tags</span>
+            <div class="linha-chips" id="chips">
+              <button class="chip" aria-pressed="true">#cozinha</button>
+              <button class="chip" aria-pressed="false">#mercado</button>
+              <button class="chip" aria-pressed="false">#casa</button>
+              <button class="chip" aria-pressed="false">#ideias</button>
+              <button class="chip chip-novo">+ Nova tag</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="rodape-fixo">
+        <button class="btn btn-primario">Guardar na Entrada</button>
+        <p class="apoio">Você organiza depois, no mural.</p>
+      </div>
+    </div>
+  </div>
+  <div class="coluna">
+    <span class="legenda">3 · Mural, aba Entrada</span>
+    <div class="celular">
+      <div class="status"><span>9:41</span><span>5G</span></div>
+      <div class="mu-topo">
+        <div class="mu-linha1">
+          <button class="mu-pasta" aria-label="Escolher pasta. Atual: Todos os laços">
+            <span class="mu-logo"><svg class="i" style="width:18px;height:18px"><use href="#laco"/></svg></span>
+            <span><b>Lembretes</b><small>Todos os laços <svg class="i" style="width:14px;height:14px"><use href="#desce"/></svg></small></span>
+          </button>
+          <button class="icone" aria-label="Pesquisar nos laços"><svg class="i"><use href="#busca"/></svg></button>
+          <button class="icone" aria-label="Mais opções: Hoje, ordem, som e tema"><svg class="i"><use href="#mais"/></svg></button>
+        </div>
+        <span class="marca-futuro">futuro: seletor de pasta</span>
+        <div class="abas" role="tablist" aria-label="Estado dos laços">
+          <button class="aba" role="tab" aria-selected="true" data-aba="entrada">Entrada <span class="n">3</span></button>
+          <button class="aba" role="tab" aria-selected="false" data-aba="ativos">Ativos <span class="n">12</span></button>
+          <button class="aba" role="tab" aria-selected="false" data-aba="ativos">Próximos <span class="n">2</span></button>
+          <button class="aba" role="tab" aria-selected="false" data-aba="ativos">Desfeitos</button>
+        </div>
+      </div>
+      <div class="rolagem">
+        <div class="mu-corpo" id="painel-entrada">
+          <div class="mu-cab">
+            <h3>3 chegaram do celular</h3>
+            <p class="apoio">Mova para o mural o que vale manter.</p>
+          </div>
+          <article class="cartao">
+            <div class="cartao-img"></div>
+            <div class="cartao-corpo">
+              <span class="cartao-meta">Hoje, 9:12 · Instagram</span>
+              <p>Receita de pão de fermentação natural. Testar no sábado.</p>
+              <div class="cartao-tags"><span class="tag">#cozinha</span></div>
+            </div>
+            <div class="cartao-acoes">
+              <button class="btn btn-suave btn-compacto">Mover para o mural</button>
+              <button class="icone" aria-label="Descartar"><svg class="i"><use href="#lixo"/></svg></button>
+            </div>
+          </article>
+          <article class="cartao">
+            <div class="cartao-corpo">
+              <span class="cartao-meta">Ontem, 18:40 · Chrome</span>
+              <p>Comparar seguro do carro antes de renovar em janeiro.</p>
+              <div class="cartao-tags"><span class="tag">#casa</span><span class="tag">#contas</span></div>
+            </div>
+            <div class="cartao-acoes">
+              <button class="btn btn-suave btn-compacto">Mover para o mural</button>
+              <button class="icone" aria-label="Descartar"><svg class="i"><use href="#lixo"/></svg></button>
+            </div>
+          </article>
+          <article class="cartao">
+            <div class="cartao-corpo">
+              <span class="cartao-meta">Ontem, 11:05 · WhatsApp</span>
+              <p>Lista do aniversário: vela, guardanapo, gelo.</p>
+            </div>
+            <div class="cartao-acoes">
+              <button class="btn btn-suave btn-compacto">Mover para o mural</button>
+              <button class="icone" aria-label="Descartar"><svg class="i"><use href="#lixo"/></svg></button>
+            </div>
+          </article>
+        </div>
+        <div class="mu-corpo oculto" id="painel-ativos">
+          <article class="cartao ambar"><div class="cartao-corpo">
+            <span class="cartao-meta" style="color:var(--fita-ambar-no)">Hoje, 18:00</span>
+            <p>Buscar a encomenda na portaria.</p></div></article>
+          <article class="cartao ceu"><div class="cartao-corpo">
+            <span class="cartao-meta" style="color:var(--fita-ceu-no)">Sexta, 10:00</span>
+            <p>Renovar o seguro do carro.</p>
+            <div class="cartao-tags"><span class="tag">#contas</span></div></div></article>
+          <article class="cartao"><div class="cartao-img"></div><div class="cartao-corpo">
+            <span class="cartao-meta">Sem data</span>
+            <p>Ideia de prateleira para a sala.</p></div></article>
+        </div>
+      </div>
+      <div class="compositor">
+        <div class="compositor-campo"><span>Amarrar um novo laço</span>
+          <button class="icone" aria-label="Lista"><svg class="i"><use href="#check"/></svg></button>
+          <button class="icone" aria-label="Imagem"><svg class="i"><use href="#img"/></svg></button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="notas">
+  <div class="nota"><h4>1 · Boas-vindas</h4><ul>
+    <li>Faixa de marca curta no topo; as ações aparecem sem rolar.</li>
+    <li>Botões de 48px a toda largura, texto 16px peso 500.</li>
+    <li>"Continuar neste computador" vira "Usar sem conta neste celular".</li></ul></div>
+  <div class="nota"><h4>2 · Captura</h4><ul>
+    <li>Barra de 56px com Fechar; o botão de guardar desce para um rodapé fixo, ao alcance do polegar e acima do teclado.</li>
+    <li>Comentário vira área de texto de 16px; o campo de 12px lia pequeno.</li>
+    <li>Linha de chips de tags abaixo do comentário, rolagem lateral, 32px visíveis com alvo de 44px.</li></ul></div>
+  <div class="nota"><h4>3 · Mural</h4><ul>
+    <li>Cabeçalho cai de 225px para cerca de 104px: marca, pesquisa e menu numa linha; abas logo abaixo.</li>
+    <li>O nome sob a marca é o ponto do futuro seletor de pasta (um laço em no máximo uma pasta). Por ora mostra "Todos os laços".</li>
+    <li>Hoje, ordem, som e tema vão para o menu de três pontos. Amarrar laço desce para a base.</li>
+    <li>Cartão da Entrada com a ação visível: Mover para o mural e Descartar. Toque nas abas para ver Ativos.</li></ul></div>
+</div>
+<script>
+document.getElementById('alternar').onclick=function(){
+  var d=document.documentElement.classList.toggle('dark');document.body.classList.toggle('dark',d);
+  this.textContent=d?'Ver no claro':'Ver no escuro';
+};
+document.querySelectorAll('.tema-btn').forEach(function(b){b.onclick=function(){document.getElementById('alternar').click()}});
+document.querySelectorAll('.aba').forEach(function(a){a.onclick=function(){
+  document.querySelectorAll('.aba').forEach(function(x){x.setAttribute('aria-selected','false')});
+  a.setAttribute('aria-selected','true');
+  var e=a.dataset.aba==='entrada';
+  document.getElementById('painel-entrada').classList.toggle('oculto',!e);
+  document.getElementById('painel-ativos').classList.toggle('oculto',e);
+}});
+document.querySelectorAll('#chips .chip:not(.chip-novo)').forEach(function(c){c.onclick=function(){
+  c.setAttribute('aria-pressed',c.getAttribute('aria-pressed')==='true'?'false':'true')}});
+</script>
+</body>
+</html>

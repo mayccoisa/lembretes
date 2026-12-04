@@ -89,11 +89,6 @@ export function CartaoLaco({
         estaAtivo || estaAgendado || naEntrada ? 'cursor-pointer hover:-translate-y-0.5' : 'opacity-85'
       } ${saindo ? 'scale-95 opacity-0' : 'scale-100 opacity-100'}`}
     >
-      <div
-        style={{ backgroundColor: `var(--fita-${laco.corFita}-viva)` }}
-        className={`h-1.5 w-full ${estaAtivo ? '' : 'opacity-55'}`}
-      />
-
       {laco.imagemUrl && (
         <div
           onClick={(ev) => {
@@ -196,25 +191,25 @@ export function CartaoLaco({
 
       <div
         onClick={(ev) => ev.stopPropagation()}
-        className="flex flex-wrap items-center justify-between gap-2 px-3 py-2 border-t border-border-subtle/50"
+        className="flex flex-wrap items-center justify-between gap-2 px-3 py-2"
       >
         <div className="flex flex-wrap items-center gap-1.5">
           {laco.lembrarEm && (estaAtivo || estaAgendado) && (
-            <Insignia tom={vencido ? 'alerta' : 'neutro'}>
+            <Insignia tom={vencido ? 'alerta' : 'fita'} corFita={laco.corFita}>
               <Bell className="h-3 w-3" />
               <span>{formatarDataCurta(laco.lembrarEm)}</span>
             </Insignia>
           )}
 
           {recTexto && (
-            <Insignia tom="neutro">
+            <Insignia tom="fita" corFita={laco.corFita}>
               <Repeat className="h-3 w-3" />
               <span>{recTexto}</span>
             </Insignia>
           )}
 
           {laco.tags.map((tag) => (
-            <Insignia key={tag} tom="neutro">
+            <Insignia key={tag} tom="fita" corFita={laco.corFita}>
               <span>#{tag}</span>
             </Insignia>
           ))}
@@ -242,7 +237,7 @@ export function CartaoLaco({
                 aria-label="Editar laço"
                 title="Editar laço"
                 onClick={() => aoEditar(laco)}
-                className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 celular:opacity-100"
               >
                 <Pencil className="h-3.5 w-3.5" />
               </Botao>
@@ -255,7 +250,7 @@ export function CartaoLaco({
                 className={
                   laco.fixado
                     ? ''
-                    : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100'
+                    : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 celular:opacity-100'
                 }
               >
                 <Pin className="h-3.5 w-3.5" />

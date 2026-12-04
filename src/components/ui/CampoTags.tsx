@@ -1,5 +1,5 @@
 import { useId, useState, type KeyboardEvent } from 'react';
-import { X } from 'lucide-react';
+import { Tag, X } from 'lucide-react';
 import { MAXIMO_TAGS, normalizarListaTags, normalizarTag, sugerirTags, temTag } from '../../contracts/tags';
 
 interface CampoTagsProps {
@@ -16,7 +16,8 @@ interface CampoTagsProps {
 }
 
 /**
- * Campo de tags de 32px (h-8, regra T-05): chips + input com sugestões.
+ * Campo de tags de 32px (h-8, regra T-05) no PC e 48px no celular: ícone de tag,
+ * chips e input com sugestões.
  * Teclado: Enter ou vírgula adicionam, Backspace no campo vazio tira a última,
  * setas escolhem a sugestão e Esc fecha a lista.
  */
@@ -76,18 +77,19 @@ export function CampoTags({
 
   return (
     <div className={`relative ${className}`}>
-      <div className="flex h-8 items-center gap-1 overflow-x-auto rounded-lg border border-border-subtle bg-panel px-1.5 text-xs text-ink focus-within:border-brand transition-colors">
+      <div className="flex h-8 items-center gap-1 overflow-x-auto rounded-lg border border-border-subtle bg-panel px-1.5 text-xs text-ink focus-within:border-brand transition-colors celular:h-12 celular:gap-1.5 celular:rounded-xl celular:px-3 celular:text-base">
+        <Tag aria-hidden="true" className="ml-0.5 h-3.5 w-3.5 shrink-0 text-ink-muted celular:h-4 celular:w-4" />
         {tags.map((tag) => (
           <span
             key={tag}
-            className="inline-flex h-6 shrink-0 items-center gap-0.5 rounded-full border border-border-subtle bg-subtle pl-2 pr-0.5 text-[11px] font-medium text-ink-secondary"
+            className="inline-flex h-6 shrink-0 items-center gap-0.5 rounded-full border border-border-subtle bg-subtle pl-2 pr-0.5 text-[11px] font-medium text-ink-secondary celular:h-8 celular:pl-3 celular:text-sm"
           >
             <span>#{tag}</span>
             <button
               type="button"
               onClick={() => remover(tag)}
               aria-label={`Tirar a tag ${tag}`}
-              className="inline-flex h-5 w-5 items-center justify-center rounded-full text-ink-muted hover:bg-hover hover:text-ink active:scale-[0.96] transition-[background-color,color,transform]"
+              className="inline-flex h-5 w-5 items-center justify-center rounded-full text-ink-muted celular:h-7 celular:w-7 hover:bg-hover hover:text-ink active:scale-[0.96] transition-[background-color,color,transform]"
             >
               <X className="h-3 w-3" />
             </button>
@@ -123,7 +125,7 @@ export function CampoTags({
           aria-controls={idLista}
           aria-autocomplete="list"
           aria-activedescendant={destaque >= 0 ? `${idLista}-${destaque}` : undefined}
-          className="h-full min-w-16 flex-1 bg-transparent px-1 text-xs text-ink placeholder:text-ink-muted focus:outline-none"
+          className="h-full min-w-16 flex-1 bg-transparent px-1 text-xs text-ink placeholder:text-ink-muted focus:outline-none celular:text-base"
         />
       </div>
       <ul
@@ -144,7 +146,7 @@ export function CampoTags({
               ev.preventDefault();
               adicionar(tag);
             }}
-            className={`flex h-8 cursor-pointer items-center rounded-md px-2 text-xs ${
+            className={`flex h-8 cursor-pointer items-center rounded-md px-2 text-xs celular:h-11 celular:text-base ${
               indice === destaque ? 'bg-hover text-ink' : 'text-ink-secondary hover:bg-hover'
             }`}
           >

@@ -192,7 +192,6 @@ export function ModalEditarLaco({
         }}
         className="w-full max-w-xl rounded-2xl border overflow-hidden"
       >
-        <div style={{ backgroundColor: `var(--fita-${corFita}-viva)` }} className="h-2 w-full" />
 
         <input
           ref={inputArquivoRef}

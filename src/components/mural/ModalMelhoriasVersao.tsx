@@ -23,7 +23,6 @@ export function ModalMelhoriasVersao({ novidades, aoFechar }: ModalMelhoriasVers
         style={{ boxShadow: 'var(--shadow-elevated)' }}
         className="w-full max-w-lg rounded-2xl border border-border-strong bg-panel overflow-hidden"
       >
-        <div className="h-1.5 w-full bg-brand" />
 
         <div className="p-5 space-y-4">
           <div className="flex items-center gap-3">
@@ -31,7 +30,7 @@ export function ModalMelhoriasVersao({ novidades, aoFechar }: ModalMelhoriasVers
               <Sparkles className="h-5 w-5" />
             </span>
             <div>
-              <h2 className="text-base font-bold text-ink">
+              <h2 className="text-base font-semibold text-ink">
                 O que há de novo na versão v{novidades.versao}
               </h2>
               <p className="text-xs text-ink-muted">
@@ -43,7 +42,7 @@ export function ModalMelhoriasVersao({ novidades, aoFechar }: ModalMelhoriasVers
           <div className="max-h-72 overflow-y-auto space-y-3.5 rounded-xl border border-border-subtle bg-subtle/50 p-4">
             {secoes.map((bloco, idx) => (
               <div key={idx} className="space-y-1.5">
-                <h3 className="text-xs font-bold uppercase tracking-wider text-ink">
+                <h3 className="text-xs font-semibold uppercase tracking-wider text-ink">
                   {bloco.secao}
                 </h3>
                 <ul className="space-y-1.5">

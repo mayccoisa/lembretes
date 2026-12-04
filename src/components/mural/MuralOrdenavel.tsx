@@ -227,14 +227,14 @@ export function MuralOrdenavel({
       )}
       {fixados.length > 0 && (
         <section aria-label="Laços fixados" className="space-y-3">
-          <h2 className="px-1 text-[11px] font-bold uppercase tracking-wider text-ink-muted">Fixados no topo</h2>
+          <h2 className="px-1 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Fixados no topo</h2>
           <div className={GRADE}>{renderizarGrupo(fixados, 'fixados')}</div>
         </section>
       )}
       {outros.length > 0 && (
         <section aria-label="Outros laços" className="space-y-3">
           {fixados.length > 0 && (
-            <h2 className="px-1 text-[11px] font-bold uppercase tracking-wider text-ink-muted">Outros laços</h2>
+            <h2 className="px-1 text-[11px] font-semibold uppercase tracking-wider text-ink-muted">Outros laços</h2>
           )}
           <div className={GRADE}>{renderizarGrupo(outros, 'outros')}</div>
         </section>

@@ -17,8 +17,8 @@ interface PainelContaProps {
 
 const estados = {
   iniciando: { icone: LoaderCircle, rotulo: 'Verificando sincronização' },
-  desligada: { icone: CloudUpload, rotulo: 'Sincronize este computador' },
-  'outra-conta': { icone: CloudAlert, rotulo: 'Este computador usa outra conta' },
+  desligada: { icone: CloudUpload, rotulo: 'Sincronize este aparelho' },
+  'outra-conta': { icone: CloudAlert, rotulo: 'Este aparelho usa outra conta' },
   sincronizando: { icone: LoaderCircle, rotulo: 'Sincronizando' },
   'em-dia': { icone: CircleCheck, rotulo: 'Sincronização em dia' },
   erro: { icone: CloudAlert, rotulo: 'A sincronização precisa de atenção' },
@@ -36,12 +36,12 @@ function StatusSincronizacao({ fase, resumo, sincronizacao }: {
   const precisaAtencao = semConexao || fase === 'erro' || fase === 'outra-conta';
   const emAndamento = !semConexao && (fase === 'iniciando' || fase === 'sincronizando');
   const descricao = {
-    iniciando: 'Conferindo a conexão deste computador.',
-    desligada: 'Inclua nesta conta os lembretes e anexos que já estão neste computador.',
-    'outra-conta': 'Entre com a conta que foi vinculada aos lembretes deste computador.',
+    iniciando: 'Conferindo a conexão deste aparelho.',
+    desligada: 'Inclua nesta conta os lembretes e anexos que já estão neste aparelho.',
+    'outra-conta': 'Entre com a conta que foi vinculada aos lembretes deste aparelho.',
     sincronizando: 'Enviando e recebendo lembretes e imagens.',
     'em-dia': 'Seus lembretes e imagens estão atualizados.',
-    erro: 'Seus lembretes continuam disponíveis neste computador. Você pode tentar de novo.',
+    erro: 'Seus lembretes continuam disponíveis neste aparelho. Você pode tentar de novo.',
   }[fase];
   const texto = semConexao || fase === 'em-dia' ? resumo?.detalhe ?? descricao : descricao;
 

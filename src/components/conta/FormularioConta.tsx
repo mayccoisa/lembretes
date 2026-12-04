@@ -6,7 +6,7 @@ import { CampoTexto } from '../ui/CampoTexto';
 
 export const textosFormulario = {
   entrar: {
-    titulo: 'Entre na sua conta', descricao: 'Use o mesmo e-mail que você usa nos outros computadores.',
+    titulo: 'Entre na sua conta', descricao: 'Use o mesmo e-mail que você usa nos outros aparelhos.',
     acao: 'Entrar', andamento: 'Entrando…',
   },
   criar: {

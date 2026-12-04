@@ -1,9 +1,14 @@
 import { montarCapturas } from '../contracts/captura';
 import { aguardarEnvio, aguardarFonteWeb } from './fonteWebService';
-import { confirmarCaptura, escoarFila, lerCaptura, type RegistroCaptura } from './filaCapturaService';
+import { confirmarCaptura, escoarFila, lerCaptura, removerCaptura, type RegistroCaptura } from './filaCapturaService';
 import { criarLaco } from './lacosService';
 
 export { confirmarCaptura, lerCaptura, type RegistroCaptura };
+
+/** Fechar a captura sem guardar descarta o registro não confirmado da fila. */
+export function descartarCaptura(id: string): Promise<void> {
+  return removerCaptura(id);
+}
 
 function blobParaDataUrl(blob: Blob): Promise<string> {
   return new Promise((resolver, rejeitar) => {

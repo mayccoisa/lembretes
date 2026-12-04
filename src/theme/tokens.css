@@ -7,36 +7,36 @@
  */
 
 :root {
-  /* Rampa de accent BoardUI (11 passos · Carmim Fita Quente) */
-  --color-accent-50: #fff1f2;
-  --color-accent-100: #ffe1e4;
-  --color-accent-200: #ffc8ce;
-  --color-accent-300: #fda1ac;
-  --color-accent-400: #f96b7d;
-  --color-accent-500: #ef3e56;
-  --color-accent-600: #dc2440;
-  --color-accent-700: #b91933;
-  --color-accent-800: #9a182f;
-  --color-accent-900: #83182d;
-  --color-accent-950: #490814;
+  /* Rampa de accent BoardUI (11 passos · Pastel vivo · 600 = #e11d48, 100 = #ffe4ea) */
+  --color-accent-50: #fff1f3;
+  --color-accent-100: #ffe4ea;
+  --color-accent-200: #fecdd6;
+  --color-accent-300: #fda4b4;
+  --color-accent-400: #fb7189;
+  --color-accent-500: #f43f5e;
+  --color-accent-600: #e11d48;
+  --color-accent-700: #be123c;
+  --color-accent-800: #9f1239;
+  --color-accent-900: #881337;
+  --color-accent-950: #4c0519;
 
   /* Superficies e fundos */
-  --bg-canvas: #fbf8f4;
+  --bg-canvas: #f7f7f9;
   --bg-panel: #ffffff;
   --bg-elevated: #ffffff;
-  --bg-subtle: #f4efe8;
-  --bg-hover: #ede6dc;
+  --bg-subtle: #efeff3;
+  --bg-hover: #e6e6ec;
   --bg-overlay: rgba(28, 22, 18, 0.44);
 
   /* Bordas e aneis */
-  --border-subtle: #e7dfd4;
-  --border-strong: #d3c7b7;
-  --ring-focus: rgba(220, 36, 64, 0.32);
+  --border-subtle: #e4e4ea;
+  --border-strong: #d1d1da;
+  --ring-focus: rgba(225, 29, 72, 0.32);
 
   /* Tipografia semantica */
-  --text-primary: #211c18;
-  --text-secondary: #5c5248;
-  --text-muted: #8a7e72;
+  --text-primary: #1c1917;
+  --text-secondary: #44403c;
+  --text-muted: #78716c;
   --text-on-accent: #ffffff;
 
   /* Estados semanticos */
@@ -80,57 +80,60 @@
   --atalho-foco: #211c18;
 
   /* 6 Cores semanticas das fitas dos lacos (claro) */
-  --fita-carmim-bg: #fff7f7;
-  --fita-carmim-borda: #f8cfd4;
+  --fita-carmim-bg: #ffdce3;
+  --fita-carmim-borda: #ffc2ce;
   --fita-carmim-viva: #e0314b;
-  --fita-carmim-no: #b41d35;
+  --fita-carmim-no: #be123c;
 
-  --fita-ambar-bg: #fffaf0;
-  --fita-ambar-borda: #f5dfad;
-  --fita-ambar-viva: #e68a00;
-  --fita-ambar-no: #b86800;
+  --fita-ambar-bg: #ffefb3;
+  --fita-ambar-borda: #fde08a;
+  --fita-ambar-viva: #c27803;
+  --fita-ambar-no: #a16207;
 
-  --fita-salvia-bg: #f4fbf6;
-  --fita-salvia-borda: #c5e7cf;
+  --fita-salvia-bg: #d3f2dc;
+  --fita-salvia-borda: #b4e6c2;
   --fita-salvia-viva: #2b9358;
-  --fita-salvia-no: #1d6b3f;
+  --fita-salvia-no: #15803d;
 
-  --fita-ceu-bg: #f3f9ff;
-  --fita-ceu-borda: #c4dff8;
+  --fita-ceu-bg: #d4e8ff;
+  --fita-ceu-borda: #b5d6ff;
   --fita-ceu-viva: #1f7ae0;
-  --fita-ceu-no: #1557a6;
+  --fita-ceu-no: #1d4ed8;
 
-  --fita-lavanda-bg: #f9f5ff;
-  --fita-lavanda-borda: #decdf7;
+  --fita-lavanda-bg: #e5dcff;
+  --fita-lavanda-borda: #d2c4ff;
   --fita-lavanda-viva: #7c4dff;
-  --fita-lavanda-no: #5930cc;
+  --fita-lavanda-no: #6d28d9;
 
-  --fita-pessego-bg: #fff6f1;
-  --fita-pessego-borda: #f8d4bf;
-  --fita-pessego-viva: #ea5b2b;
-  --fita-pessego-no: #ba3f16;
+  --fita-pessego-bg: #ffdfcc;
+  --fita-pessego-borda: #ffc9a8;
+  --fita-pessego-viva: #e2501f;
+  --fita-pessego-no: #c2410c;
+
+  /* Selo (data, tag) sobre o cartao: vidro claro que deixa a fita aparecer. */
+  --selo-sobre-fita: rgb(255 255 255 / 0.62);
 }
 
 .dark {
-  --bg-canvas: #161311;
-  --bg-panel: #201c19;
-  --bg-elevated: #28231f;
-  --bg-subtle: #2b2521;
-  --bg-hover: #362f2a;
+  --bg-canvas: #121216;
+  --bg-panel: #1b1b20;
+  --bg-elevated: #222227;
+  --bg-subtle: #222227;
+  --bg-hover: #2b2b31;
   --bg-overlay: rgba(8, 6, 5, 0.68);
 
-  --border-subtle: #38302b;
-  --border-strong: #4e433c;
-  --ring-focus: rgba(249, 107, 125, 0.4);
+  --border-subtle: #2b2b31;
+  --border-strong: #424247;
+  --ring-focus: rgba(251, 113, 137, 0.4);
 
-  --text-primary: #f6f1eb;
-  --text-secondary: #c5b9ad;
-  --text-muted: #8f8276;
+  --text-primary: #f5f5f4;
+  --text-secondary: #d6d3d1;
+  --text-muted: #a8a29e;
   --text-on-accent: #ffffff;
 
-  --brand-primary: var(--color-accent-500);
-  --brand-hover: var(--color-accent-400);
-  --brand-soft: rgba(239, 62, 86, 0.18);
+  --brand-primary: var(--color-accent-600);
+  --brand-hover: var(--color-accent-700);
+  --brand-soft: rgba(225, 29, 72, 0.2);
   --state-danger: #ff6b6b;
   --state-danger-soft: rgba(255, 107, 107, 0.16);
   --state-warning-bg: rgba(230, 138, 0, 0.2);
@@ -164,36 +167,44 @@
   --atalho-foco: #f6f1eb;
 
   /* 6 Cores semanticas das fitas dos lacos (escuro) */
-  --fita-carmim-bg: #291c1e;
-  --fita-carmim-borda: #542d34;
-  --fita-carmim-viva: #ff5c74;
-  --fita-carmim-no: #d93852;
+  --fita-carmim-bg: #3d2024;
+  --fita-carmim-borda: #67333a;
+  --fita-carmim-viva: #fe7b90;
+  --fita-carmim-no: #ffa6b1;
 
-  --fita-ambar-bg: #292217;
-  --fita-ambar-borda: #544222;
-  --fita-ambar-viva: #ffae33;
-  --fita-ambar-no: #d9880f;
+  --fita-ambar-bg: #34280d;
+  --fita-ambar-borda: #574109;
+  --fita-ambar-viva: #d9a100;
+  --fita-ambar-no: #e5bf6d;
 
-  --fita-salvia-bg: #19261e;
-  --fita-salvia-borda: #2b4d38;
-  --fita-salvia-viva: #46c27b;
-  --fita-salvia-no: #2c9659;
+  --fita-salvia-bg: #19301e;
+  --fita-salvia-borda: #23502f;
+  --fita-salvia-viva: #51c672;
+  --fita-salvia-no: #8fd89e;
 
-  --fita-ceu-bg: #18222c;
-  --fita-ceu-borda: #2a4562;
-  --fita-ceu-viva: #54a4ff;
-  --fita-ceu-no: #2f7bd6;
+  --fita-ceu-bg: #1a2b40;
+  --fita-ceu-borda: #28466c;
+  --fita-ceu-viva: #5fadff;
+  --fita-ceu-no: #93c7ff;
 
-  --fita-lavanda-bg: #221c2c;
-  --fita-lavanda-borda: #433260;
-  --fita-lavanda-viva: #a480ff;
-  --fita-lavanda-no: #7d56e0;
+  --fita-lavanda-bg: #2c253e;
+  --fita-lavanda-borda: #483c69;
+  --fita-lavanda-viva: #b394ff;
+  --fita-lavanda-no: #c9b6ff;
 
-  --fita-pessego-bg: #2a1e19;
-  --fita-pessego-borda: #573729;
-  --fita-pessego-viva: #ff7e52;
-  --fita-pessego-no: #d9572b;
+  --fita-pessego-bg: #3d2317;
+  --fita-pessego-borda: #663721;
+  --fita-pessego-viva: #fb864d;
+  --fita-pessego-no: #ffad88;
+
+  --selo-sobre-fita: rgb(255 255 255 / 0.08);
 }
+
+/*
+ * Tela estreita (celular): regua de toque aprovada como excecao a T-05.
+ * 32px no PC; abaixo de 640px os primitivos sobem para 44 a 48px.
+ */
+@custom-variant celular (@media (max-width: 640px));
 
 @theme inline {
   --color-canvas: var(--bg-canvas);

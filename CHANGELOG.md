@@ -2,6 +2,15 @@
 
 Todas as mudanças relevantes para quem usa o **Lembretes** ficam registradas aqui.
 
+## [0.8.0] · 2026-12-04
+
+### Melhorado
+* **Paleta mais viva:** o fundo do mural ficou neutro e cada laço mostra a cor da fita num pastel visível, nos temas claro e escuro. A data, a repetição e as tags do cartão saem na cor da fita, todas com contraste de leitura acima de 4,5:1. Os cartões, o compositor e os modais perderam a faixa colorida do topo: a cor agora é o próprio cartão.
+* **Campo de tag visível:** no compositor e no modal de edição o campo de tag ganhou ícone e ficou maior no celular.
+* **Celular:** em telas estreitas os botões e campos sobem para 44 a 48px, o mural ganhou um cabeçalho compacto com busca e menu de três pontos (Hoje, ordem, som, tema e conta), e o compositor fica fixo na base. Editar e fixar aparecem no cartão sem precisar passar o mouse.
+* **Guardar pelo celular:** a tela de captura ganhou barra com **Fechar**, tags por toque (escolha as que você já usa ou crie uma nova) e o botão **Guardar na Entrada** fixo no rodapé.
+* **Site:** o topo ganhou o botão **Entrar**, que leva direto ao mural no navegador.
+
 ## [0.7.0] · 2026-12-04
 
 ### Adicionado

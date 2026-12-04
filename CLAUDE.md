@@ -18,7 +18,7 @@ Valem aqui todas as regras do **Livro de Decisões Técnico** do Product Hub (`C
 | Contratos | `src/contracts/laco.ts` | Tipos e validação pura de `Laco`, cores de fita e filtros |
 | Serviços (fronteira de dados) | `src/services/` | Única porta que fala com Tauri IPC / SQLite ou persistência local |
 | Cache e leitura reativa | `src/hooks/useLacos.ts` | Loja reativa com `useSyncExternalStore` e sincronização entre janelas |
-| Primitivos de interface (32px) | `src/components/ui/` | Botão, campo de texto, seletor de cor, abas e insígnia reutilizáveis |
+| Primitivos de interface (32px no PC, 44 a 48px no celular) | `src/components/ui/` | Botão, campo de texto, seletor de cor, abas e insígnia reutilizáveis |
 | Arte vetorial e animação | `src/components/arte/` | Lacinho discreto e animação física do laço se desfazendo |
 | Mural estilo Keep | `src/components/mural/` | Compositor, cartão do laço, modal de edição, lightbox e aviso de desfazer |
 | Atalho flutuante do Windows | `src/components/widget/` | Janela transparente arrastável do lacinho discreto (`?janela=widget`) |
@@ -29,7 +29,7 @@ Valem aqui todas as regras do **Livro de Decisões Técnico** do Product Hub (`C
 
 1. **Componente nunca fala com banco nem com `@tauri-apps/*` direto (T-01):** toda leitura e escrita passa por `src/services/`, consumida via `src/hooks/useLacos.ts`. Régua: `npm run check:fronteiras`.
 2. **Valor visual vive somente em `src/theme/` (T-21):** zero hexadecimal (`#...`) em `src/components/`, `src/hooks/` ou `src/services/`. Claro e escuro trocam apenas pelas variáveis semânticas. Régua: `npm run check:visual`.
-3. **Altura única de controle interativo em 32px (`h-8`) (T-05 / T-19):** botões, campos e abas vêm de `src/components/ui/`.
+3. **Altura única de controle interativo em 32px (`h-8`) no PC (T-05 / T-19):** botões, campos e abas vêm de `src/components/ui/`. **Exceção aprovada para a tela estreita:** abaixo de 640px (variante `celular:` declarada em `src/theme/tokens.css`, espelhada em `src/hooks/useTelaEstreita.ts`) os primitivos sobem para a régua de toque: botão 44px (48px com `tamanho="amplo"`), campo 48px com fonte de 16px, abas em pílula de 40px. A exceção vive nos primitivos, nunca na tela.
 4. **Zero `SELECT *` (T-03):** tanto no SQLite em Rust (`src-tauri/src/db.rs`) quanto nos testes, toda consulta lista colunas explícitas.
 5. **Zero traço como conectivo (T-08):** proibido usar `—` ou ` - ` ligando orações em código, interface, testes ou documentação. Régua: `npm run check:traco`.
 6. **Zero dado em digitação preso apenas em RAM:** o compositor grava rascunho a cada tecla e salva automaticamente ao clicar fora ou pressionar `Esc` (padrão Google Keep), o modal de edição salva ao clicar fora, e o SQLite opera em `WAL` + `synchronous = FULL` com histórico imutável (`lacos_historico` via triggers) e backup automático em `backups/lembretes-ultimo.db`.
@@ -55,5 +55,5 @@ npm run tauri:build    # Gera o instalador nativo do Windows (.msi / .exe)
 
 ## Orçamento de performance (Passo 7 · T-09)
 
-* **Base medida no boot (`dist/index.html` gzipped):** **110,3 KB gzip** (`102,2 KB` JS + `7,9 KB` CSS + `0,3 KB` HTML, medido por `npm run medir:boot` em 04/12/2026 na v0.7.0, com a lista da Entrada, modais, widget, popover de tags, campo de tags e interpretação da voz carregados sob demanda).
+* **Base medida no boot (`dist/index.html` gzipped):** **111,4 KB gzip** (`102,7 KB` JS + `8,4 KB` CSS + `0,3 KB` HTML, medido por `npm run medir:boot` em 04/12/2026 na v0.8.0, com o cabeçalho do celular, a lista da Entrada, modais, widget, popover de tags, campo de tags e interpretação da voz carregados sob demanda).
 * **Teto declarado:** **120 KB gzip**. Fatia que ultrapassar o teto bloqueia até ser otimizada ou ter aumento aprovado pelo dono.

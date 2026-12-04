@@ -57,7 +57,7 @@ export function ModalNotificacoesHoje({
               <BellRing className="h-4 w-4" />
             </span>
             <div>
-              <h2 className="text-sm font-bold text-ink">
+              <h2 className="text-sm font-semibold text-ink">
                 {qtd === 0
                   ? 'Nenhum lembrete vence hoje'
                   : qtd === 1

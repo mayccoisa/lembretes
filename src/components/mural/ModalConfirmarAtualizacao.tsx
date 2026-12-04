@@ -43,7 +43,6 @@ export function ModalConfirmarAtualizacao({
         style={{ boxShadow: 'var(--shadow-elevated)' }}
         className="w-full max-w-md rounded-2xl border border-border-strong bg-panel overflow-hidden"
       >
-        <div className="h-1.5 w-full bg-brand" />
 
         <div className="p-5 space-y-4">
           <div className="flex items-start gap-3">
@@ -56,7 +55,7 @@ export function ModalConfirmarAtualizacao({
             </span>
 
             <div className="space-y-1">
-              <h2 className="text-sm font-bold text-ink">
+              <h2 className="text-sm font-semibold text-ink">
                 {instalando
                   ? `Atualizando para v${info.novaVersao}`
                   : `Nova versão v${info.novaVersao} disponível`}

@@ -63,10 +63,10 @@ export function SeletorTagsCaptura({ emUso, escolhidas, aoMudar }: SeletorTagsCa
 
   return (
     <div className="flex flex-col gap-1.5">
-      <span id="rotulo-tags-captura" className="text-xs font-medium">
+      <span id="rotulo-tags-captura" className="text-sm font-medium">
         Tags
       </span>
-      <div role="group" aria-labelledby="rotulo-tags-captura" className="flex flex-wrap items-center gap-1.5">
+      <div role="group" aria-labelledby="rotulo-tags-captura" className="flex flex-wrap items-center gap-1.5 celular:-mx-4 celular:flex-nowrap celular:overflow-x-auto celular:px-4 celular:py-1">
         {chips.map((tag) => {
           const marcada = temTag(escolhidas, tag);
           return (
@@ -104,7 +104,7 @@ export function SeletorTagsCaptura({ emUso, escolhidas, aoMudar }: SeletorTagsCa
           </span>
         )}
       </div>
-      {cheio && <p className="text-xs text-ink-muted">Até {MAXIMO_TAGS} tags por laço. Toque numa marcada para trocar.</p>}
+      {cheio && <p className="text-sm text-ink-muted">Até {MAXIMO_TAGS} tags por laço. Toque numa marcada para trocar.</p>}
     </div>
   );
 }

@@ -190,7 +190,7 @@ describe('conta no mural', () => {
     expect(selo()?.className).not.toContain('warning');
   });
 
-  it('sem conexão avisa que tudo ficou salvo neste computador e não oferece tentar de novo', () => {
+  it('sem conexão avisa que tudo ficou salvo neste aparelho e não oferece tentar de novo', () => {
     sessao.conectada = true;
     sessao.fase = 'erro';
     sessao.online = false;
@@ -200,7 +200,7 @@ describe('conta no mural', () => {
     expect(botao('Conta conectada').textContent).toContain('Conectado');
     act(() => botao('Conta conectada').click());
     const status = area.querySelector('[role="status"]')?.textContent;
-    expect(status).toContain('Sem conexão, tudo salvo neste computador.');
+    expect(status).toContain('Sem conexão, tudo salvo neste aparelho.');
     expect(area.textContent).not.toContain('Tentar novamente');
   });
 

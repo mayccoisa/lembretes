@@ -1,8 +1,9 @@
 import { useEffect, useRef } from 'react';
-import { ArrowLeft, ArrowRight, Laptop, Moon, Sun } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Laptop, Moon, Sun, Smartphone } from 'lucide-react';
 import type { AcaoConta, OrigemFormularioConta, TelaEntradaConta as EstadoTela } from '../../contracts/entradaConta';
 import type { useConta } from '../../hooks/useConta';
 import { IconeLacinhoDiscreto } from '../arte/IconeLacinhoDiscreto';
+import { useTelaEstreita } from '../../hooks/useTelaEstreita';
 import { Botao } from '../ui/Botao';
 import { FormularioConta, textosFormulario } from './FormularioConta';
 
@@ -19,6 +20,8 @@ interface Props {
 
 export function TelaEntradaConta({ tela, dados, origem, tema, aoAlternarTema, aoEscolher, aoContinuarLocalmente, aoVoltar }: Props) {
   const titulo = useRef<HTMLHeadingElement>(null);
+  const celular = useTelaEstreita();
+  const rotuloLocal = celular ? 'Usar sem conta neste celular' : 'Continuar neste computador';
   const boasVindas = tela === 'boas-vindas';
   const aguardando = tela === 'aguardando';
   const texto = boasVindas || aguardando ? null : textosFormulario[tela];
@@ -34,7 +37,7 @@ export function TelaEntradaConta({ tela, dados, origem, tema, aoAlternarTema, ao
         }
       }}
       className="grid min-h-dvh bg-panel text-ink md:grid-cols-2">
-      <div className="flex flex-col gap-6 bg-brand-soft px-6 py-6 sm:px-12 md:justify-between md:gap-12 md:py-12">
+      <div className="flex flex-col gap-6 bg-brand-soft px-6 py-6 celular:gap-3 celular:px-4 celular:py-5 sm:px-12 md:justify-between md:gap-12 md:py-12">
         <div className="flex items-center gap-2 text-sm font-semibold">
           <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-lg bg-panel">
             <IconeLacinhoDiscreto tamanho={20} corTracoCss="var(--text-primary)" />
@@ -45,12 +48,12 @@ export function TelaEntradaConta({ tela, dados, origem, tema, aoAlternarTema, ao
           <div aria-hidden="true" className="hidden h-20 w-20 place-items-center rounded-2xl bg-panel md:grid">
             <IconeLacinhoDiscreto tamanho={32} corTracoCss="var(--text-primary)" />
           </div>
-          <p className="text-2xl font-semibold leading-tight tracking-tight md:text-4xl">Seus lembretes vão com você.</p>
-          <p className="hidden text-sm leading-relaxed md:block">Reúna seus laços, listas e imagens em uma conta para acessar de qualquer computador.</p>
+          <p className="text-2xl font-semibold leading-tight tracking-tight celular:text-xl md:text-4xl">Seus lembretes vão com você.</p>
+          <p className="hidden text-sm leading-relaxed md:block">Reúna seus laços, listas e imagens em uma conta para acessar em qualquer aparelho.</p>
         </div>
       </div>
 
-      <div className="flex min-w-0 flex-col px-6 py-4 sm:px-12 md:py-8">
+      <div className="flex min-w-0 flex-col px-6 py-4 celular:px-4 sm:px-12 md:py-8">
         <div className="flex min-h-8 items-center justify-between gap-2">
           {origem ? (
             <Botao variante="fantasma" onClick={aoVoltar}>
@@ -65,29 +68,29 @@ export function TelaEntradaConta({ tela, dados, origem, tema, aoAlternarTema, ao
 
         <div className="mx-auto my-auto w-full max-w-sm space-y-6 py-8">
           <div className="space-y-2">
-            <h1 ref={titulo} id="entrada-conta-titulo" tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none sm:text-3xl">
+            <h1 ref={titulo} id="entrada-conta-titulo" tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none celular:text-xl sm:text-3xl">
               {texto?.titulo ?? (aguardando ? 'Abrindo Lembretes…' : 'Boas-vindas')}
             </h1>
-            <p className="text-sm leading-relaxed text-ink-secondary">
-              {texto?.descricao ?? (aguardando ? 'Conferindo sua sessão.' : (aoContinuarLocalmente ? 'Entre para sincronizar seus lembretes ou comece neste computador.' : 'Entre na sua conta para ver seus lembretes.'))}
+            <p className="text-sm leading-relaxed text-ink-secondary celular:text-base">
+              {texto?.descricao ?? (aguardando ? 'Conferindo sua sessão.' : (aoContinuarLocalmente ? 'Entre para sincronizar seus lembretes ou comece neste aparelho.' : 'Entre na sua conta para ver seus lembretes.'))}
             </p>
           </div>
 
           {aguardando ? (
             <>
               <p role="status" className="sr-only">Conferindo sua sessão</p>
-              {!origem && aoContinuarLocalmente && <Botao variante="fantasma" onClick={aoContinuarLocalmente}>Continuar neste computador</Botao>}
+              {!origem && aoContinuarLocalmente && <Botao variante="fantasma" onClick={aoContinuarLocalmente}>{rotuloLocal}</Botao>}
             </>
           ) : boasVindas ? (
             <div className="space-y-3">
-              <Botao variante="contraste" className="w-full justify-center" onClick={() => aoEscolher('entrar')}>
+              <Botao variante="contraste" tamanho="amplo" className="w-full justify-center" onClick={() => aoEscolher('entrar')}>
                 Entrar <ArrowRight aria-hidden="true" className="h-4 w-4" />
               </Botao>
-              <Botao className="w-full justify-center" onClick={() => aoEscolher('criar')}>Criar conta</Botao>
+              <Botao tamanho="amplo" className="w-full justify-center" onClick={() => aoEscolher('criar')}>Criar conta</Botao>
               {aoContinuarLocalmente && (
                 <div className="border-t border-border-subtle pt-3">
-                  <Botao variante="fantasma" className="w-full justify-center" onClick={aoContinuarLocalmente}>
-                    <Laptop aria-hidden="true" className="h-4 w-4" /> Continuar neste computador
+                  <Botao variante="fantasma" tamanho="amplo" className="w-full justify-center" onClick={aoContinuarLocalmente}>
+                    {celular ? <Smartphone aria-hidden="true" className="h-4 w-4" /> : <Laptop aria-hidden="true" className="h-4 w-4" />} {rotuloLocal}
                   </Botao>
                 </div>
               )}

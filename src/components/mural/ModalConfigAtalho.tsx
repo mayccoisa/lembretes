@@ -111,7 +111,7 @@ export function ModalConfigAtalho({
       >
         <div className="flex items-center justify-between border-b border-border-subtle px-5 py-3.5">
           <div>
-            <h2 className="text-sm font-bold text-ink">Onde deixar o atalho do Lembretes</h2>
+            <h2 className="text-sm font-semibold text-ink">Onde deixar o atalho do Lembretes</h2>
             <p className="text-[11px] text-ink-muted">
               Escolha entre a bolinha flutuante ou apenas dentro da barra de ferramentas
             </p>

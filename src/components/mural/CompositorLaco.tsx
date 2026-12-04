@@ -388,10 +388,6 @@ export function CompositorLaco({
         </div>
       ) : (
         <div className="flex flex-col">
-          <div
-            style={{ backgroundColor: `var(--fita-${corFita}-viva)` }}
-            className="h-1.5 w-full transition-colors"
-          />
 
           {imagemUrl && (
             <div className="relative border-b border-border-subtle bg-subtle/50">

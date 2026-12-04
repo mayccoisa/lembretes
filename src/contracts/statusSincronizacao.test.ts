@@ -30,7 +30,7 @@ describe('resumo da sincronização', () => {
   it('sem conexão vence as fases de trabalho e garante que nada se perdeu', () => {
     const resumo = resumirSincronizacao({ fase: 'sincronizando', ultimaEmDia: agora - 5 * min, online: false, agora });
     expect(resumo.curto).toBe('Sem conexão');
-    expect(resumo.detalhe).toBe('Sem conexão, tudo salvo neste computador. Última sincronização há 5 min.');
+    expect(resumo.detalhe).toBe('Sem conexão, tudo salvo neste aparelho. Última sincronização há 5 min.');
     expect(resumo.tom).toBe('atencao');
   });
 

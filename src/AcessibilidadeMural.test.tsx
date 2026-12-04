@@ -33,7 +33,7 @@ describe('mural: textos por plataforma e nomes acessíveis', () => {
     const props = { tela: 'boas-vindas' as const, dados: { ocupado: false } as never, origem: null, tema: 'claro' as const,
       aoAlternarTema: () => {}, aoEscolher: () => {}, aoVoltar: () => {} };
     expect(renderToStaticMarkup(<TelaEntradaConta {...props} />)).not.toContain('neste computador');
-    expect(renderToStaticMarkup(<TelaEntradaConta {...props} aoContinuarLocalmente={() => {}} />)).toContain('comece neste computador');
+    expect(renderToStaticMarkup(<TelaEntradaConta {...props} aoContinuarLocalmente={() => {}} />)).toContain('comece neste aparelho');
   });
 
   it('R3: cada aba tem nome acessível com o contador', () => {

@@ -4,6 +4,8 @@ export type VarianteBotao = 'primario' | 'contraste' | 'suave' | 'fantasma' | 'p
 
 interface BaseBotao extends ButtonHTMLAttributes<HTMLButtonElement> {
   variante?: VarianteBotao;
+  /** amplo: no celular vira botão de 48px a toda largura, texto 16px (ação principal da tela). */
+  tamanho?: 'padrao' | 'amplo';
   children: ReactNode;
 }
 
@@ -27,21 +29,27 @@ const ESTILOS_VARIANTE: Record<VarianteBotao, string> = {
 
 /**
  * Primitivo unico de botao do Lembretes.
- * Altura travada em 32px (h-8) conforme regra T-05 do Livro Tecnico.
+ * Altura travada em 32px (h-8) conforme regra T-05 do Livro Tecnico; abaixo de 640px
+ * (variante celular) sobe para 44px com texto de 14px, excecao aprovada para toque.
  */
 export function Botao({
   variante = 'suave',
   apenasIcone = false,
+  tamanho = 'padrao',
   className = '',
   type = 'button',
   children,
   ...resto
 }: BotaoProps) {
-  const larguraPadrao = apenasIcone ? 'w-8 px-0 justify-center' : 'px-3 gap-1.5';
+  const larguraPadrao = apenasIcone ? 'w-8 celular:w-11 px-0 justify-center' : 'px-3 gap-1.5';
+  const altura =
+    tamanho === 'amplo'
+      ? 'h-8 text-xs celular:h-12 celular:w-full celular:justify-center celular:text-base'
+      : 'h-8 text-xs celular:h-11 celular:text-sm';
   return (
     <button
       type={type}
-      className={`inline-flex h-8 shrink-0 items-center rounded-lg text-xs transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-brand ${larguraPadrao} ${ESTILOS_VARIANTE[variante]} ${className}`}
+      className={`inline-flex ${altura} shrink-0 items-center rounded-lg transition-colors cursor-pointer disabled:opacity-45 disabled:cursor-not-allowed focus-visible:outline-2 focus-visible:outline-brand ${larguraPadrao} ${ESTILOS_VARIANTE[variante]} ${className}`}
       {...resto}
     >
       {children}

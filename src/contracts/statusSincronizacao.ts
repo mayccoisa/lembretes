@@ -39,13 +39,13 @@ export function resumirSincronizacao(entrada: {
     const quando = ultimaEmDia ? ` Última sincronização ${tempoDesde(ultimaEmDia, agora)}.` : '';
     return {
       curto: 'Sem conexão',
-      detalhe: `Sem conexão, tudo salvo neste computador.${quando}`,
+      detalhe: `Sem conexão, tudo salvo neste aparelho.${quando}`,
       tom: 'atencao',
     };
   }
   switch (fase) {
     case 'iniciando':
-      return { curto: 'Verificando', detalhe: 'Conferindo a conexão deste computador.', tom: 'andamento' };
+      return { curto: 'Verificando', detalhe: 'Conferindo a conexão deste aparelho.', tom: 'andamento' };
     case 'sincronizando':
       return { curto: 'Sincronizando', detalhe: 'Sincronizando lembretes e imagens.', tom: 'andamento' };
     case 'em-dia': {
@@ -55,12 +55,12 @@ export function resumirSincronizacao(entrada: {
     case 'erro':
       return {
         curto: 'Sincronização pendente',
-        detalhe: 'A sincronização precisa de atenção. Tudo continua salvo neste computador.',
+        detalhe: 'A sincronização precisa de atenção. Tudo continua salvo neste aparelho.',
         tom: 'atencao',
       };
     case 'outra-conta':
-      return { curto: 'Outra conta', detalhe: 'Este computador está vinculado a outra conta.', tom: 'atencao' };
+      return { curto: 'Outra conta', detalhe: 'Este aparelho está vinculado a outra conta.', tom: 'atencao' };
     case 'desligada':
-      return { curto: 'Sem sincronização', detalhe: 'A sincronização deste computador está desligada.', tom: 'neutro' };
+      return { curto: 'Sem sincronização', detalhe: 'A sincronização deste aparelho está desligada.', tom: 'neutro' };
   }
 }

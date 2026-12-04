@@ -25,9 +25,10 @@ import { CANAL_ORIGEM_TRANSCRITO } from './contracts/transcricao';
 import { useTranscricao } from './hooks/useTranscricao';
 import { useVozRapida } from './hooks/useVozRapida';
 import { rotuloDoAtalho } from './contracts/vozRapida';
-import { AlternadorAba } from './components/ui/AlternadorAba';
+import { AlternadorAba, type OpcaoAba } from './components/ui/AlternadorAba';
 import { Botao } from './components/ui/Botao';
 import { CampoTexto } from './components/ui/CampoTexto';
+import { useTelaEstreita } from './hooks/useTelaEstreita';
 import { useAtualizacao } from './hooks/useAtualizacao';
 import { useCorFundoWidget } from './hooks/useCorFundoWidget';
 import { useLacos } from './hooks/useLacos';
@@ -52,6 +53,9 @@ const ModalMelhoriasVersao = lazy(() => import('./components/mural/ModalMelhoria
 const ModalNotificacoesHoje = lazy(() => import('./components/mural/ModalNotificacoesHoje').then((m) => ({ default: m.ModalNotificacoesHoje })));
 const DedoFlutuanteWidget = lazy(() => import('./components/widget/DedoFlutuanteWidget').then((m) => ({ default: m.DedoFlutuanteWidget })));
 const ListaEntrada = lazy(() => import('./components/mural/ListaEntrada'));
+const CabecalhoCelular = lazy(
+  () => import('./components/mural/CabecalhoCelular'),
+) as unknown as typeof import('./components/mural/CabecalhoCelular').default;
 const FluxoConta = lazy(() => import('./components/conta/FluxoConta'));
 const contaDisponivel = Boolean(import.meta.env.VITE_FIREBASE_PROJECT_ID && import.meta.env.VITE_FIREBASE_API_KEY)
   || (import.meta.env.DEV && import.meta.env.VITE_FIREBASE_EMULADOR === 'true');
@@ -82,6 +86,7 @@ export function App() {
   const modoJanelaWidget = detectarModoJanelaWidget();
   const [busca, setBusca] = useState('');
   const [aba, setAba] = useState<AbaMural>(abaInicial);
+  const celular = useTelaEstreita();
   const [ultimaCaptura, setUltimaCaptura] = useState(0);
   const [somenteHoje, setSomenteHoje] = useState(false);
   const [faixaHojeDispensada, setFaixaHojeDispensada] = useState(false);
@@ -159,6 +164,27 @@ export function App() {
   const temAtivosNaVisao =
     lacos.ativosFixados.length > 0 || lacos.ativosOutros.length > 0;
 
+  const opcoesAba: OpcaoAba<AbaMural>[] = [
+                ...(lacos.totalEntrada > 0 || aba === 'entrada'
+                  ? [{ id: 'entrada' as const, rotulo: 'Entrada', contador: lacos.totalEntrada }]
+                  : []),
+                { id: 'ativo', rotulo: 'Ativos', contador: lacos.totalAtivos },
+                ...(lacos.totalAgendados > 0 || aba === 'agendado'
+                  ? [
+                      {
+                        id: 'agendado' as const,
+                        rotulo: 'Próximos',
+                        contador: lacos.totalAgendados,
+                      },
+                    ]
+                  : []),
+                { id: 'desfeito', rotulo: 'Desfeitos', contador: lacos.totalDesfeitos },
+  ];
+  const mudarAba = (nova: AbaMural) => {
+    setAba(nova);
+    if (nova !== 'ativo') setSomenteHoje(false);
+  };
+
   const renderizarMural = (controleConta?: ReactNode) => (
     <div className="min-h-screen bg-canvas text-ink transition-colors">
       {recursos.widget && !prefs.emTauri && prefs.modoAtalho === 'flutuante' && (
@@ -179,6 +205,28 @@ export function App() {
       )}
 
       {/* Barra superior fixa estilo Google Keep */}
+      {celular ? (
+        <Suspense fallback={<div className="h-[6.5rem] border-b border-border-subtle bg-canvas" />}>
+          <CabecalhoCelular
+            tomAtalho={prefs.tomAtalho}
+            busca={busca}
+            aoBuscar={setBusca}
+            aba={aba}
+            opcoesAba={opcoesAba}
+            aoMudarAba={mudarAba}
+            totalHoje={lacos.totalVencendoHoje}
+            aoAbrirHoje={() => setModalHojeAberto(true)}
+            modoOrdem={prefs.modoOrdem}
+            opcoesOrdem={OPCOES_MODO_ORDEM}
+            aoMudarOrdem={prefs.escolherModoOrdem}
+            somAtivo={prefs.somAtivo}
+            aoAlternarSom={prefs.alternarSom}
+            tema={prefs.tema}
+            aoAlternarTema={prefs.alternarTema}
+            controleConta={controleConta}
+          />
+        </Suspense>
+      ) : (
       <header className="sticky top-0 z-30 border-b border-border-subtle bg-canvas/90 backdrop-blur-md">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
           <div className="flex items-center gap-2.5">
@@ -192,7 +240,7 @@ export function App() {
               />
             </span>
             <div>
-              <h1 className="text-sm font-bold tracking-tight text-ink leading-tight">Lembretes</h1>
+              <h1 className="text-sm font-semibold tracking-tight text-ink leading-tight">Lembretes</h1>
               <p className="text-[11px] text-ink-muted leading-tight">
                 Amarre um laço para não esquecer
               </p>
@@ -228,22 +276,7 @@ export function App() {
                 setAba(nova);
                 if (nova !== 'ativo') setSomenteHoje(false);
               }}
-              opcoes={[
-                ...(lacos.totalEntrada > 0 || aba === 'entrada'
-                  ? [{ id: 'entrada' as const, rotulo: 'Entrada', contador: lacos.totalEntrada }]
-                  : []),
-                { id: 'ativo', rotulo: 'Ativos', contador: lacos.totalAtivos },
-                ...(lacos.totalAgendados > 0 || aba === 'agendado'
-                  ? [
-                      {
-                        id: 'agendado' as const,
-                        rotulo: 'Próximos',
-                        contador: lacos.totalAgendados,
-                      },
-                    ]
-                  : []),
-                { id: 'desfeito', rotulo: 'Desfeitos', contador: lacos.totalDesfeitos },
-              ]}
+              opcoes={opcoesAba}
             />
             {aba === 'ativo' && (
               <AlternadorAba
@@ -327,8 +360,9 @@ export function App() {
           </div>
         </div>
       </header>
+      )}
 
-      <main className="mx-auto max-w-6xl px-4 py-6 space-y-6">
+      <main className={`mx-auto max-w-6xl px-4 py-6 space-y-6 ${celular ? 'pb-32' : ''}`}>
         {/* Faixa de aviso de quantos lembretes vencem hoje */}
         {lacos.totalVencendoHoje > 0 && !faixaHojeDispensada && aba === 'ativo' && (
           <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-2 rounded-2xl border border-border-strong bg-elevated px-4 py-2.5">
@@ -366,7 +400,17 @@ export function App() {
           </div>
         )}
 
-        <div className={aba === 'ativo' ? 'block' : 'hidden'}>
+        <div
+          className={
+            celular
+              ? aba === 'ativo' || aba === 'entrada'
+                ? 'fixed inset-x-0 bottom-0 z-30 max-h-[70dvh] overflow-y-auto border-t border-border-subtle bg-canvas px-3 pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]'
+                : 'hidden'
+              : aba === 'ativo'
+                ? 'block'
+                : 'hidden'
+          }
+        >
           <CompositorLaco
             gatilhoFocoNovo={lacos.gatilhoFocoNovo}
             aoCriar={async (input) => {
@@ -470,7 +514,7 @@ export function App() {
             <section aria-label="Laços recorrentes aguardando próximo ciclo" className="space-y-3">
               <div className="flex items-center gap-2 px-1">
                 <CalendarClock className="h-3.5 w-3.5 text-ink-muted" />
-                <h2 className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+                <h2 className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
                   Concluídos hoje · Voltam automaticamente no próximo ciclo ({lacos.agendados.length})
                 </h2>
               </div>
@@ -510,7 +554,7 @@ export function App() {
         ) : lacos.desfeitos.length > 0 ? (
           <section aria-label="Laços desfeitos" className="space-y-3">
             <div className="flex items-center justify-between px-1">
-              <h2 className="text-[11px] font-bold uppercase tracking-wider text-ink-muted">
+              <h2 className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
                 Laços já desfeitos ({lacos.desfeitos.length})
               </h2>
             </div>

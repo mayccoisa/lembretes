@@ -11,9 +11,9 @@ import { emAmbienteTauri } from './tauriBridge';
 
 const CHAVE_NOVIDADES_LOCAL = 'lembretes:pos-atualizacao:v1';
 
-export const NOTAS_VERSAO_ATUAL = `### Novo na v0.7.0
-* **Entrada:** o que você guarda pelo celular chega numa aba própria, separada do mural do dia. Cada item tem **Mover para o mural** para quando você decidir o que fazer com ele.
-* **Guardar pelo celular:** no Android, instale o Lembretes pelo Chrome em /app e ele aparece no menu Compartilhar. Link, print ou texto chegam com o seu comentário, e uma #tag no comentário vira tag.`;
+export const NOTAS_VERSAO_ATUAL = `### Novo na v0.8.0
+* **Cores mais vivas:** cada laço tem agora a cor da fita de verdade, num pastel que se vê de longe, e a data e as tags do cartão saem na mesma cor. O tema escuro ganhou a mesma paleta.
+* **Tag à vista:** o campo de tag do compositor ganhou ícone e fica fácil de achar. Escreva o nome e aperte Enter, ou use #tag no texto.`;
 
 interface GithubReleasePayload {
   tag_name?: string;

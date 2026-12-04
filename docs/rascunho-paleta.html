@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lembretes · direções de paleta</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Inter","Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;background:#d9d6d2;color:#1c1917;-webkit-font-smoothing:antialiased}
+.topo{max-width:1560px;margin:0 auto;padding:24px 24px 4px}
+.topo h1{margin:0;font-size:18px;font-weight:600}
+.topo p{margin:6px 0 0;font-size:13px;color:#57534e;max-width:900px;line-height:1.5}
+.palco{max-width:1560px;margin:0 auto;padding:16px 24px 48px;display:flex;flex-wrap:wrap;gap:24px;justify-content:center}
+.coluna{display:flex;flex-direction:column;gap:10px;align-items:center}
+.legenda{font-size:14px;font-weight:600}
+.medida{font-size:12px;color:#57534e;max-width:340px;text-align:center;line-height:1.45}
+
+/* Atual (tokens.css de produção) */
+.p-atual{--canvas:#fbf8f4;--panel:#fff;--subtle:#f4efe8;--borda:#e7dfd4;--texto:#211c18;--texto2:#5c5248;--mudo:#8a7e72;--brand:#dc2440;--brand-soft:#ffe1e4;
+  --carmim:#fff7f7;--carmim-b:#f8cfd4;--carmim-no:#b41d35;--ambar:#fffaf0;--ambar-b:#f5dfad;--ambar-no:#b86800;--salvia:#f4fbf6;--salvia-b:#c5e7cf;--salvia-no:#1d6b3f;
+  --ceu:#f3f9ff;--ceu-b:#c4dff8;--ceu-no:#1557a6;--lavanda:#f9f5ff;--lavanda-b:#decdf7;--lavanda-no:#5930cc;--pessego:#fff6f1;--pessego-b:#f8d4bf;--pessego-no:#ba3f16}
+/* A · Pastel vivo: fundo neutro, laço com cor de verdade (estilo Keep) */
+.p-a{--canvas:#f7f7f9;--panel:#fff;--subtle:#efeff3;--borda:#e4e4ea;--texto:#1c1917;--texto2:#44403c;--mudo:#78716c;--brand:#e11d48;--brand-soft:#ffe4ea;
+  --carmim:#ffdce3;--carmim-b:#ffc2ce;--carmim-no:#be123c;--ambar:#ffefb3;--ambar-b:#fde08a;--ambar-no:#a16207;--salvia:#d3f2dc;--salvia-b:#b4e6c2;--salvia-no:#15803d;
+  --ceu:#d4e8ff;--ceu-b:#b5d6ff;--ceu-no:#1d4ed8;--lavanda:#e5dcff;--lavanda-b:#d2c4ff;--lavanda-no:#6d28d9;--pessego:#ffdfcc;--pessego-b:#ffc9a8;--pessego-no:#c2410c}
+/* B · Branco e acento: tela branca, laço com tinta leve, cor forte nos detalhes */
+.p-b{--canvas:#fff;--panel:#fff;--subtle:#f4f4f5;--borda:#e4e4e7;--texto:#18181b;--texto2:#3f3f46;--mudo:#71717a;--brand:#e8173a;--brand-soft:#ffe4e8;
+  --carmim:#fff0f2;--carmim-b:#ffccd5;--carmim-no:#e11d48;--ambar:#fff6dc;--ambar-b:#fde68a;--ambar-no:#d97706;--salvia:#ecfaf0;--salvia-b:#bbf7d0;--salvia-no:#16a34a;
+  --ceu:#ebf4ff;--ceu-b:#bfdbfe;--ceu-no:#2563eb;--lavanda:#f3efff;--lavanda-b:#ddd6fe;--lavanda-no:#7c3aed;--pessego:#fff0e7;--pessego-b:#fed7aa;--pessego-no:#ea580c}
+/* C · Cor cheia: laço bem colorido, fundo creme claro */
+.p-c{--canvas:#fffaf6;--panel:#fff;--subtle:#f6efe8;--borda:#ecdfd3;--texto:#1c1917;--texto2:#44403c;--mudo:#78716c;--brand:#e11d48;--brand-soft:#ffd6de;
+  --carmim:#ffc9d3;--carmim-b:#ffadbd;--carmim-no:#9f1239;--ambar:#ffe48a;--ambar-b:#fcd34d;--ambar-no:#854d0e;--salvia:#bdebc9;--salvia-b:#9adfae;--salvia-no:#166534;
+  --ceu:#bcdcff;--ceu-b:#9ccbff;--ceu-no:#1e40af;--lavanda:#d6c8ff;--lavanda-b:#c2afff;--lavanda-no:#5b21b6;--pessego:#ffcdb2;--pessego-b:#ffb48c;--pessego-no:#9a3412}
+
+.celular{width:340px;height:720px;border-radius:28px;border:8px solid #1c1714;overflow:hidden;background:var(--canvas);color:var(--texto);display:flex;flex-direction:column}
+.status{height:22px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:0 16px;font-size:11px;color:var(--texto2)}
+.cab{flex:none;padding:6px 14px 8px;display:flex;flex-direction:column;gap:8px;border-bottom:1px solid var(--borda)}
+.linha{display:flex;align-items:center;gap:10px;height:44px}
+.logo{width:32px;height:32px;border-radius:999px;background:var(--brand-soft);color:var(--brand);display:grid;place-items:center;flex:none;font-size:16px}
+.marca b{display:block;font-size:16px;font-weight:600}
+.marca small{font-size:12px;color:var(--mudo)}
+.abas{display:flex;gap:4px}
+.aba{height:36px;padding:0 12px;border-radius:999px;font-size:13px;font-weight:500;display:inline-flex;align-items:center;gap:6px;color:var(--texto2)}
+.aba.sel{background:var(--texto);color:var(--panel)}
+.aba .n{font-size:11px;min-width:18px;height:18px;border-radius:999px;display:inline-grid;place-items:center;padding:0 5px;background:var(--brand);color:#fff}
+.aba:not(.sel) .n{background:var(--subtle);color:var(--texto2)}
+.tags{display:flex;gap:6px;overflow:hidden}
+.chip{height:30px;padding:0 11px;border-radius:999px;font-size:12px;font-weight:500;display:inline-flex;align-items:center;border:1px solid var(--borda);background:var(--panel);color:var(--texto2);flex:none}
+.chip.on{background:var(--brand-soft);color:var(--brand);border-color:transparent}
+.corpo{flex:1;overflow:hidden;padding:12px;display:grid;grid-template-columns:1fr 1fr;gap:10px;align-content:start}
+.cartao{border-radius:14px;border:1px solid;padding:10px 12px;display:flex;flex-direction:column;gap:5px;min-height:92px}
+.cartao h4{margin:0;font-size:13px;font-weight:600;line-height:1.3}
+.cartao p{margin:0;font-size:12px;line-height:1.4;color:var(--texto2)}
+.cartao .meta{font-size:11px;font-weight:500}
+.cartao .tag{align-self:flex-start;font-size:11px;font-weight:500;padding:2px 7px;border-radius:999px;background:rgba(255,255,255,.6);color:var(--texto2)}
+.f-carmim{background:var(--carmim);border-color:var(--carmim-b)} .f-carmim .meta{color:var(--carmim-no)}
+.f-ambar{background:var(--ambar);border-color:var(--ambar-b)} .f-ambar .meta{color:var(--ambar-no)}
+.f-salvia{background:var(--salvia);border-color:var(--salvia-b)} .f-salvia .meta{color:var(--salvia-no)}
+.f-ceu{background:var(--ceu);border-color:var(--ceu-b)} .f-ceu .meta{color:var(--ceu-no)}
+.f-lavanda{background:var(--lavanda);border-color:var(--lavanda-b)} .f-lavanda .meta{color:var(--lavanda-no)}
+.f-pessego{background:var(--pessego);border-color:var(--pessego-b)} .f-pessego .meta{color:var(--pessego-no)}
+.base{flex:none;padding:8px 12px 12px;border-top:1px solid var(--borda);display:flex;gap:8px}
+.campo{flex:1;height:46px;border-radius:999px;border:1px solid var(--borda);background:var(--panel);display:flex;align-items:center;padding:0 16px;font-size:14px;color:var(--mudo)}
+.mais{width:46px;height:46px;border-radius:999px;background:var(--brand);color:#fff;display:grid;place-items:center;font-size:22px;font-weight:500}
+</style>
+</head>
+<body>
+<div class="topo">
+  <h1>Lembretes · três direções de paleta, comparadas com a atual</h1>
+  <p>Mesmo mural nas quatro colunas; só os valores de cor mudam. Contraste do texto sobre todos os cartões fica acima de 11:1, e o branco sobre o botão principal acima de 4,5:1 (AA). A cor da fita continua sendo a única cor do cartão: sem barra lateral, sem sombra colorida.</p>
+</div>
+<div class="palco" id="palco"></div>
+<template id="mural">
+  <div class="celular">
+    <div class="status"><span>9:41</span><span>5G</span></div>
+    <div class="cab">
+      <div class="linha"><span class="logo">&#x2766;</span><span class="marca"><b>Lembretes</b><small>Todos os laços</small></span></div>
+      <div class="abas"><span class="aba">Entrada <span class="n">3</span></span><span class="aba sel">Ativos <span class="n">12</span></span><span class="aba">Desfeitos</span></div>
+      <div class="tags"><span class="chip on">#casa</span><span class="chip">#mercado</span><span class="chip">#trabalho</span><span class="chip">#estudo</span></div>
+    </div>
+    <div class="corpo">
+      <div class="cartao f-ambar"><span class="meta">Hoje, 18:00</span><h4>Buscar encomenda</h4><p>Na portaria até as 20h.</p></div>
+      <div class="cartao f-ceu"><span class="meta">Sexta, 10:00</span><h4>Renovar seguro</h4><span class="tag">#contas</span></div>
+      <div class="cartao f-salvia"><span class="meta">Sem data</span><h4>Mercado</h4><p>Pão, leite, café, ovos.</p></div>
+      <div class="cartao f-lavanda"><span class="meta">Amanhã</span><h4>Ideia de app</h4><p>Captura pelo celular.</p></div>
+      <div class="cartao f-carmim"><span class="meta">Atrasado</span><h4>Pagar condomínio</h4><span class="tag">#casa</span></div>
+      <div class="cartao f-pessego"><span class="meta">Sábado</span><h4>Receita de pão</h4><p>Testar a fermentação.</p></div>
+    </div>
+    <div class="base"><span class="campo">Amarrar um novo laço</span><span class="mais">+</span></div>
+  </div>
+</template>
+<script>
+var cols=[
+ ['p-atual','Atual','Cartões com croma 0,01 e contraste 1,00 contra o fundo: a cor da fita some.'],
+ ['p-a','A · Pastel vivo','Fundo neutro frio; cartão com croma 0,04 a 0,08 e 1,08 a 1,23 contra o fundo. Mais perto do Google Keep.'],
+ ['p-b','B · Branco e acento','Tela branca; cartão só tingido (croma 0,02 a 0,035); a cor forte vai na data, na tag e no botão.'],
+ ['p-c','C · Cor cheia','Cartão bem colorido (croma 0,06 a 0,11, até 1,49 contra o fundo). O mais vivo dos três.']];
+var t=document.getElementById('mural'),p=document.getElementById('palco');
+cols.forEach(function(c){var d=document.createElement('div');d.className='coluna '+c[0];
+ d.innerHTML='<span class="legenda">'+c[1]+'</span>';d.appendChild(t.content.cloneNode(true));
+ var m=document.createElement('span');m.className='medida';m.textContent=c[2];d.appendChild(m);p.appendChild(d);});
+</script>
+</body>
+</html>
