@@ -112,6 +112,19 @@ a:hover { text-decoration-thickness: 2px; }
   font-size: 0.9375rem;
 }
 .topo nav a:hover { color: var(--text-primary); }
+.topo nav { align-items: center; }
+.topo nav .entrar {
+  display: inline-flex;
+  align-items: center;
+  min-height: 36px;
+  padding-inline: 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-panel);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.topo nav .entrar:hover { background: var(--bg-canvas); border-color: var(--text-secondary); }
 
 .lacinho {
   stroke: var(--fita-viva);
@@ -356,6 +369,7 @@ h1 span {
   .topo, main, .rodape { width: calc(100% - 2rem); }
   .topo nav { gap: .875rem; }
   .topo nav a { font-size: .875rem; }
+  .topo nav a:not(.entrar) { display: none; }
 }
 
 @media (prefers-reduced-motion: reduce) {

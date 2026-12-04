@@ -80,7 +80,7 @@ function construir() {
   if (versoes.length === 0) throw new Error('CHANGELOG.md sem nenhuma versão no formato "## [x.y.z] · AAAA-MM-DD".');
 
   const botaoApp = ABRIR_NO_NAVEGADOR
-    ? '<a class="botao botao-secundario" href="/app">Abrir no navegador</a>'
+    ? '<a class="botao botao-secundario" href="/app/">Abrir no navegador</a>'
     : '';
 
   const assets = ['estilo.css', 'demonstracao.js'].map((nome) => {
