@@ -7,18 +7,20 @@ Fatia 2 do `PLANO-CONTA-WEB-TRANSCRICAO.md`. O site é HTML e CSS estáticos em 
 | Peça | Caminho |
 | --- | --- |
 | Página e estilo | `site/index.html`, `site/estilo.css` |
-| Build (lê `CHANGELOG.md` e injeta Novidades e versão) | `scripts/build-site.mjs` |
+| Build (lê `CHANGELOG.md` e injeta Novidades) | `scripts/build-site.mjs` |
+| Capturas reais com dados fictícios | `site/capturas/` |
 | Servidor local de conferência (porta 4180) | `scripts/dev-site.mjs` |
 | Configuração do Hosting | chave `hosting` em `firebase.json` (pasta `site/dist`, `cleanUrls`, cache de 7 dias para assets e 5 minutos para HTML) |
 
 ```bash
 npm run site:build   # gera site/dist
+npm run site:build:publico  # gera apenas a página pública e os assets
 npm run site:dev     # gera e serve em http://localhost:4180
 ```
 
 O botão **Baixar para Windows** aponta para `https://github.com/mayccoisa/lembretes/releases/latest/download/lembretes.exe`. Funciona enquanto toda release publicar o asset com o nome `lembretes.exe` (é assim da v0.2.0 à v0.5.0). Se o nome mudar, o link quebra: ajustar em `site/index.html`.
 
-Novidades mostra as 3 versões mais recentes do `CHANGELOG.md`. Toda release nova pede um `npm run site:build` e um deploy do Hosting para a página acompanhar.
+Novidades mostra as 3 versões mais recentes do `CHANGELOG.md` no momento do build. O download e o link da versão mais recente acompanham as releases do GitHub automaticamente. Gere e publique o site de novo para atualizar o histórico local.
 
 ## Passo a passo do domínio (dono)
 

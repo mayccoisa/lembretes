@@ -21,6 +21,7 @@
     "web:build": "tsc --noEmit && vite build --mode web",
     "web:dev": "vite --mode web --port 1421 --strictPort",
     "site:build": "npm run web:build && node scripts/build-site.mjs",
+    "site:build:publico": "node scripts/build-site.mjs --somente-landing",
     "site:dev": "npm run site:build && node scripts/dev-site.mjs"
   },
   "dependencies": {

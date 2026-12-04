@@ -7,13 +7,14 @@
  */
 import * as fs from 'node:fs';
 import * as path from 'node:path';
+import { createHash } from 'node:crypto';
 
 const ROOT = process.cwd();
 const ORIGEM = path.join(ROOT, 'site');
 const SAIDA = path.join(ORIGEM, 'dist');
 
 /** Liga o botão "Abrir no navegador" quando o mural web existir em /app (fatia 3). */
-const ABRIR_NO_NAVEGADOR = true;
+const ABRIR_NO_NAVEGADOR = !process.argv.includes('--somente-landing');
 // Mural web gerado por npm run web:build (vite --mode web, base /app/).
 const MURAL_WEB = path.join(ROOT, 'dist-web');
 /** Quantas versões do CHANGELOG entram em Novidades. */
@@ -82,22 +83,31 @@ function construir() {
     ? '<a class="botao botao-secundario" href="/app">Abrir no navegador</a>'
     : '';
 
+  const assets = ['estilo.css', 'demonstracao.js'].map((nome) => {
+    const conteudo = fs.readFileSync(path.join(ORIGEM, nome));
+    const versao = createHash('sha256').update(conteudo).digest('hex').slice(0, 12);
+    return { nome, conteudo, url: `/${nome}?v=${versao}` };
+  });
+
   const html = fs
     .readFileSync(path.join(ORIGEM, 'index.html'), 'utf8')
-    .replace('<!--VERSAO-->', escapar(versoes[0].versao))
     .replace('<!--NOVIDADES-->', renderizar(versoes.slice(0, VERSOES_NA_PAGINA)))
     .replace('<!--ABRIR_NO_NAVEGADOR-->', botaoApp);
 
   fs.rmSync(SAIDA, { recursive: true, force: true });
   fs.mkdirSync(SAIDA, { recursive: true });
-  fs.writeFileSync(path.join(SAIDA, 'index.html'), html);
-  fs.copyFileSync(path.join(ORIGEM, 'estilo.css'), path.join(SAIDA, 'estilo.css'));
+  const htmlVersionado = assets.reduce((pagina, asset) => pagina.replace(`"/${asset.nome}"`, `"${asset.url}"`), html);
+  fs.writeFileSync(path.join(SAIDA, 'index.html'), htmlVersionado);
+  for (const { nome, conteudo } of assets) fs.writeFileSync(path.join(SAIDA, nome), conteudo);
   fs.copyFileSync(path.join(ROOT, 'public', 'favicon.png'), path.join(SAIDA, 'favicon.png'));
+  fs.cpSync(path.join(ORIGEM, 'capturas'), path.join(SAIDA, 'capturas'), { recursive: true });
 
-  if (!fs.existsSync(path.join(MURAL_WEB, 'index.html'))) {
-    throw new Error('dist-web/index.html não existe: rode npm run web:build antes (o site:build já faz isso).');
+  if (ABRIR_NO_NAVEGADOR) {
+    if (!fs.existsSync(path.join(MURAL_WEB, 'index.html'))) {
+      throw new Error('dist-web/index.html não existe: rode npm run web:build antes (o site:build já faz isso).');
+    }
+    fs.cpSync(MURAL_WEB, path.join(SAIDA, 'app'), { recursive: true });
   }
-  fs.cpSync(MURAL_WEB, path.join(SAIDA, 'app'), { recursive: true });
 
   let total = 0;
   for (const arquivo of fs.readdirSync(SAIDA, { recursive: true })) {

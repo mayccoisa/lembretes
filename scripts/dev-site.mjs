@@ -9,7 +9,7 @@ import * as path from 'node:path';
 
 const RAIZ = path.join(process.cwd(), 'site', 'dist');
 const PORTA = Number(process.argv[2] ?? 4180);
-const TIPOS = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml' };
+const TIPOS = { '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.png': 'image/png', '.svg': 'image/svg+xml', '.webp': 'image/webp' };
 
 http
   .createServer((req, res) => {
