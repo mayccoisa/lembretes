@@ -2,6 +2,14 @@
 
 Todas as mudanças relevantes para quem usa o **Lembretes** ficam registradas aqui.
 
+## [0.9.0] · 2026-12-04
+
+### Novo
+* **Pastas:** separe os laços por lugar, como Casa ou Trabalho. Escolha a pasta no topo do mural (Todas, Sem pasta ou uma pasta) e crie, renomeie ou apague em **Gerenciar pastas**. A pasta de um laço se escolhe no modal de edição ou ao mover da Entrada para o mural. Apagar uma pasta devolve os laços dela para Sem pasta, sem apagar nenhum laço. Uma pasta por laço: a pasta é o lugar, a tag é o assunto.
+* **Pastas na conta:** as pastas e a pasta de cada laço sincronizam entre o computador, o celular e o navegador. Elas ficam guardadas à parte do laço, então um computador ainda numa versão antiga não apaga a pasta de ninguém.
+* **Pastas no celular:** o "Todos os laços" do topo vira o seletor de pasta, e **Gerenciar pastas** fica no menu de três pontos.
+* **Pastas pelo MCP:** listar pastas com a contagem de laços, criar, renomear, apagar, mover um laço de pasta e filtrar a lista de laços por pasta.
+
 ## [0.8.0] · 2026-12-04
 
 ### Melhorado

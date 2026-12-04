@@ -161,6 +161,51 @@ async fn aplicar_laco_remoto(
 }
 
 #[tauri::command]
+async fn listar_pastas_para_sincronizar(app: AppHandle, uid: String) -> Result<db::PastasParaSincronizar, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        let conn = state.db.lock().map_err(|_| "Banco ocupado".to_string())?;
+        db::listar_pastas_para_sincronizar(&conn, &uid)
+    }).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn aplicar_pasta_remota(app: AppHandle, uid: String, pasta: db::Pasta) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let alterado = {
+            let state = app.state::<AppState>();
+            let conn = state.db.lock().map_err(|_| "Banco ocupado".to_string())?;
+            db::aplicar_pasta_remota(&conn, &uid, pasta)?
+        };
+        if alterado {
+            let _ = app.emit("lacos:mudou", ());
+        }
+        Ok(alterado)
+    }).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn aplicar_vinculo_remoto(
+    app: AppHandle,
+    uid: String,
+    laco_id: String,
+    pasta_id: Option<String>,
+    atualizado_em: String,
+) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let alterado = {
+            let state = app.state::<AppState>();
+            let conn = state.db.lock().map_err(|_| "Banco ocupado".to_string())?;
+            db::aplicar_vinculo_remoto(&conn, &uid, &laco_id, pasta_id, &atualizado_em)?
+        };
+        if alterado {
+            let _ = app.emit("lacos:mudou", ());
+        }
+        Ok(alterado)
+    }).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
 async fn ler_imagem_sincronizacao(app: AppHandle, nome: String) -> Result<String, String> {
     tauri::async_runtime::spawn_blocking(move || {
         let (id, extensao) = nome.rsplit_once('.').ok_or("Nome de imagem inválido")?;
@@ -233,6 +278,43 @@ fn reamarrar_laco(
     };
     let _ = app.emit("lacos:mudou", ());
     Ok(laco)
+}
+
+#[tauri::command]
+fn listar_pastas(state: State<'_, AppState>) -> Result<Vec<db::Pasta>, String> {
+    let conn = state.db.lock().map_err(|_| "Banco ocupado".to_string())?;
+    db::listar_pastas(&conn)
+}
+
+#[tauri::command]
+fn criar_pasta(app: AppHandle, state: State<'_, AppState>, nome: String) -> Result<db::Pasta, String> {
+    let pasta = {
+        let conn = state.db.lock().map_err(|_| "Banco ocupado".to_string())?;
+        db::criar_pasta(&conn, &nome)?
+    };
+    let _ = app.emit("lacos:mudou", ());
+    Ok(pasta)
+}
+
+#[tauri::command]
+fn renomear_pasta(app: AppHandle, state: State<'_, AppState>, id: String, nome: String) -> Result<db::Pasta, String> {
+    let pasta = {
+        let conn = state.db.lock().map_err(|_| "Banco ocupado".to_string())?;
+        db::renomear_pasta(&conn, &id, &nome)?
+    };
+    let _ = app.emit("lacos:mudou", ());
+    Ok(pasta)
+}
+
+/// Os laços da pasta voltam para Sem pasta na mesma transação; nenhum laço é apagado.
+#[tauri::command]
+fn apagar_pasta(app: AppHandle, state: State<'_, AppState>, id: String) -> Result<(), String> {
+    {
+        let conn = state.db.lock().map_err(|_| "Banco ocupado".to_string())?;
+        db::apagar_pasta(&conn, &id)?;
+    }
+    let _ = app.emit("lacos:mudou", ());
+    Ok(())
 }
 
 #[tauri::command]
@@ -611,12 +693,19 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             listar_lacos,
+            listar_pastas,
+            criar_pasta,
+            renomear_pasta,
+            apagar_pasta,
             conta_sincronizada,
             vincular_conta,
             versao_externa_banco,
             registrar_notificacao_local,
             listar_para_sincronizar,
             aplicar_laco_remoto,
+            listar_pastas_para_sincronizar,
+            aplicar_pasta_remota,
+            aplicar_vinculo_remoto,
             ler_imagem_sincronizacao,
             criar_laco,
             atualizar_laco,

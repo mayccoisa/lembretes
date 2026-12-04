@@ -6,8 +6,14 @@ import { z } from 'zod';
 import { normalizarListaTags } from '../contracts/tags';
 import type { EstadoLaco, Laco } from '../contracts/laco';
 import { obterAppDaConta, usarEmulador } from './contaService';
+import type { Pasta } from '../contracts/pastas';
 import {
-  tauriAplicarLacoRemoto, tauriLerImagemSincronizacao, tauriListarParaSincronizar, tauriSalvarImagem,
+  pastaDeRemoto, pastaParaRemoto, pastaRemotaSchema, vinculoMaisNovo, vinculoRemotoSchema,
+  type VinculoRemoto,
+} from './pastasContaService';
+import {
+  tauriAplicarLacoRemoto, tauriAplicarPastaRemota, tauriAplicarVinculoRemoto, tauriLerImagemSincronizacao,
+  tauriListarParaSincronizar, tauriListarPastasParaSincronizar, tauriSalvarImagem, type VinculoLocal,
 } from './tauriBridge';
 
 const imagemSchema = z.object({
@@ -172,6 +178,106 @@ export async function sincronizarLembretes(uid: string, signal: AbortSignal) {
       falhas++;
       console.warn('Não foi possível sincronizar um lembrete', erro);
     }
+  }
+  // Pastas e vínculos depois dos laços: o vínculo da conta só entra em laço que já existe no PC.
+  const pastas = await sincronizarPastas(uid, signal);
+  return { precisaRepetir: precisaRepetir || pastas.precisaRepetir, falhas: falhas + pastas.falhas };
+}
+
+/** O que sobe e o que desce de pasta: mais novo vence, empate fica com o que já está aplicado. */
+export function planejarPastas(locais: Pasta[], remotas: Map<string, Pasta>) {
+  const porId = new Map(locais.map((pasta) => [pasta.id, pasta]));
+  const enviar: Pasta[] = [];
+  const aplicar: Pasta[] = [];
+  for (const id of new Set([...porId.keys(), ...remotas.keys()])) {
+    const local = porId.get(id);
+    const remota = remotas.get(id);
+    if (local && vinculoMaisNovo(local, remota)) enviar.push(local);
+    else if (remota && vinculoMaisNovo(remota, local)) aplicar.push(remota);
+  }
+  return { enviar, aplicar };
+}
+
+/** Vínculo apagado na conta vale como Sem pasta. */
+export function vinculoDaConta(lacoId: string, remoto: VinculoRemoto): VinculoLocal {
+  return { lacoId, pastaId: remoto.deletedAt ? null : remoto.pastaId, atualizadoEm: remoto.updatedAt };
+}
+
+/** Mesmo critério das pastas; Sem pasta sem documento na conta não precisa subir. */
+export function planejarVinculos(locais: VinculoLocal[], remotos: Map<string, VinculoLocal>) {
+  const porId = new Map(locais.map((vinculo) => [vinculo.lacoId, vinculo]));
+  const enviar: VinculoLocal[] = [];
+  const aplicar: VinculoLocal[] = [];
+  for (const id of new Set([...porId.keys(), ...remotos.keys()])) {
+    const local = porId.get(id);
+    const remoto = remotos.get(id);
+    const dataLocal = local && { updatedAt: local.atualizadoEm };
+    const dataRemota = remoto && { updatedAt: remoto.atualizadoEm };
+    if (local && (remoto || local.pastaId) && vinculoMaisNovo(dataLocal!, dataRemota)) enviar.push(local);
+    else if (remoto && vinculoMaisNovo(dataRemota!, dataLocal)) aplicar.push(remoto);
+  }
+  return { enviar, aplicar };
+}
+
+function lerColecao<T>(docs: { id: string; data: () => unknown }[], ler: (id: string, dados: unknown) => T) {
+  const saida = new Map<string, T>();
+  for (const item of docs) {
+    try {
+      saida.set(item.id, ler(item.id, item.data()));
+    } catch (erro) {
+      console.warn('Documento de pasta inválido na conta', item.id, erro);
+    }
+  }
+  return saida;
+}
+
+async function sincronizarPastas(uid: string, signal: AbortSignal) {
+  const { banco } = recursos(uid);
+  const colecaoPastas = collection(banco, 'usuarios', uid, 'pastas');
+  const colecaoVinculos = collection(banco, 'usuarios', uid, 'lembretes_pasta');
+  const [locais, docsPastas, docsVinculos] = await Promise.all([
+    tauriListarPastasParaSincronizar(uid), getDocsFromServer(colecaoPastas), getDocsFromServer(colecaoVinculos),
+  ]);
+  const remotas = lerColecao(docsPastas.docs, (id, dados) => pastaDeRemoto(id, pastaRemotaSchema.parse(dados)));
+  const vinculos = lerColecao(docsVinculos.docs, (id, dados) => vinculoDaConta(id, vinculoRemotoSchema.parse(dados)));
+  const planoPastas = planejarPastas(locais.pastas, remotas);
+  const planoVinculos = planejarVinculos(locais.vinculos, vinculos);
+  let precisaRepetir = false;
+  let falhas = 0;
+  const tentar = async (passo: () => Promise<boolean>) => {
+    signal.throwIfAborted();
+    obterAppDaConta(uid);
+    try {
+      precisaRepetir = !(await passo()) || precisaRepetir;
+    } catch (erro) {
+      signal.throwIfAborted();
+      falhas++;
+      console.warn('Não foi possível sincronizar uma pasta', erro);
+    }
+  };
+  // Só grava se o documento da conta não ficou mais novo entre a leitura e a escrita.
+  const gravarSeMaisNovo = (referencia: ReturnType<typeof doc>, updatedAt: string, dados: object) =>
+    runTransaction(banco, async (transacao) => {
+      const atual = await transacao.get(referencia);
+      const dataAtual = atual.data()?.updatedAt;
+      if (typeof dataAtual === 'string' && !vinculoMaisNovo({ updatedAt }, { updatedAt: dataAtual })) return false;
+      transacao.set(referencia, dados);
+      return true;
+    });
+  for (const pasta of planoPastas.aplicar) await tentar(async () => {
+    await tauriAplicarPastaRemota(uid, pasta);
+    return true;
+  });
+  for (const pasta of planoPastas.enviar) {
+    await tentar(() => gravarSeMaisNovo(doc(colecaoPastas, pasta.id), pasta.updatedAt, pastaParaRemoto(pasta)));
+  }
+  for (const vinculo of planoVinculos.aplicar) await tentar(async () => {
+    await tauriAplicarVinculoRemoto(uid, vinculo);
+    return true;
+  });
+  for (const { lacoId, pastaId, atualizadoEm } of planoVinculos.enviar) {
+    const dados = vinculoRemotoSchema.parse({ pastaId, updatedAt: atualizadoEm, deletedAt: null });
+    await tentar(() => gravarSeMaisNovo(doc(colecaoVinculos, lacoId), atualizadoEm, dados));
   }
   return { precisaRepetir, falhas };
 }

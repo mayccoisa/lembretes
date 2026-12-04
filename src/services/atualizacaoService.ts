@@ -11,9 +11,8 @@ import { emAmbienteTauri } from './tauriBridge';
 
 const CHAVE_NOVIDADES_LOCAL = 'lembretes:pos-atualizacao:v1';
 
-export const NOTAS_VERSAO_ATUAL = `### Novo na v0.8.0
-* **Cores mais vivas:** cada laço tem agora a cor da fita de verdade, num pastel que se vê de longe, e a data e as tags do cartão saem na mesma cor. O tema escuro ganhou a mesma paleta.
-* **Tag à vista:** o campo de tag do compositor ganhou ícone e fica fácil de achar. Escreva o nome e aperte Enter, ou use #tag no texto.`;
+export const NOTAS_VERSAO_ATUAL = `### Novo na v0.9.0
+* **Pastas:** separe os laços por lugar, como Casa ou Trabalho. Escolha a pasta no topo do mural e crie, renomeie ou apague em **Gerenciar pastas**. A pasta de um laço se escolhe na edição ou ao tirar da Entrada, e as pastas vão junto para a sua conta, no celular e no navegador.`;
 
 interface GithubReleasePayload {
   tag_name?: string;

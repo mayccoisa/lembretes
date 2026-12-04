@@ -82,3 +82,14 @@ describe('Entrada · capturas do celular', () => {
     expect(ordenarLacos(fallbackListarLacos(), 'entrada')).toHaveLength(0);
   });
 });
+
+describe('useLacos · laço legado sem pasta', () => {
+  it('normaliza laço gravado antes das pastas para Sem pasta', async () => {
+    localStorage.setItem('lembretes:lacos:v1', JSON.stringify([{ id: 'legado', texto: 'antigo', deletedAt: null }]));
+    const { fallbackListarLacos } = await import('../services/localStoreFallback');
+    const [lido] = fallbackListarLacos();
+    expect(lido.id).toBe('legado');
+    expect(lido.pastaId).toBeNull();
+    localStorage.removeItem('lembretes:lacos:v1');
+  });
+});

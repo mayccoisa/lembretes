@@ -84,3 +84,28 @@ await temStatus(await fetch(`${urlImagem}?alt=media`), 403, 'download sem conta'
 await temStatus(await fetch(urlImagem, { method: 'DELETE', headers: cabecalhosStorage(outraConta) }), 403, 'exclusão por outra conta');
 await temStatus(await fetch(urlImagem, { method: 'DELETE', headers: cabecalhosStorage(dona) }), 204, 'exclusão pela dona');
 console.log('O Cloud Storage protege os anexos por conta e devolve os bytes originais.');
+
+// Pastas e vínculo laço → pasta: só a própria conta, e só na forma combinada.
+const texto = (valor) => ({ stringValue: valor });
+const nulo = { nullValue: null };
+const agora = new Date().toISOString();
+const pasta = `usuarios/${dona.localId}/pastas/p1`;
+const pastaValida = { fields: { nome: texto('Casa'), ordem: nulo, createdAt: texto(agora), updatedAt: texto(agora), deletedAt: nulo } };
+await temStatus(await acessar(pasta, 'PATCH', dona, pastaValida), 200, 'pasta válida pela dona');
+await temStatus(await acessar(pasta, 'GET', dona), 200, 'ler pasta pela dona');
+await temStatus(await acessar(pasta, 'GET', outraConta), 403, 'ler pasta por outra conta');
+await temStatus(await acessar(pasta, 'PATCH', outraConta, pastaValida), 403, 'gravar pasta por outra conta');
+await temStatus(await acessar(pasta, 'PATCH', dona, { fields: { ...pastaValida.fields, nome: texto('x'.repeat(41)) } }), 403, 'nome com 41');
+await temStatus(await acessar(pasta, 'PATCH', dona, { fields: { ...pastaValida.fields, nome: { integerValue: '1' } } }), 403, 'nome que não é texto');
+await temStatus(await acessar(pasta, 'PATCH', dona, { fields: { ...pastaValida.fields, extra: texto('x') } }), 403, 'campo fora da forma');
+
+const vinculo = `usuarios/${dona.localId}/lembretes_pasta/l1`;
+const vinculoValido = { fields: { pastaId: texto('p1'), updatedAt: texto(agora), deletedAt: nulo } };
+await temStatus(await acessar(vinculo, 'PATCH', dona, vinculoValido), 200, 'vínculo com pasta');
+await temStatus(await acessar(vinculo, 'PATCH', dona, { fields: { ...vinculoValido.fields, pastaId: nulo } }), 200, 'vínculo Sem pasta');
+await temStatus(await acessar(vinculo, 'PATCH', dona, { fields: { ...vinculoValido.fields, pastaId: { integerValue: '3' } } }), 403, 'pastaId que não é texto');
+await temStatus(await acessar(vinculo, 'GET', outraConta), 403, 'ler vínculo por outra conta');
+await temStatus(await acessar(vinculo, 'PATCH', outraConta, vinculoValido), 403, 'gravar vínculo por outra conta');
+await temStatus(await acessar(vinculo, 'DELETE', dona), 200, 'apagar vínculo pela dona');
+await temStatus(await acessar(pasta, 'DELETE', dona), 200, 'apagar pasta pela dona');
+console.log('O Firestore guarda pastas e vínculos só para a conta dona e recusa forma errada.');

@@ -60,7 +60,7 @@ function chaveDataLocalHoje(ref = new Date()): string {
   return `${ref.getFullYear()}-${pad(ref.getMonth() + 1)}-${pad(ref.getDate())}`;
 }
 
-function avisarOutrasAbas(): void {
+export function avisarOutrasAbas(): void {
   if (typeof BroadcastChannel === 'undefined') return;
   const canal = new BroadcastChannel(CANAL_SYNC);
   canal.postMessage({ tipo: 'mudou' });

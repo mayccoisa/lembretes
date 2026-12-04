@@ -4,6 +4,13 @@ import {
   type Laco,
   type NovoLacoInput,
 } from '../contracts/laco';
+import {
+  MENSAGEM_ERRO_NOME_PASTA,
+  normalizarPastaId,
+  ordenarPastas,
+  validarNomePasta,
+  type Pasta,
+} from '../contracts/pastas';
 import { normalizarListaTags } from '../contracts/tags';
 
 const CHAVE_STORAGE = 'lembretes:lacos:v1';
@@ -36,6 +43,7 @@ function normalizarLacoLegado(parcial: Partial<Laco> & { id: string }): Laco {
     ocultoAte: parcial.ocultoAte ?? null,
     chaveExterna: parcial.chaveExterna ?? null,
     canalOrigem: parcial.canalOrigem ?? null,
+    pastaId: normalizarPastaId(parcial.pastaId),
     estado: parcial.estado ?? 'ativo',
     desfeitoEm: parcial.desfeitoEm ?? null,
     createdAt: parcial.createdAt ?? agora,
@@ -152,6 +160,7 @@ export function fallbackCriarLaco(input: NovoLacoInput): Laco {
         recorrencia: input.recorrencia,
         intervaloRecorrencia: input.intervaloRecorrencia,
         canalOrigem: input.canalOrigem,
+        pastaId: input.pastaId,
       });
     }
   }
@@ -176,6 +185,7 @@ export function fallbackCriarLaco(input: NovoLacoInput): Laco {
     ocultoAte: null,
     chaveExterna: chave,
     canalOrigem: input.canalOrigem?.trim() || null,
+    pastaId: normalizarPastaId(input.pastaId),
     estado: input.estado ?? 'ativo',
     desfeitoEm: null,
     createdAt: agora,
@@ -221,6 +231,7 @@ export function fallbackAtualizarLaco(input: AtualizarLacoInput): Laco {
     ocultoAte: input.ocultoAte !== undefined ? input.ocultoAte : atual.ocultoAte,
     chaveExterna: input.chaveExterna !== undefined ? input.chaveExterna : atual.chaveExterna,
     canalOrigem: input.canalOrigem !== undefined ? input.canalOrigem : atual.canalOrigem,
+    pastaId: input.pastaId !== undefined ? normalizarPastaId(input.pastaId) : normalizarPastaId(atual.pastaId),
     estado: input.estado ?? atual.estado,
     updatedAt: new Date().toISOString(),
     syncVersion: atual.syncVersion + 1,
@@ -311,4 +322,81 @@ export function fallbackExcluirLaco(id: string): void {
       : l
   );
   gravarBancoLocal(proximo);
+}
+
+// Pastas no navegador sem conta: chave própria e versionada, separada da dos laços.
+const CHAVE_PASTAS = 'lembretes:pastas:v1';
+
+function lerPastasLocais(): Pasta[] {
+  if (typeof localStorage === 'undefined') return [];
+  const bruto = localStorage.getItem(CHAVE_PASTAS);
+  if (!bruto) return [];
+  try {
+    const lidas = JSON.parse(bruto) as unknown;
+    if (!Array.isArray(lidas)) return [];
+    return lidas.filter(
+      (item): item is Pasta =>
+        typeof item === 'object' && item !== null && typeof item.id === 'string' && typeof item.nome === 'string',
+    );
+  } catch {
+    return [];
+  }
+}
+
+function gravarPastasLocais(pastas: Pasta[]): void {
+  if (typeof localStorage === 'undefined') return;
+  localStorage.setItem(CHAVE_PASTAS, JSON.stringify(pastas));
+}
+
+function nomeValidoOuErro(bruto: unknown, existentes: Pasta[], ignorarId?: string): string {
+  const resultado = validarNomePasta(bruto, existentes, ignorarId);
+  if (!resultado.ok) throw new Error(MENSAGEM_ERRO_NOME_PASTA[resultado.erro]);
+  return resultado.nome;
+}
+
+export function fallbackResetarPastasParaTeste(): void {
+  if (typeof localStorage === 'undefined') return;
+  localStorage.removeItem(CHAVE_PASTAS);
+}
+
+export function fallbackListarPastas(): Pasta[] {
+  return ordenarPastas(lerPastasLocais());
+}
+
+export function fallbackCriarPasta(nomeBruto: string): Pasta {
+  const todas = lerPastasLocais();
+  const nome = nomeValidoOuErro(nomeBruto, todas);
+  const agora = new Date().toISOString();
+  const pasta: Pasta = { id: gerarId(), nome, ordem: null, createdAt: agora, updatedAt: agora, deletedAt: null };
+  gravarPastasLocais([...todas, pasta]);
+  return pasta;
+}
+
+export function fallbackRenomearPasta(id: string, nomeBruto: string): Pasta {
+  const todas = lerPastasLocais();
+  const indice = todas.findIndex((pasta) => pasta.id === id && !pasta.deletedAt);
+  if (indice === -1) throw new Error('Pasta não encontrada.');
+  const nome = nomeValidoOuErro(nomeBruto, todas, id);
+  const renomeada: Pasta = { ...todas[indice], nome, updatedAt: new Date().toISOString() };
+  todas[indice] = renomeada;
+  gravarPastasLocais(todas);
+  return renomeada;
+}
+
+/** Apaga a pasta e devolve os laços dela para Sem pasta. Nunca apaga laço. */
+export function fallbackApagarPasta(id: string): void {
+  const todas = lerPastasLocais();
+  const indice = todas.findIndex((pasta) => pasta.id === id && !pasta.deletedAt);
+  if (indice === -1) return;
+  const agora = new Date().toISOString();
+  const lacos = lerBancoLocal();
+  if (lacos.some((laco) => laco.pastaId === id)) {
+    gravarBancoLocal(
+      lacos.map((laco) =>
+        laco.pastaId === id ? { ...laco, pastaId: null, updatedAt: agora, syncVersion: laco.syncVersion + 1 } : laco,
+      ),
+    );
+  }
+  todas[indice] = { ...todas[indice], deletedAt: agora, updatedAt: agora };
+  gravarPastasLocais(todas);
 }

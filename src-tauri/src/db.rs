@@ -4,8 +4,15 @@ use serde::{Deserialize, Deserializer, Serialize};
 use std::path::Path;
 use uuid::Uuid;
 
+mod pastas;
 mod sincronizacao;
-pub use sincronizacao::{aplicar_laco_remoto, conta_sincronizada, listar_para_sincronizar, vincular_conta_com_backup};
+
+pub use pastas::{apagar_pasta, criar_pasta, listar_pastas, renomear_pasta, Pasta};
+pub use sincronizacao::{
+    aplicar_laco_remoto, aplicar_pasta_remota, aplicar_vinculo_remoto, conta_sincronizada,
+    listar_pastas_para_sincronizar, listar_para_sincronizar, vincular_conta_com_backup,
+    PastasParaSincronizar,
+};
 
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -43,6 +50,9 @@ pub struct Laco {
     pub ordem: Option<String>,
     #[serde(default)]
     pub tags: Vec<String>,
+    /// Pasta (lugar) do laço; None é Sem pasta.
+    #[serde(default)]
+    pub pasta_id: Option<String>,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -64,6 +74,8 @@ pub struct NovoLacoInput {
     pub intervalo_recorrencia: Option<i64>,
     pub chave_externa: Option<String>,
     pub canal_origem: Option<String>,
+    #[serde(default)]
+    pub pasta_id: Option<String>,
     /// "entrada" para a captura pelo celular; ausente vale "ativo".
     #[serde(default)]
     pub estado: Option<String>,
@@ -107,6 +119,8 @@ pub struct AtualizarLacoInput {
     pub chave_externa: Option<Option<String>>,
     #[serde(default, deserialize_with = "deserializar_anulavel")]
     pub canal_origem: Option<Option<String>>,
+    #[serde(default, deserialize_with = "deserializar_anulavel")]
+    pub pasta_id: Option<Option<String>>,
     /// Só aceita "ativo": tira o laço da Entrada e leva ao mural.
     #[serde(default)]
     pub estado: Option<String>,
@@ -238,6 +252,85 @@ fn migrar(conn: &Connection) -> Result<(), String> {
         .map_err(|e| format!("Falha na migracao 005 (tags): {e}"))?;
     }
 
+    if versao < 6 {
+        // Pastas: cada laço fica em no máximo uma (pasta_id), e o histórico passa a guardar a pasta.
+        // Transação: ou a migração entra inteira, ou o banco fica na versão 5 (rollback no drop).
+        let tx = conn
+            .unchecked_transaction()
+            .map_err(|e| format!("Falha ao abrir a migracao 006: {e}"))?;
+        tx.execute_batch(
+            "CREATE TABLE IF NOT EXISTS pastas (
+                id TEXT PRIMARY KEY,
+                nome TEXT NOT NULL,
+                ordem TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                deleted_at TEXT
+             );
+             ALTER TABLE lacos ADD COLUMN pasta_id TEXT;
+             CREATE INDEX IF NOT EXISTS idx_lacos_pasta ON lacos(pasta_id);
+             ALTER TABLE lacos_historico ADD COLUMN pasta_id TEXT;
+
+             DROP TRIGGER IF EXISTS trg_lacos_hist_insert;
+             CREATE TRIGGER trg_lacos_hist_insert
+             AFTER INSERT ON lacos
+             BEGIN
+                 INSERT INTO lacos_historico (
+                     operacao, laco_id, titulo, modo, texto, itens_json,
+                     cor_fita, imagem_url, imagem_nome, estado, pasta_id
+                 ) VALUES (
+                     'INSERT', NEW.id, NEW.titulo, NEW.modo, NEW.texto, NEW.itens_json,
+                     NEW.cor_fita, NEW.imagem_url, NEW.imagem_nome, NEW.estado, NEW.pasta_id
+                 );
+             END;
+
+             DROP TRIGGER IF EXISTS trg_lacos_hist_update;
+             CREATE TRIGGER trg_lacos_hist_update
+             AFTER UPDATE ON lacos
+             BEGIN
+                 INSERT INTO lacos_historico (
+                     operacao, laco_id, titulo, modo, texto, itens_json,
+                     cor_fita, imagem_url, imagem_nome, estado, pasta_id
+                 ) VALUES (
+                     'UPDATE', NEW.id, NEW.titulo, NEW.modo, NEW.texto, NEW.itens_json,
+                     NEW.cor_fita, NEW.imagem_url, NEW.imagem_nome, NEW.estado, NEW.pasta_id
+                 );
+             END;
+
+             DROP TRIGGER IF EXISTS trg_lacos_hist_delete;
+             CREATE TRIGGER trg_lacos_hist_delete
+             AFTER DELETE ON lacos
+             BEGIN
+                 INSERT INTO lacos_historico (
+                     operacao, laco_id, titulo, modo, texto, itens_json,
+                     cor_fita, imagem_url, imagem_nome, estado, pasta_id
+                 ) VALUES (
+                     'DELETE', OLD.id, OLD.titulo, OLD.modo, OLD.texto, OLD.itens_json,
+                     OLD.cor_fita, OLD.imagem_url, OLD.imagem_nome, OLD.estado, OLD.pasta_id
+                 );
+             END;
+
+             PRAGMA user_version = 6;",
+        )
+        .map_err(|e| format!("Falha na migracao 006 (pastas): {e}"))?;
+        tx.commit().map_err(|e| format!("Falha ao gravar a migracao 006: {e}"))?;
+    }
+
+    if versao < 7 {
+        // Data própria do vínculo laço e pasta: editar o texto do laço no PC não desfaz uma troca
+        // de pasta feita em outro aparelho. Laço que já está numa pasta herda o updated_at dele.
+        let tx = conn
+            .unchecked_transaction()
+            .map_err(|e| format!("Falha ao abrir a migracao 007: {e}"))?;
+        tx.execute_batch(
+            "ALTER TABLE lacos ADD COLUMN pasta_atualizada_em TEXT;
+             UPDATE lacos SET pasta_atualizada_em = updated_at WHERE pasta_id IS NOT NULL;
+             PRAGMA user_version = 7;",
+        )
+        .map_err(|e| format!("Falha na migracao 007 (data do vinculo): {e}"))?;
+        tx.commit().map_err(|e| format!("Falha ao gravar a migracao 007: {e}"))?;
+    }
+
     Ok(())
 }
 
@@ -247,7 +340,7 @@ fn ler_laco_por_id(conn: &Connection, id: &str) -> Result<Laco, String> {
             id, titulo, modo, texto, itens_json, cor_fita,
             imagem_url, imagem_nome, fixado, lembrar_em, notificado_em,
             recorrencia, intervalo_recorrencia, oculto_ate, chave_externa, canal_origem,
-            estado, desfeito_em, created_at, updated_at, deleted_at, sync_version, ordem, tags_json
+            estado, desfeito_em, created_at, updated_at, deleted_at, sync_version, ordem, tags_json, pasta_id
          FROM lacos
          WHERE id = ?1 AND deleted_at IS NULL",
         params![id],
@@ -285,6 +378,7 @@ fn mapear_linha(row: &rusqlite::Row<'_>) -> rusqlite::Result<Laco> {
         sync_version: row.get(21)?,
         ordem: row.get(22)?,
         tags: serde_json::from_str(&row.get::<_, String>(23)?).unwrap_or_default(),
+        pasta_id: row.get(24)?,
     })
 }
 
@@ -295,7 +389,7 @@ pub fn listar_lacos(conn: &Connection) -> Result<Vec<Laco>, String> {
                 id, titulo, modo, texto, itens_json, cor_fita,
                 imagem_url, imagem_nome, fixado, lembrar_em, notificado_em,
                 recorrencia, intervalo_recorrencia, oculto_ate, chave_externa, canal_origem,
-                estado, desfeito_em, created_at, updated_at, deleted_at, sync_version, ordem, tags_json
+                estado, desfeito_em, created_at, updated_at, deleted_at, sync_version, ordem, tags_json, pasta_id
              FROM lacos
              WHERE deleted_at IS NULL
              ORDER BY fixado DESC, ordem IS NOT NULL, ordem ASC, updated_at DESC",
@@ -351,6 +445,7 @@ pub fn criar_laco(conn: &Connection, input: NovoLacoInput) -> Result<Laco, Strin
                     oculto_ate: None,
                     chave_externa: Some(Some(chave.clone())),
                     canal_origem: input.canal_origem.map(Some),
+                    pasta_id: input.pasta_id.map(Some),
                     estado: None,
                 },
             );
@@ -378,6 +473,11 @@ pub fn criar_laco(conn: &Connection, input: NovoLacoInput) -> Result<Laco, Strin
         Some("entrada") => "entrada",
         Some(outro) => return Err(format!("Estado inicial invalido: {outro}")),
     };
+    let pasta_limpa = input
+        .pasta_id
+        .clone()
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty());
     let canal_limpo = input
         .canal_origem
         .map(|s| s.trim().to_string())
@@ -388,12 +488,14 @@ pub fn criar_laco(conn: &Connection, input: NovoLacoInput) -> Result<Laco, Strin
             id, titulo, modo, texto, itens_json, cor_fita,
             imagem_url, imagem_nome, fixado, lembrar_em, notificado_em,
             recorrencia, intervalo_recorrencia, oculto_ate, chave_externa, canal_origem,
-            estado, desfeito_em, created_at, updated_at, deleted_at, sync_version, ordem, tags_json
+            estado, desfeito_em, created_at, updated_at, deleted_at, sync_version, ordem, tags_json, pasta_id,
+            pasta_atualizada_em
         ) VALUES (
             ?1, ?2, ?3, ?4, ?5, ?6,
             ?7, ?8, ?9, ?10, NULL,
             ?11, ?12, NULL, ?13, ?14,
-            ?18, NULL, ?15, ?15, NULL, 1, ?16, ?17
+            ?18, NULL, ?15, ?15, NULL, 1, ?16, ?17, ?19,
+            CASE WHEN ?19 IS NULL THEN NULL ELSE ?15 END
         )",
         params![
             id,
@@ -413,7 +515,8 @@ pub fn criar_laco(conn: &Connection, input: NovoLacoInput) -> Result<Laco, Strin
             agora,
             input.ordem,
             tags_json,
-            estado_novo
+            estado_novo,
+            pasta_limpa
         ],
     )
     .map_err(|e| format!("Falha ao inserir laco: {e}"))?;
@@ -485,6 +588,10 @@ pub fn atualizar_laco(conn: &Connection, input: AtualizarLacoInput) -> Result<La
         Some(v) => v,
         None => atual.ordem,
     };
+    let pasta_id = match input.pasta_id {
+        Some(v) => v.map(|s| s.trim().to_string()).filter(|s| !s.is_empty()),
+        None => atual.pasta_id,
+    };
     let tags_json = serde_json::to_string(&input.tags.clone().unwrap_or(atual.tags))
         .map_err(|e| e.to_string())?;
     let estado = match input.estado.as_deref() {
@@ -514,7 +621,9 @@ pub fn atualizar_laco(conn: &Connection, input: AtualizarLacoInput) -> Result<La
             sync_version = sync_version + 1,
             ordem = ?18,
             tags_json = ?19,
-            estado = ?20
+            estado = ?20,
+            pasta_id = ?21,
+            pasta_atualizada_em = CASE WHEN pasta_id IS ?21 THEN pasta_atualizada_em ELSE ?16 END
          WHERE id = ?17 AND deleted_at IS NULL",
         params![
             titulo,
@@ -536,7 +645,8 @@ pub fn atualizar_laco(conn: &Connection, input: AtualizarLacoInput) -> Result<La
             input.id,
             ordem,
             tags_json,
-            estado
+            estado,
+            pasta_id
         ],
     )
     .map_err(|e| format!("Falha ao atualizar laco: {e}"))?;
@@ -739,6 +849,7 @@ mod tests {
                 intervalo_recorrencia: Some(1),
                 chave_externa: Some("slack:canal-comercial:demanda-1".to_string()),
                 canal_origem: Some("Slack".to_string()),
+                pasta_id: None,
                 estado: None,
             },
         )
@@ -763,6 +874,7 @@ mod tests {
                 intervalo_recorrencia: Some(1),
                 chave_externa: Some("slack:canal-comercial:demanda-1".to_string()),
                 canal_origem: Some("Slack".to_string()),
+                pasta_id: None,
                 estado: None,
             },
         )

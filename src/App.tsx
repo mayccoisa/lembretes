@@ -32,6 +32,11 @@ import { useTelaEstreita } from './hooks/useTelaEstreita';
 import { useAtualizacao } from './hooks/useAtualizacao';
 import { useCorFundoWidget } from './hooks/useCorFundoWidget';
 import { useLacos } from './hooks/useLacos';
+import { usePastas } from './hooks/usePastas';
+import { FILTRO_TODAS } from './contracts/pastas';
+const SeletorPastaMural = lazy(() =>
+  import('./components/mural/SeletorPastaMural').then((m) => ({ default: m.SeletorPastaMural })),
+);
 import { BarraTags } from './components/mural/BarraTags';
 import { mesmaTag } from './contracts/tags';
 import { usePreferencias } from './hooks/usePreferencias';
@@ -99,7 +104,19 @@ export function App() {
 
   const prefs = usePreferencias();
   const [tagAtiva, setTagAtiva] = useState<string | null>(null);
-  const lacos = useLacos(busca, somenteHoje && aba === 'ativo', prefs.modoOrdem, tagAtiva);
+  const pastas = usePastas();
+  const [gerenciarPastasAberto, setGerenciarPastasAberto] = useState(false);
+  // A Entrada mostra tudo o que chegou: o filtro de pasta vale para as outras abas.
+  const filtroPastaAplicado = aba === 'entrada' ? FILTRO_TODAS : pastas.filtroPasta;
+  const filtroPastaAtivo = filtroPastaAplicado.tipo !== 'todas';
+  const lacos = useLacos(
+    busca,
+    somenteHoje && aba === 'ativo',
+    prefs.modoOrdem,
+    tagAtiva,
+    filtroPastaAplicado,
+    pastas.idsPastasVivas,
+  );
   // Tag que saiu de uso (apagada ou renomeada por outro canal) deixa de filtrar.
   useEffect(() => {
     if (tagAtiva && !lacos.tagsEmUso.some((tag) => mesmaTag(tag, tagAtiva))) setTagAtiva(null);
@@ -224,6 +241,22 @@ export function App() {
             tema={prefs.tema}
             aoAlternarTema={prefs.alternarTema}
             controleConta={controleConta}
+            seletorPasta={
+              aba !== 'entrada' ? (
+                <Suspense fallback={null}>
+                  <SeletorPastaMural
+                  variante="fantasma"
+                  contarLacos={lacos.contarLacosNaPasta}
+                  gerenciarAberto={gerenciarPastasAberto}
+                  aoMudarGerenciar={setGerenciarPastasAberto}
+                />
+                </Suspense>
+              ) : undefined
+            }
+            aoGerenciarPastas={() => {
+              if (aba === 'entrada') setAba('ativo');
+              setGerenciarPastasAberto(true);
+            }}
           />
         </Suspense>
       ) : (
@@ -278,6 +311,15 @@ export function App() {
               }}
               opcoes={opcoesAba}
             />
+            {aba !== 'entrada' && (
+              <Suspense fallback={<span className="inline-block h-8 w-24" />}>
+                <SeletorPastaMural
+                contarLacos={lacos.contarLacosNaPasta}
+                gerenciarAberto={gerenciarPastasAberto}
+                aoMudarGerenciar={setGerenciarPastasAberto}
+              />
+              </Suspense>
+            )}
             {aba === 'ativo' && (
               <AlternadorAba
                 rotulo="Ordem dos laços"
@@ -474,14 +516,24 @@ export function App() {
                   ? 'Nenhum lembrete pendente para hoje'
                   : busca || tagAtiva
                     ? 'Nenhum laço combina com esse filtro'
-                    : 'Tudo em dia, mente leve!'}
+                    : filtroPastaAplicado.tipo === 'pasta'
+                      ? 'Nenhum laço nesta pasta'
+                      : filtroPastaAplicado.tipo === 'sem-pasta'
+                        ? 'Todo laço já está numa pasta'
+                        : 'Tudo em dia, mente leve!'}
               </h2>
               <p className="max-w-sm text-xs text-ink-muted leading-relaxed">
                 {somenteHoje
                   ? 'Clique em Mostrando só hoje acima para voltar a ver todos os seus laços.'
                   : busca || tagAtiva
                     ? 'Tente outro termo, limpe a pesquisa ou desmarque a tag acima.'
-                    : 'Amarre um laço rápido ali em cima com texto, checklist, imagem ou repetição.'}
+                    : filtroPastaAtivo
+                      ? filtroPastaAplicado.tipo === 'pasta'
+                        ? 'Mova um laço para cá pela edição, no campo Pasta.'
+                        : 'Escolha Todas no seletor de pasta para ver o mural inteiro.'
+                      : celular
+                        ? 'Amarre um laço rápido no campo lá embaixo com texto, checklist, imagem ou repetição.'
+                        : 'Amarre um laço rápido ali em cima com texto, checklist, imagem ou repetição.'}
               </p>
             </div>
           )
@@ -500,6 +552,7 @@ export function App() {
                     await lacos.reamarrar(id, prefs.somAtivo);
                   }}
                   aoMoverParaMural={lacos.moverParaMural}
+                  pastasParaMover={pastas.pastas}
                   aoExcluir={lacos.excluir}
                   aoAlternarFixado={lacos.alternarFixado}
                   aoAlternarItemChecklist={lacos.alternarItemChecklist}
@@ -632,6 +685,7 @@ export function App() {
           aoFechar={() => setLacoEditando(null)}
           transcricao={transcricao}
           tagsExistentes={lacos.tagsEmUso}
+          pastas={pastas.pastas.length > 0 ? pastas.pastas : undefined}
         />
       )}
 

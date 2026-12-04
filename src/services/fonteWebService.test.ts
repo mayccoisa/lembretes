@@ -7,6 +7,10 @@ const firebase = vi.hoisted(() => ({
   uploadBytes: vi.fn(),
   snapshot: null as null | ((s: unknown) => void),
   armazem: null as null | ArmazemLacos,
+  gravarVinculo: vi.fn(),
+  vinculos: new Map<string, string | null>(),
+  ganchosPastas: null as null | { aoMudarVinculos: (ids: string[]) => void },
+  iniciarPastas: vi.fn(),
 }));
 
 vi.mock('firebase/firestore', () => ({
@@ -37,6 +41,15 @@ vi.mock('./localStoreFallback', () => ({
   },
 }));
 
+vi.mock('./pastasContaService', () => ({
+  iniciarPastasConta: firebase.iniciarPastas,
+  encerrarPastasConta: () => {},
+  estadoPastasConta: () => ({ pendentes: 0, falhou: false }),
+  gravarVinculoSeMudou: firebase.gravarVinculo,
+  pastaIdDoLaco: (id: string) => firebase.vinculos.get(id) ?? null,
+  tentarPastasPendentes: () => {},
+}));
+
 import { lerEstadoFonteWeb, tentarSalvarDeNovo } from './estadoFonteWeb';
 import { chavePendentesWeb, encerrarFonteWeb, iniciarFonteWeb } from './fonteWebService';
 
@@ -50,7 +63,7 @@ function emitir(...docs: Laco[]) {
 }
 
 /** Espera a fila de escrita assentar: o resumo da imagem e o envio são assíncronos. */
-const esperar = () => new Promise((ok) => setTimeout(ok, 30));
+const esperar = () => new Promise((ok) => setTimeout(ok, 100));
 const lacoNaTela = () => firebase.armazem!.ler().find((laco) => laco.id === 'l1');
 
 describe('fonte web: nada se perde em silêncio', () => {
@@ -59,6 +72,12 @@ describe('fonte web: nada se perde em silêncio', () => {
     localStorage.clear();
     firebase.setDoc.mockReset().mockResolvedValue(undefined);
     firebase.uploadBytes.mockReset().mockRejectedValue(new Error('storage fora do ar'));
+    firebase.gravarVinculo.mockReset().mockResolvedValue(undefined);
+    firebase.vinculos.clear();
+    firebase.iniciarPastas.mockReset().mockImplementation((_uid: string, ganchos: { aoMudarVinculos: (ids: string[]) => void }) => {
+      firebase.ganchosPastas = ganchos;
+      return Promise.resolve();
+    });
   });
 
   it('grava o texto e o fixar mesmo quando a imagem não sobe, e mostra a falha', async () => {
@@ -115,5 +134,34 @@ describe('fonte web: nada se perde em silêncio', () => {
 
     expect(lerEstadoFonteWeb()).toMatchObject({ gravacaoFalhou: true, pendentes: 1 });
     expect(localStorage.getItem(chavePendentesWeb('u1'))).toContain('Depois');
+  });
+
+  it('junta a pasta da conta ao laço e acompanha a mudança do vínculo', async () => {
+    firebase.vinculos.set('l1', 'p1');
+    void iniciarFonteWeb('u1');
+    emitir(original);
+    expect(lacoNaTela()?.pastaId).toBe('p1');
+    firebase.vinculos.set('l1', null);
+    firebase.ganchosPastas!.aoMudarVinculos(['l1']);
+    expect(lacoNaTela()?.pastaId).toBeNull();
+  });
+
+  it('mover o laço de pasta grava o vínculo e mantém o documento do laço sem pastaId', async () => {
+    void iniciarFonteWeb('u1');
+    emitir(original);
+    firebase.armazem!.gravar([{ ...original, pastaId: 'p2', updatedAt: '2026-12-02T10:00:00.000Z' }]);
+    await esperar();
+    expect(firebase.gravarVinculo).toHaveBeenCalledWith('l1', 'p2', '2026-12-02T10:00:00.000Z');
+    expect(lerEstadoFonteWeb().pendentes).toBe(0);
+  });
+
+  it('vínculo que não grava deixa o laço pendente e a falha visível', async () => {
+    firebase.gravarVinculo.mockRejectedValue(new Error('sem rede'));
+    void iniciarFonteWeb('u1');
+    emitir(original);
+    firebase.armazem!.gravar([{ ...original, pastaId: 'p2' }]);
+    await esperar();
+    expect(lerEstadoFonteWeb()).toMatchObject({ pendentes: 1, gravacaoFalhou: true });
+    expect(localStorage.getItem(chavePendentesWeb('u1'))).toContain('p2');
   });
 });

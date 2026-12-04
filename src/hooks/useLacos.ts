@@ -7,6 +7,7 @@ import {
 } from '../services/ordemLacos';
 import { useSyncExternalStore } from 'react';
 import type { AtualizarLacoInput, Laco, NovoLacoInput } from '../contracts/laco';
+import { FILTRO_TODAS, filtrarPorPasta, type FiltroPasta } from '../contracts/pastas';
 import {
   filtrarPorTag,
   planejarRemocaoTag,
@@ -179,12 +180,18 @@ export function useLacos(
   busca = '',
   somenteHoje = false,
   modoOrdem: ModoOrdem = 'manual',
-  tagAtiva: string | null = null
+  tagAtiva: string | null = null,
+  filtroPasta: FiltroPasta = FILTRO_TODAS,
+  idsPastasVivas?: ReadonlySet<string>
 ) {
   const estado = useSyncExternalStore(assinar, obterSnapshot, obterSnapshot);
 
   const agoraMs = Date.now();
-  const baseFiltrada = filtrarPorTag(filtrarPorBusca(estado.lacos, busca), tagAtiva);
+  const baseFiltrada = filtrarPorPasta(
+    filtrarPorTag(filtrarPorBusca(estado.lacos, busca), tagAtiva),
+    filtroPasta,
+    idsPastasVivas
+  );
   const tagsEmUso = listarTagsEmUso(estado.lacos);
   const posFiltroHoje = somenteHoje ? listarVencendoHoje(baseFiltrada) : baseFiltrada;
 
@@ -290,8 +297,8 @@ export function useLacos(
     await recarregarCacheLacos(true);
   };
 
-  const moverParaMural = async (id: string) => {
-    await atualizarLaco({ id, estado: 'ativo' });
+  const moverParaMural = async (id: string, pastaId?: string | null) => {
+    await atualizarLaco(pastaId === undefined ? { id, estado: 'ativo' } : { id, estado: 'ativo', pastaId });
     await recarregarCacheLacos(true);
   };
 
@@ -332,6 +339,7 @@ export function useLacos(
     totalPendentesAgora: idsPendentesAgora.size,
     tagsEmUso,
     contarLacosComTag: (tag: string) => estado.lacos.filter((l) => temTag(l.tags, tag)).length,
+    contarLacosNaPasta: (pastaId: string) => estado.lacos.filter((l) => l.pastaId === pastaId).length,
     renomearTag,
     apagarTag,
     quantidadeVencidos,

@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
+import type { Pasta } from '../../contracts/pastas';
+
 import {
   Bell,
   CalendarCheck,
@@ -20,13 +22,17 @@ import { useEstadoFonteWeb } from '../../hooks/useEstadoFonteWeb';
 import { Botao } from '../ui/Botao';
 import { Insignia } from '../ui/Insignia';
 
+const MoverParaPasta = lazy(() => import('./MoverParaPasta'));
+
 interface CartaoLacoProps {
   laco: Laco;
   aoDesfazer: (id: string) => Promise<void>;
   aoReamarrar: (id: string) => Promise<void>;
   aoTrazerParaHoje?: (id: string) => Promise<void>;
   /** Só na aba Entrada: leva a captura do celular para o mural. */
-  aoMoverParaMural?: (id: string) => Promise<void>;
+  aoMoverParaMural?: (id: string, pastaId?: string | null) => Promise<void>;
+  /** Pastas para escolher ao mover da Entrada (opcional: mover sem pasta continua a um clique). */
+  pastasParaMover?: ReadonlyArray<Pick<Pasta, 'id' | 'nome'>>;
   aoExcluir: (id: string) => Promise<void>;
   aoAlternarFixado: (laco: Laco) => Promise<void>;
   aoAlternarItemChecklist: (laco: Laco, itemId: string) => Promise<void>;
@@ -51,6 +57,7 @@ export function CartaoLaco({
   aoReamarrar,
   aoTrazerParaHoje,
   aoMoverParaMural,
+  pastasParaMover = [],
   aoExcluir,
   aoAlternarFixado,
   aoAlternarItemChecklist,
@@ -266,6 +273,11 @@ export function CartaoLaco({
                 >
                   <span>Mover para o mural</span>
                 </Botao>
+              )}
+              {aoMoverParaMural && pastasParaMover.length > 0 && (
+                <Suspense fallback={null}>
+                  <MoverParaPasta pastas={pastasParaMover} aoEscolher={(pastaId) => void aoMoverParaMural(laco.id, pastaId)} />
+                </Suspense>
               )}
               <Botao
                 variante="perigo"

@@ -1,4 +1,5 @@
-use super::{mapear_linha, Laco};
+use super::{mapear_linha, Laco, Pasta};
+use serde::Serialize;
 use rusqlite::{params, Connection, OptionalExtension};
 use std::path::Path;
 use uuid::Uuid;
@@ -60,7 +61,7 @@ pub fn listar_para_sincronizar(conn: &Connection, uid: &str) -> Result<Vec<Laco>
             "SELECT id, titulo, modo, texto, itens_json, cor_fita,
                 imagem_url, imagem_nome, fixado, lembrar_em, notificado_em,
                 recorrencia, intervalo_recorrencia, oculto_ate, chave_externa, canal_origem,
-                estado, desfeito_em, created_at, updated_at, deleted_at, sync_version, ordem, tags_json
+                estado, desfeito_em, created_at, updated_at, deleted_at, sync_version, ordem, tags_json, pasta_id
          FROM lacos",
         )
         .map_err(|e| e.to_string())?;
@@ -114,6 +115,140 @@ pub fn aplicar_laco_remoto(
             laco.estado, laco.desfeito_em, laco.created_at, laco.updated_at, laco.deleted_at,
             laco.sync_version, versao_esperada, data_esperada, laco.ordem, tags_json],
     ).map_err(|e| e.to_string())?;
+    Ok(alterados == 1)
+}
+
+/// Vínculo laço e pasta do PC, com a data própria (lacos.pasta_atualizada_em).
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct VinculoLocal {
+    pub laco_id: String,
+    pub pasta_id: Option<String>,
+    pub atualizado_em: String,
+}
+
+/// Tudo de pasta que o ciclo compara com a conta: pastas inclusive apagadas e os vínculos datados.
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct PastasParaSincronizar {
+    pub pastas: Vec<Pasta>,
+    pub vinculos: Vec<VinculoLocal>,
+}
+
+/// Mais novo vence; empate fica com o que já está aplicado. Compara instantes, não texto,
+/// porque o celular grava com milissegundos e `Z` e o PC grava com `+00:00`.
+fn mais_novo(candidato: &str, atual: Option<&str>) -> bool {
+    let Some(atual) = atual else { return true };
+    match (
+        chrono::DateTime::parse_from_rfc3339(candidato),
+        chrono::DateTime::parse_from_rfc3339(atual),
+    ) {
+        (Ok(c), Ok(a)) => c > a,
+        _ => false,
+    }
+}
+
+pub fn listar_pastas_para_sincronizar(conn: &Connection, uid: &str) -> Result<PastasParaSincronizar, String> {
+    validar_conta(conn, uid)?;
+    let mut consulta = conn
+        .prepare("SELECT id, nome, ordem, created_at, updated_at, deleted_at FROM pastas")
+        .map_err(|e| e.to_string())?;
+    let pastas = consulta
+        .query_map([], |row| {
+            Ok(Pasta {
+                id: row.get(0)?,
+                nome: row.get(1)?,
+                ordem: row.get(2)?,
+                created_at: row.get(3)?,
+                updated_at: row.get(4)?,
+                deleted_at: row.get(5)?,
+            })
+        })
+        .map_err(|e| e.to_string())?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())?;
+    let mut consulta = conn
+        .prepare(
+            "SELECT id, pasta_id, pasta_atualizada_em FROM lacos
+             WHERE pasta_atualizada_em IS NOT NULL",
+        )
+        .map_err(|e| e.to_string())?;
+    let vinculos = consulta
+        .query_map([], |row| {
+            Ok(VinculoLocal { laco_id: row.get(0)?, pasta_id: row.get(1)?, atualizado_em: row.get(2)? })
+        })
+        .map_err(|e| e.to_string())?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| e.to_string())?;
+    Ok(PastasParaSincronizar { pastas, vinculos })
+}
+
+/// Aplica a pasta da conta quando ela é mais nova que a local. Pasta apagada na conta devolve
+/// os laços dela para Sem pasta, com a data da exclusão no vínculo, na mesma transação.
+pub fn aplicar_pasta_remota(conn: &Connection, uid: &str, pasta: Pasta) -> Result<bool, String> {
+    validar_conta(conn, uid)?;
+    let nome = pasta.nome.split_whitespace().collect::<Vec<_>>().join(" ");
+    if pasta.id.is_empty() || nome.is_empty() {
+        return Err("Pasta remota inválida.".into());
+    }
+    let local: Option<String> = conn
+        .query_row("SELECT updated_at FROM pastas WHERE id = ?1", [&pasta.id], |row| row.get(0))
+        .optional()
+        .map_err(|e| e.to_string())?;
+    if !mais_novo(&pasta.updated_at, local.as_deref()) {
+        return Ok(false);
+    }
+    let tx = conn.unchecked_transaction().map_err(|e| e.to_string())?;
+    tx.execute(
+        "INSERT INTO pastas (id, nome, ordem, created_at, updated_at, deleted_at)
+         VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+         ON CONFLICT(id) DO UPDATE SET
+            nome = excluded.nome, ordem = excluded.ordem, created_at = excluded.created_at,
+            updated_at = excluded.updated_at, deleted_at = excluded.deleted_at",
+        params![pasta.id, nome, pasta.ordem, pasta.created_at, pasta.updated_at, pasta.deleted_at],
+    )
+    .map_err(|e| format!("Falha ao aplicar a pasta da conta: {e}"))?;
+    if let Some(apagada_em) = &pasta.deleted_at {
+        tx.execute(
+            "UPDATE lacos SET pasta_id = NULL, pasta_atualizada_em = ?1 WHERE pasta_id = ?2",
+            params![apagada_em, pasta.id],
+        )
+        .map_err(|e| format!("Falha ao devolver os lacos para Sem pasta: {e}"))?;
+    }
+    tx.commit().map_err(|e| e.to_string())?;
+    Ok(true)
+}
+
+/// Aplica o vínculo da conta quando ele é mais novo que a data do vínculo local. Pasta que
+/// já está apagada no PC vira Sem pasta. Não mexe em updated_at nem em sync_version do laço.
+pub fn aplicar_vinculo_remoto(
+    conn: &Connection,
+    uid: &str,
+    laco_id: &str,
+    pasta_id: Option<String>,
+    atualizado_em: &str,
+) -> Result<bool, String> {
+    validar_conta(conn, uid)?;
+    let local: Option<Option<String>> = conn
+        .query_row("SELECT pasta_atualizada_em FROM lacos WHERE id = ?1", [laco_id], |row| row.get(0))
+        .optional()
+        .map_err(|e| e.to_string())?;
+    let Some(local) = local else { return Ok(false) };
+    if !mais_novo(atualizado_em, local.as_deref()) {
+        return Ok(false);
+    }
+    let pasta_id = pasta_id.map(|s| s.trim().to_string()).filter(|s| !s.is_empty());
+    let alterados = conn
+        .execute(
+            "UPDATE lacos SET
+                pasta_id = CASE WHEN ?2 IS NULL
+                    OR EXISTS (SELECT 1 FROM pastas WHERE id = ?2 AND deleted_at IS NOT NULL)
+                    THEN NULL ELSE ?2 END,
+                pasta_atualizada_em = ?3
+             WHERE id = ?1",
+            params![laco_id, pasta_id, atualizado_em],
+        )
+        .map_err(|e| format!("Falha ao aplicar o vinculo da conta: {e}"))?;
     Ok(alterados == 1)
 }
 
@@ -256,5 +391,105 @@ mod tests {
         assert_eq!(atualizar_laco(&conn, mover).unwrap().estado, "ativo");
         let invalido = serde_json::from_value::<AtualizarLacoInput>(serde_json::json!({ "id": local.id, "estado": "entrada" })).unwrap();
         assert!(atualizar_laco(&conn, invalido).is_err());
+    }
+
+    fn pasta_remota(id: &str, nome: &str, atualizada: &str, apagada: Option<&str>) -> Pasta {
+        Pasta {
+            id: id.into(),
+            nome: nome.into(),
+            ordem: None,
+            created_at: "2026-12-01T10:00:00.000Z".into(),
+            updated_at: atualizada.into(),
+            deleted_at: apagada.map(Into::into),
+        }
+    }
+
+    fn data_do_vinculo(conn: &Connection, id: &str) -> Option<String> {
+        conn.query_row("SELECT pasta_atualizada_em FROM lacos WHERE id = ?1", [id], |row| row.get(0))
+            .unwrap()
+    }
+
+    #[test]
+    fn migracao_007_data_do_vinculo_so_muda_com_a_pasta() {
+        let conn = Connection::open_in_memory().unwrap();
+        migrar(&conn).unwrap();
+        let versao: i64 = conn.query_row("PRAGMA user_version", [], |row| row.get(0)).unwrap();
+        assert_eq!(versao, 7);
+        let casa = crate::db::criar_pasta(&conn, "Casa").unwrap();
+        let sem = criar_laco(&conn, serde_json::from_value(serde_json::json!({"titulo": "Sem"})).unwrap()).unwrap();
+        assert_eq!(data_do_vinculo(&conn, &sem.id), None);
+        let dentro = criar_laco(
+            &conn,
+            serde_json::from_value(serde_json::json!({"titulo": "Dentro", "pastaId": casa.id})).unwrap(),
+        )
+        .unwrap();
+        let criado = data_do_vinculo(&conn, &dentro.id).unwrap();
+        assert_eq!(criado, dentro.updated_at);
+        conn.execute("UPDATE lacos SET pasta_atualizada_em = '2026-01-01T00:00:00Z' WHERE id = ?1", [&dentro.id])
+            .unwrap();
+        let editar = serde_json::from_value::<AtualizarLacoInput>(
+            serde_json::json!({"id": dentro.id, "titulo": "Dentro editado"}),
+        )
+        .unwrap();
+        atualizar_laco(&conn, editar).unwrap();
+        assert_eq!(data_do_vinculo(&conn, &dentro.id).as_deref(), Some("2026-01-01T00:00:00Z"));
+        let mover = serde_json::from_value::<AtualizarLacoInput>(
+            serde_json::json!({"id": dentro.id, "pastaId": null}),
+        )
+        .unwrap();
+        let movido = atualizar_laco(&conn, mover).unwrap();
+        assert_eq!(data_do_vinculo(&conn, &dentro.id), Some(movido.updated_at));
+        vincular_conta(&conn, "dona").unwrap();
+        let lista = listar_pastas_para_sincronizar(&conn, "dona").unwrap();
+        assert_eq!(lista.pastas.len(), 1);
+        assert_eq!(lista.vinculos.len(), 1);
+        assert_eq!(lista.vinculos[0].pasta_id, None);
+        assert!(listar_pastas_para_sincronizar(&conn, "outra").is_err());
+    }
+
+    #[test]
+    fn vinculo_da_conta_so_entra_quando_e_mais_novo() {
+        let conn = Connection::open_in_memory().unwrap();
+        migrar(&conn).unwrap();
+        vincular_conta(&conn, "dona").unwrap();
+        let casa = crate::db::criar_pasta(&conn, "Casa").unwrap();
+        let laco = criar_laco(&conn, serde_json::from_value(serde_json::json!({"titulo": "L"})).unwrap()).unwrap();
+        assert!(aplicar_vinculo_remoto(&conn, "dona", &laco.id, Some(casa.id.clone()), "2026-12-02T10:00:00.000Z").unwrap());
+        // Mais velho perde; empate (mesmo instante em outro formato) fica com o aplicado.
+        assert!(!aplicar_vinculo_remoto(&conn, "dona", &laco.id, None, "2026-12-01T10:00:00Z").unwrap());
+        assert!(!aplicar_vinculo_remoto(&conn, "dona", &laco.id, None, "2026-12-02T10:00:00+00:00").unwrap());
+        let depois = crate::db::listar_lacos(&conn).unwrap();
+        assert_eq!(depois[0].pasta_id.as_deref(), Some(casa.id.as_str()));
+        assert_eq!(depois[0].sync_version, laco.sync_version);
+        assert_eq!(depois[0].updated_at, laco.updated_at);
+        assert!(aplicar_vinculo_remoto(&conn, "dona", &laco.id, None, "2026-12-03T10:00:00Z").unwrap());
+        assert_eq!(crate::db::listar_lacos(&conn).unwrap()[0].pasta_id, None);
+        assert!(!aplicar_vinculo_remoto(&conn, "dona", "inexistente", None, "2026-12-03T10:00:00Z").unwrap());
+        assert!(aplicar_vinculo_remoto(&conn, "outra", &laco.id, None, "2026-12-09T10:00:00Z").is_err());
+    }
+
+    #[test]
+    fn pasta_apagada_na_conta_zera_os_lacos_e_mais_velha_e_ignorada() {
+        let conn = Connection::open_in_memory().unwrap();
+        migrar(&conn).unwrap();
+        vincular_conta(&conn, "dona").unwrap();
+        assert!(aplicar_pasta_remota(&conn, "dona", pasta_remota("p1", " Casa ", "2026-12-02T10:00:00.000Z", None)).unwrap());
+        assert!(!aplicar_pasta_remota(&conn, "dona", pasta_remota("p1", "Velha", "2026-12-01T10:00:00.000Z", None)).unwrap());
+        assert_eq!(crate::db::listar_pastas(&conn).unwrap()[0].nome, "Casa");
+        let laco = criar_laco(
+            &conn,
+            serde_json::from_value(serde_json::json!({"titulo": "Dentro", "pastaId": "p1"})).unwrap(),
+        )
+        .unwrap();
+        let apagada = "2026-12-03T10:00:00.000Z";
+        assert!(aplicar_pasta_remota(&conn, "dona", pasta_remota("p1", "Casa", apagada, Some(apagada))).unwrap());
+        assert!(crate::db::listar_pastas(&conn).unwrap().is_empty());
+        let depois = crate::db::listar_lacos(&conn).unwrap();
+        assert_eq!(depois[0].pasta_id, None);
+        assert_eq!(depois[0].deleted_at, None);
+        assert_eq!(data_do_vinculo(&conn, &laco.id).as_deref(), Some(apagada));
+        // Vínculo que aponta para a pasta já apagada no PC vira Sem pasta.
+        assert!(aplicar_vinculo_remoto(&conn, "dona", &laco.id, Some("p1".into()), "2026-12-04T10:00:00Z").unwrap());
+        assert_eq!(crate::db::listar_lacos(&conn).unwrap()[0].pasta_id, None);
     }
 }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Bell, ChevronDown, Moon, MoreVertical, Search, Sun, Volume2, VolumeX, X } from 'lucide-react';
+import { Bell, ChevronDown, Moon, MoreVertical, Search, Sun, Volume2, VolumeX, X, FolderCog } from 'lucide-react';
 import { IconeLacinhoDiscreto } from '../arte/IconeLacinhoDiscreto';
 import { AlternadorAba, type OpcaoAba } from '../ui/AlternadorAba';
 import { CampoTexto } from '../ui/CampoTexto';
@@ -21,6 +21,9 @@ interface Props<T extends string, O extends string> {
   tema: 'claro' | 'escuro';
   aoAlternarTema: () => void;
   controleConta?: ReactNode;
+  /** Gatilho do filtro de pasta, no lugar de "Todos os laços" (o rótulo mostra a pasta escolhida). */
+  seletorPasta?: ReactNode;
+  aoGerenciarPastas?: () => void;
 }
 
 const ITEM_MENU =
@@ -76,9 +79,13 @@ export default function CabecalhoCelular<T extends string, O extends string>(p: 
             </span>
             <div className="min-w-0 leading-tight">
               <h1 className="text-base font-semibold text-ink">Lembretes</h1>
-              <p className="flex items-center gap-0.5 text-sm text-ink-muted">
-                Todos os laços <ChevronDown aria-hidden="true" className="h-3.5 w-3.5" />
-              </p>
+              {p.seletorPasta ? (
+                <div className="-mb-2 -ml-2 -mt-1.5 flex min-w-0">{p.seletorPasta}</div>
+              ) : (
+                <p className="flex items-center gap-0.5 text-sm text-ink-muted">
+                  Todos os laços <ChevronDown aria-hidden="true" className="h-3.5 w-3.5" />
+                </p>
+              )}
             </div>
           </div>
         )}
@@ -98,7 +105,7 @@ export default function CabecalhoCelular<T extends string, O extends string>(p: 
             ref={gatilhoMenu}
             type="button"
             className={ICONE}
-            aria-label="Mais opções: Hoje, ordem, som e tema"
+            aria-label="Mais opções: Hoje, pastas, ordem, som e tema"
             aria-haspopup="true"
             aria-expanded={menuAberto}
             aria-controls="menu-mural-celular"
@@ -118,6 +125,11 @@ export default function CabecalhoCelular<T extends string, O extends string>(p: 
                 <button type="button" className={ITEM_MENU} onClick={() => fecharMenu(p.aoAbrirHoje)}>
                   <Bell aria-hidden="true" className="h-5 w-5" /> Hoje ({p.totalHoje})
                 </button>
+                {p.aoGerenciarPastas && (
+                  <button type="button" className={ITEM_MENU} onClick={() => fecharMenu(p.aoGerenciarPastas)}>
+                    <FolderCog aria-hidden="true" className="h-5 w-5" /> Gerenciar pastas
+                  </button>
+                )}
                 <div className="px-1 py-1">
                   <AlternadorAba rotulo="Ordem dos laços" valor={p.modoOrdem} aoMudar={p.aoMudarOrdem} opcoes={p.opcoesOrdem} quebrarLinha />
                 </div>

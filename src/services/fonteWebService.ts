@@ -3,6 +3,9 @@ import { deleteObject, getBlob, ref, uploadBytes } from 'firebase/storage';
 import type { Laco } from '../contracts/laco';
 import { publicarEstadoFonteWeb, registrarNovaTentativaFonteWeb } from './estadoFonteWeb';
 import { definirArmazemLacos } from './localStoreFallback';
+import {
+  encerrarPastasConta, estadoPastasConta, gravarVinculoSeMudou, iniciarPastasConta, pastaIdDoLaco, tentarPastasPendentes,
+} from './pastasContaService';
 import { gravarTagsEmUso } from './tagsEmUsoService';
 import { normalizarListaTags } from '../contracts/tags';
 import { deRemoto, paraRemoto, recursos, remotoSchema, tiposImagem, type ImagemRemota } from './sincronizacaoService';
@@ -150,10 +153,11 @@ export function aguardarEnvio(lacoId: string): Promise<void> {
 function publicar(ativa: FonteAtiva): void {
   if (fonte !== ativa) return;
   for (const espera of [...esperasEnvio]) espera();
+  const pastas = estadoPastasConta();
   publicarEstadoFonteWeb({
-    pendentes: ativa.pendentes.size,
+    pendentes: ativa.pendentes.size + pastas.pendentes,
     imagensComFalha: new Set(ativa.imagensComFalha),
-    gravacaoFalhou: ativa.gravacoesComFalha.size > 0,
+    gravacaoFalhou: ativa.gravacoesComFalha.size > 0 || pastas.falhou,
   });
 }
 
@@ -167,6 +171,8 @@ async function enviar(ativa: FonteAtiva, laco: Laco): Promise<void> {
 
   // 1. O laço primeiro, com a imagem que a conta já tem: texto e campos não esperam o anexo.
   await setDoc(referencia, paraRemoto(laco, imagemAtual));
+  // A pasta mora fora do documento do laço (lembretes_pasta), que os clientes antigos não tocam.
+  if (!laco.deletedAt) await gravarVinculoSeMudou(laco.id, laco.pastaId, laco.updatedAt);
   if (semImagem && conhecido) {
     ativa.anexos.delete(laco.id);
     await deleteObject(ref(storage, caminhoAnexo(ativa.uid, laco.id, conhecido.imagem)))
@@ -274,8 +280,28 @@ export function iniciarFonteWeb(uid: string): Promise<void> {
     },
   });
   registrarNovaTentativaFonteWeb(() => {
-    if (fonte === ativa) tentarPendentes(ativa);
+    if (fonte !== ativa) return;
+    tentarPendentes(ativa);
+    tentarPastasPendentes();
   });
+  void iniciarPastasConta(uid, {
+    aoMudar: () => {
+      if (fonte !== ativa) return;
+      publicar(ativa);
+      avisar();
+    },
+    aoMudarVinculos: (lacoIds) => {
+      if (fonte !== ativa) return;
+      for (const id of lacoIds) {
+        const laco = ativa.cache.get(id);
+        // Alteração local ainda não confirmada vence o que vem da conta.
+        if (!laco || ativa.pendentes.has(id)) continue;
+        const pastaId = pastaIdDoLaco(id);
+        if ((laco.pastaId ?? null) !== pastaId) ativa.cache.set(id, { ...laco, pastaId });
+      }
+      avisar();
+    },
+  }).catch((erro: unknown) => console.warn('Falha ao abrir as pastas da conta', erro));
   publicar(ativa);
   tentarPendentes(ativa);
 
@@ -298,7 +324,7 @@ export function iniciarFonteWeb(uid: string): Promise<void> {
         if (conhecido?.imagem.id === imagem.id) imagemUrl = conhecido.url;
         else void baixarAnexo(ativa, id, imagem).catch((erro: unknown) => console.warn('Falha ao baixar o anexo', erro));
       }
-      ativa.cache.set(id, { ...dados, ordem: dados.ordem ?? null, tags: normalizarListaTags(dados.tags), imagemUrl, notificadoEm: null });
+      ativa.cache.set(id, { ...dados, ordem: dados.ordem ?? null, tags: normalizarListaTags(dados.tags), imagemUrl, notificadoEm: null, pastaId: pastaIdDoLaco(id) });
     }
     ativa.carregada = true;
     gravarTagsEmUso([...ativa.cache.values()]);
@@ -314,6 +340,7 @@ export function iniciarFonteWeb(uid: string): Promise<void> {
 export function encerrarFonteWeb(): void {
   if (!fonte) return;
   fonte.cancelar();
+  encerrarPastasConta();
   for (const anexo of fonte.anexos.values()) {
     if (anexo.url.startsWith('blob:')) URL.revokeObjectURL(anexo.url);
   }

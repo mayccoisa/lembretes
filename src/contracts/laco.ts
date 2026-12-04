@@ -40,6 +40,11 @@ export interface Laco {
   ocultoAte: string | null;
   chaveExterna: string | null;
   canalOrigem: string | null;
+  /**
+   * Pasta (lugar) do laço; null é Sem pasta. Opcional no tipo só porque a conta (Firestore)
+   * ainda não carrega pasta: ausente conta como Sem pasta. Toda fonte local grava null.
+   */
+  pastaId?: string | null;
   estado: EstadoLaco;
   desfeitoEm: string | null;
   createdAt: string;
@@ -64,6 +69,7 @@ export interface NovoLacoInput {
   intervaloRecorrencia?: number;
   chaveExterna?: string | null;
   canalOrigem?: string | null;
+  pastaId?: string | null;
   /** Captura pelo celular nasce na Entrada; o padrão é o mural. */
   estado?: 'ativo' | 'entrada';
 }
@@ -87,6 +93,7 @@ export interface AtualizarLacoInput {
   ocultoAte?: string | null;
   chaveExterna?: string | null;
   canalOrigem?: string | null;
+  pastaId?: string | null;
   /** Só sai da Entrada para o mural; desfazer e reamarrar têm comando próprio. */
   estado?: 'ativo';
 }

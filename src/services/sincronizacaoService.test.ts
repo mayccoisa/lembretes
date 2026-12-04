@@ -3,7 +3,9 @@ import { describe, expect, it, vi } from 'vitest';
 import type { Laco } from '../contracts/laco';
 import { criarConta, entrarNaConta, observarConta, sairDaConta } from './contaService';
 import { z } from 'zod';
-import { deRemoto, paraRemoto, remotoSchema, sincronizarLembretes } from './sincronizacaoService';
+import {
+  deRemoto, paraRemoto, planejarPastas, planejarVinculos, remotoSchema, sincronizarLembretes, vinculoDaConta,
+} from './sincronizacaoService';
 
 const dispositivos = vi.hoisted(() => ({
   atual: [] as Laco[],
@@ -12,6 +14,9 @@ const dispositivos = vi.hoisted(() => ({
 
 vi.mock('./tauriBridge', () => ({
   tauriListarParaSincronizar: async () => structuredClone(dispositivos.atual),
+  tauriListarPastasParaSincronizar: async () => ({ pastas: [], vinculos: [] }),
+  tauriAplicarPastaRemota: async () => true,
+  tauriAplicarVinculoRemoto: async () => true,
   tauriLerImagemSincronizacao: async (nome: string) => dispositivos.arquivos.get(nome),
   tauriSalvarImagem: async (_nome: string, dataUrl: string) => {
     const nome = `${crypto.randomUUID()}.png`;
@@ -107,5 +112,44 @@ describe('Entrada no documento remoto', () => {
     const antigo = remotoSchema.omit({ entrada: true }).extend({ estado: z.enum(['ativo', 'desfeito']) });
     const documento = JSON.parse(JSON.stringify(paraRemoto(lacoDaEntrada(), null)));
     expect(antigo.safeParse(documento).success).toBe(true);
+  });
+});
+
+describe('pastas e vínculos entre o PC e a conta', () => {
+  const pasta = (id: string, updatedAt: string, deletedAt: string | null = null) => ({
+    id, nome: id, ordem: null, createdAt: '2026-12-01T10:00:00Z', updatedAt, deletedAt,
+  });
+
+  it('sobe a pasta mais nova do PC, desce a mais nova da conta e ignora o empate', () => {
+    const locais = [pasta('pc', '2026-12-02T10:00:00+00:00'), pasta('igual', '2026-12-02T10:00:00+00:00'), pasta('velha', '2026-12-01T10:00:00Z')];
+    const remotas = new Map([
+      ['igual', pasta('igual', '2026-12-02T10:00:00.000Z')],
+      ['velha', pasta('velha', '2026-12-03T10:00:00.000Z', '2026-12-03T10:00:00.000Z')],
+      ['conta', pasta('conta', '2026-12-03T10:00:00.000Z')],
+    ]);
+    const plano = planejarPastas(locais, remotas);
+    expect(plano.enviar.map(({ id }) => id)).toEqual(['pc']);
+    expect(plano.aplicar.map(({ id }) => id).sort()).toEqual(['conta', 'velha']);
+    expect(plano.aplicar.find(({ id }) => id === 'velha')?.deletedAt).toBe('2026-12-03T10:00:00.000Z');
+  });
+
+  it('vínculo usa a própria data: o mais novo vence e Sem pasta sem documento não sobe', () => {
+    const locais = [
+      { lacoId: 'a', pastaId: 'casa', atualizadoEm: '2026-12-02T10:00:00Z' },
+      { lacoId: 'b', pastaId: null, atualizadoEm: '2026-12-02T10:00:00Z' },
+      { lacoId: 'c', pastaId: 'casa', atualizadoEm: '2026-12-01T10:00:00Z' },
+      { lacoId: 'd', pastaId: null, atualizadoEm: '2026-12-05T10:00:00Z' },
+    ];
+    const remotos = new Map([
+      ['c', vinculoDaConta('c', { pastaId: 'mercado', updatedAt: '2026-12-03T10:00:00.000Z', deletedAt: null })],
+      ['d', vinculoDaConta('d', { pastaId: 'casa', updatedAt: '2026-12-04T10:00:00.000Z', deletedAt: null })],
+      ['e', vinculoDaConta('e', { pastaId: 'casa', updatedAt: '2026-12-04T10:00:00.000Z', deletedAt: '2026-12-04T10:00:00.000Z' })],
+    ]);
+    const plano = planejarVinculos(locais, remotos);
+    expect(plano.enviar.map(({ lacoId }) => lacoId)).toEqual(['a', 'd']);
+    expect(plano.aplicar).toEqual([
+      { lacoId: 'c', pastaId: 'mercado', atualizadoEm: '2026-12-03T10:00:00.000Z' },
+      { lacoId: 'e', pastaId: null, atualizadoEm: '2026-12-04T10:00:00.000Z' },
+    ]);
   });
 });

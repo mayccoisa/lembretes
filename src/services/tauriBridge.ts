@@ -1,4 +1,5 @@
 import type { AtualizarLacoInput, Laco, NovoLacoInput } from '../contracts/laco';
+import type { Pasta } from '../contracts/pastas';
 
 export type ModoAtalhoWindows = 'flutuante' | 'barra';
 
@@ -41,6 +42,27 @@ export async function tauriAplicarLacoRemoto(uid: string, laco: Laco, local?: La
   return invoke('aplicar_laco_remoto', {
     uid, laco, versaoEsperada: local?.syncVersion ?? null, dataEsperada: local?.updatedAt ?? null,
   });
+}
+
+/** Vínculo laço e pasta do PC com a data própria dele (lacos.pasta_atualizada_em). */
+export interface VinculoLocal { lacoId: string; pastaId: string | null; atualizadoEm: string }
+
+/** Pastas do PC (inclusive apagadas) e vínculos datados, para comparar com a conta. */
+export async function tauriListarPastasParaSincronizar(uid: string): Promise<{ pastas: Pasta[]; vinculos: VinculoLocal[] }> {
+  const { invoke } = await import('@tauri-apps/api/core');
+  return invoke('listar_pastas_para_sincronizar', { uid });
+}
+
+/** Aplica a pasta da conta se for mais nova; apagada na conta devolve os laços para Sem pasta. */
+export async function tauriAplicarPastaRemota(uid: string, pasta: Pasta): Promise<boolean> {
+  const { invoke } = await import('@tauri-apps/api/core');
+  return invoke('aplicar_pasta_remota', { uid, pasta });
+}
+
+/** Aplica o vínculo da conta se for mais novo que a data do vínculo no PC. */
+export async function tauriAplicarVinculoRemoto(uid: string, vinculo: VinculoLocal): Promise<boolean> {
+  const { invoke } = await import('@tauri-apps/api/core');
+  return invoke('aplicar_vinculo_remoto', { uid, ...vinculo });
 }
 
 export async function tauriLerImagemSincronizacao(nome: string): Promise<string> {
@@ -192,4 +214,25 @@ export async function tauriAssinarFocoNovoLaco(aoPedirNovo: () => void): Promise
   return () => {
     unlisten();
   };
+}
+
+export async function tauriListarPastas(): Promise<Pasta[]> {
+  const { invoke } = await import('@tauri-apps/api/core');
+  return invoke<Pasta[]>('listar_pastas');
+}
+
+export async function tauriCriarPasta(nome: string): Promise<Pasta> {
+  const { invoke } = await import('@tauri-apps/api/core');
+  return invoke<Pasta>('criar_pasta', { nome });
+}
+
+export async function tauriRenomearPasta(id: string, nome: string): Promise<Pasta> {
+  const { invoke } = await import('@tauri-apps/api/core');
+  return invoke<Pasta>('renomear_pasta', { id, nome });
+}
+
+/** Apaga a pasta e devolve os laços dela para Sem pasta, na mesma transação. */
+export async function tauriApagarPasta(id: string): Promise<void> {
+  const { invoke } = await import('@tauri-apps/api/core');
+  await invoke('apagar_pasta', { id });
 }

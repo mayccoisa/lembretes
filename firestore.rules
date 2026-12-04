@@ -5,6 +5,41 @@ service cloud.firestore {
       allow read, create, update, delete: if request.auth != null && request.auth.uid == uid;
     }
 
+    // Pastas ficam fora do documento do laço: clientes v0.6.0 a v0.8.0 gravam o laço sem merge.
+    function dono(uid) {
+      return request.auth != null && request.auth.uid == uid;
+    }
+    function dataOuNulo(valor) {
+      return valor == null || valor is string;
+    }
+
+    match /usuarios/{uid}/pastas/{pastaId} {
+      allow read, delete: if dono(uid);
+      allow create, update: if dono(uid)
+        && request.resource.data.keys().hasOnly(['nome', 'ordem', 'createdAt', 'updatedAt', 'deletedAt'])
+        && request.resource.data.keys().hasAll(['nome', 'createdAt', 'updatedAt'])
+        && request.resource.data.nome is string
+        && request.resource.data.nome.size() > 0
+        && request.resource.data.nome.size() <= 40
+        && (!('ordem' in request.resource.data) || request.resource.data.ordem == null
+          || (request.resource.data.ordem is string && request.resource.data.ordem.size() <= 200))
+        && request.resource.data.createdAt is string
+        && request.resource.data.updatedAt is string
+        && (!('deletedAt' in request.resource.data) || dataOuNulo(request.resource.data.deletedAt));
+    }
+
+    match /usuarios/{uid}/lembretes_pasta/{lacoId} {
+      allow read, delete: if dono(uid);
+      allow create, update: if dono(uid)
+        && request.resource.data.keys().hasOnly(['pastaId', 'updatedAt', 'deletedAt'])
+        && request.resource.data.keys().hasAll(['pastaId', 'updatedAt'])
+        && (request.resource.data.pastaId == null
+          || (request.resource.data.pastaId is string && request.resource.data.pastaId.size() > 0
+            && request.resource.data.pastaId.size() <= 200))
+        && request.resource.data.updatedAt is string
+        && (!('deletedAt' in request.resource.data) || dataOuNulo(request.resource.data.deletedAt));
+    }
+
     // Transcrição (docs/TRANSCRICAO.md). A lista de liberados só se escreve pelo console ou pelo
     // admin. Ler o documento funciona como sonda: só quem está na lista consegue.
     function liberadoTranscricao() {

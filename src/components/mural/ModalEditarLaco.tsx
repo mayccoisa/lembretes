@@ -21,6 +21,8 @@ import {
 } from '../../contracts/laco';
 import { Botao } from '../ui/Botao';
 import { SeletorCorFita } from '../ui/SeletorCorFita';
+import { Seletor } from '../ui/Seletor';
+import type { Pasta } from '../../contracts/pastas';
 import type { UseTranscricao } from '../../hooks/useTranscricao';
 import { BotaoMicrofone, StatusTranscricao } from './MicrofoneCompositor';
 import { CampoTags } from '../ui/CampoTags';
@@ -42,6 +44,8 @@ interface ModalEditarLacoProps {
   transcricao?: UseTranscricao;
   /** Tags em uso no mural, sugeridas no campo de tags (T-3). */
   tagsExistentes?: string[];
+  /** Pastas do mural; com elas o modal mostra o campo Pasta e salva a escolha junto. */
+  pastas?: ReadonlyArray<Pick<Pasta, 'id' | 'nome'>>;
 }
 
 function novoIdItem(): string {
@@ -57,7 +61,9 @@ export function ModalEditarLaco({
   aoFechar,
   transcricao,
   tagsExistentes = [],
+  pastas,
 }: ModalEditarLacoProps) {
+  const [pastaId, setPastaId] = useState<string | null>(laco.pastaId ?? null);
   const [titulo, setTitulo] = useState(laco.titulo);
   const [modo, setModo] = useState<ModoConteudo>(laco.modo);
   const [texto, setTexto] = useState(laco.texto);
@@ -159,6 +165,7 @@ export function ModalEditarLaco({
       lembrarEm: lembrarEm ? new Date(lembrarEm).toISOString() : null,
       recorrencia,
       intervaloRecorrencia,
+      ...(pastas ? { pastaId } : {}),
     });
     aoFechar();
   };
@@ -372,6 +379,22 @@ export function ModalEditarLaco({
               </Botao>
             )}
           </div>
+
+          {pastas && (
+            <div className="flex items-center gap-2">
+              <span className="text-xs font-medium text-ink-secondary celular:text-sm">Pasta</span>
+              <Seletor
+                rotulo="Pasta"
+                valor={pastaId ?? 'sem-pasta'}
+                abrirParaCima
+                opcoes={[
+                  { valor: 'sem-pasta', rotulo: 'Sem pasta' },
+                  ...pastas.map((pasta) => ({ valor: pasta.id, rotulo: pasta.nome })),
+                ]}
+                aoEscolher={(valor) => setPastaId(valor === 'sem-pasta' ? null : valor)}
+              />
+            </div>
+          )}
 
           {microfone && (
             <StatusTranscricao
