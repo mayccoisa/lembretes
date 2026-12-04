@@ -1,4 +1,4 @@
-export const VERSAO_ATUAL_APP = '0.6.0';
+export const VERSAO_ATUAL_APP = '0.7.0';
 export const REPOSITORIO_GITHUB = 'mayccoisa/lembretes';
 
 export interface InfoAtualizacao {

@@ -1,0 +1,53 @@
+import { useEffect, useState } from 'react';
+import { confirmarCaptura, lerCaptura, type RegistroCaptura } from '../services/capturaService';
+
+export type EstadoCaptura =
+  | { fase: 'carregando' }
+  | { fase: 'indisponivel' }
+  | { fase: 'pronta'; registro: RegistroCaptura; miniaturas: string[] };
+
+/** Lê a captura que o service worker guardou e confirma com o comentário. */
+export function useCaptura(id: string | null) {
+  const [estado, setEstado] = useState<EstadoCaptura>({ fase: 'carregando' });
+  const [salvando, setSalvando] = useState(false);
+  const [erro, setErro] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!id) {
+      setEstado({ fase: 'indisponivel' });
+      return;
+    }
+    let vivo = true;
+    let miniaturas: string[] = [];
+    lerCaptura(id)
+      .then((registro) => {
+        if (!vivo) return;
+        if (!registro) {
+          setEstado({ fase: 'indisponivel' });
+          return;
+        }
+        miniaturas = registro.imagens.map((imagem) => URL.createObjectURL(imagem));
+        setEstado({ fase: 'pronta', registro, miniaturas });
+      })
+      .catch(() => vivo && setEstado({ fase: 'indisponivel' }));
+    return () => {
+      vivo = false;
+      for (const url of miniaturas) URL.revokeObjectURL(url);
+    };
+  }, [id]);
+
+  const salvar = async (comentario: string) => {
+    if (!id) return;
+    setSalvando(true);
+    setErro(null);
+    try {
+      await confirmarCaptura(id, comentario.trim());
+      window.location.replace('/app/?aba=entrada');
+    } catch {
+      setErro('Não foi possível guardar no celular. Tente Salvar de novo.');
+      setSalvando(false);
+    }
+  };
+
+  return { estado, salvando, erro, salvar };
+}

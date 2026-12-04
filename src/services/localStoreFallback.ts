@@ -133,7 +133,7 @@ export function fallbackCriarLaco(input: NovoLacoInput): Laco {
 
   if (chave) {
     const existente = todos.find(
-      (l) => l.chaveExterna === chave && l.deletedAt === null && l.estado === 'ativo'
+      (l) => l.chaveExterna === chave && l.deletedAt === null && l.estado !== 'desfeito'
     );
     if (existente) {
       return fallbackAtualizarLaco({
@@ -176,7 +176,7 @@ export function fallbackCriarLaco(input: NovoLacoInput): Laco {
     ocultoAte: null,
     chaveExterna: chave,
     canalOrigem: input.canalOrigem?.trim() || null,
-    estado: 'ativo',
+    estado: input.estado ?? 'ativo',
     desfeitoEm: null,
     createdAt: agora,
     updatedAt: agora,
@@ -221,6 +221,7 @@ export function fallbackAtualizarLaco(input: AtualizarLacoInput): Laco {
     ocultoAte: input.ocultoAte !== undefined ? input.ocultoAte : atual.ocultoAte,
     chaveExterna: input.chaveExterna !== undefined ? input.chaveExterna : atual.chaveExterna,
     canalOrigem: input.canalOrigem !== undefined ? input.canalOrigem : atual.canalOrigem,
+    estado: input.estado ?? atual.estado,
     updatedAt: new Date().toISOString(),
     syncVersion: atual.syncVersion + 1,
   };

@@ -193,6 +193,9 @@ export function useLacos(
   const ativosOutros = ativos.filter((l) => !l.fixado);
   const agendados = listarAgendadosRecorrentes(baseFiltrada, agoraMs);
   const desfeitos = ordenarLacos(baseFiltrada, 'desfeito', agoraMs);
+  // Entrada: capturas do celular esperando triagem; fora de notificação, resumo e widget.
+  const entrada = ordenarLacos(baseFiltrada, 'entrada', agoraMs);
+  const totalEntrada = ordenarLacos(estado.lacos, 'entrada', agoraMs).length;
 
   const todosAtivosVisiveis = ordenarLacos(estado.lacos, 'ativo', agoraMs);
   const todosAgendados = listarAgendadosRecorrentes(estado.lacos, agoraMs);
@@ -287,6 +290,11 @@ export function useLacos(
     await recarregarCacheLacos(true);
   };
 
+  const moverParaMural = async (id: string) => {
+    await atualizarLaco({ id, estado: 'ativo' });
+    await recarregarCacheLacos(true);
+  };
+
   const excluir = async (id: string) => {
     await excluirLaco(id);
     await recarregarCacheLacos(true);
@@ -313,6 +321,9 @@ export function useLacos(
     ativosOutros,
     agendados,
     desfeitos,
+    entrada,
+    totalEntrada,
+    moverParaMural,
     vencendoHoje,
     totalAtivos: todosAtivosVisiveis.length,
     totalAgendados: todosAgendados.length,

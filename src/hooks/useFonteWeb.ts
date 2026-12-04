@@ -4,6 +4,12 @@ import { emWeb } from '../services/plataforma';
 
 export const fonteWebNecessaria = emWeb();
 
+function escoarCapturas(): void {
+  void import('../services/capturaService')
+    .then((m) => m.escoarCapturas())
+    .catch((erro: unknown) => console.warn('Falha ao enviar as capturas do celular', erro));
+}
+
 /** Liga a fonte dos laços do mural web à conta da sessão e desliga ao sair. */
 export function useFonteWeb(uid: string | null): void {
   useEffect(() => {
@@ -11,8 +17,13 @@ export function useFonteWeb(uid: string | null): void {
       encerrarFonteWeb();
       return;
     }
-    void iniciarFonteWeb(uid).catch(() => {});
-    return () => encerrarFonteWeb();
+    // Com a conta pronta, o que o compartilhar guardou no celular segue para a Entrada.
+    void iniciarFonteWeb(uid).then(escoarCapturas, () => {});
+    window.addEventListener('online', escoarCapturas);
+    return () => {
+      window.removeEventListener('online', escoarCapturas);
+      encerrarFonteWeb();
+    };
   }, [uid]);
 }
 

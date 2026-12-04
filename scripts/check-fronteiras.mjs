@@ -46,6 +46,25 @@ for (const arq of [
   }
 }
 
+// O service worker do /app (e tudo o que ele importa) não carrega Firebase nem o mural.
+function importsRelativos(arquivo, vistos = new Set()) {
+  if (vistos.has(arquivo) || !fs.existsSync(arquivo)) return vistos;
+  vistos.add(arquivo);
+  const conteudo = fs.readFileSync(arquivo, 'utf8');
+  for (const [, alvo] of conteudo.matchAll(/(?:from|import)\s*\(?\s*['"](\.[^'"]+)['"]/g)) {
+    const base = path.resolve(path.dirname(arquivo), alvo);
+    const achado = [base, `${base}.ts`, `${base}.tsx`].find((c) => fs.existsSync(c) && fs.statSync(c).isFile());
+    if (achado) importsRelativos(achado, vistos);
+  }
+  return vistos;
+}
+for (const arq of importsRelativos(path.join(ROOT, 'src', 'pwa', 'sw.ts'))) {
+  const conteudo = fs.readFileSync(arq, 'utf8');
+  if (/(?:from|import)\s*\(?\s*['"](?:firebase|@firebase)\//.test(conteudo)) {
+    erros.push(`${path.relative(ROOT, arq)}: o service worker não pode importar Firebase`);
+  }
+}
+
 if (erros.length > 0) {
   console.error('Falha em check:fronteiras:');
   for (const e of erros) console.error(`  * ${e}`);

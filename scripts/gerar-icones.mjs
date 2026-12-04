@@ -188,5 +188,10 @@ fs.writeFileSync(path.join(iconsDir, 'tray-icon.png'), trayRes.png);
 fs.writeFileSync(path.join(iconsDir, 'tray-icon.rgba'), rgbaPuro);
 fs.writeFileSync(path.join(iconsDir, 'icon.ico'), criarIcoDePng(png256, 256));
 fs.writeFileSync(path.join(publicDir, 'favicon.png'), png128);
+// Ícones da PWA do /app (instalar no Android e compartilhar para o Lembretes).
+const pwaDir = path.join(publicDir, 'pwa');
+fs.mkdirSync(pwaDir, { recursive: true });
+fs.writeFileSync(path.join(pwaDir, 'icon-192.png'), renderizarPng(192, true).png);
+fs.writeFileSync(path.join(pwaDir, 'icon-512.png'), renderizarPng(512, true).png);
 
 console.log('Icones circulares monoline e tray-icon gerados com sucesso.');

@@ -11,11 +11,9 @@ import { emAmbienteTauri } from './tauriBridge';
 
 const CHAVE_NOVIDADES_LOCAL = 'lembretes:pos-atualizacao:v1';
 
-export const NOTAS_VERSAO_ATUAL = `### Novo na v0.6.0
-* **Sua ordem no mural:** arraste um cartão para onde quiser e ele fica lá. Editar não joga mais o cartão para o topo. Pelo teclado, Alt + setas move uma posição.
-* **Tags:** escreva #mercado no texto ou use o campo de tags. A barra acima do mural filtra por tag, e Gerenciar tags renomeia e apaga.
-* **Conta à vista:** escolha entre entrar, criar conta ou continuar neste computador, e veja o estado da sincronização ao lado de Conectado.
-* **Abre mais rápido:** partes que você não usa ao abrir só carregam quando precisam.`;
+export const NOTAS_VERSAO_ATUAL = `### Novo na v0.7.0
+* **Entrada:** o que você guarda pelo celular chega numa aba própria, separada do mural do dia. Cada item tem **Mover para o mural** para quando você decidir o que fazer com ele.
+* **Guardar pelo celular:** no Android, instale o Lembretes pelo Chrome em /app e ele aparece no menu Compartilhar. Link, print ou texto chegam com o seu comentário, e uma #tag no comentário vira tag.`;
 
 interface GithubReleasePayload {
   tag_name?: string;

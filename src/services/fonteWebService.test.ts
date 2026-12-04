@@ -28,6 +28,7 @@ vi.mock('./sincronizacaoService', () => ({
   recursos: () => ({ banco: {}, storage: {} }),
   paraRemoto: (laco: Laco, imagem: unknown) => ({ ...laco, imagem }),
   remotoSchema: { safeParse: (dados: unknown) => ({ success: true, data: dados }) },
+  deRemoto: ({ imagem: _imagem, revisao: _revisao, ...dados }: Record<string, unknown>) => dados,
   tiposImagem: { png: 'image/png' },
 }));
 vi.mock('./localStoreFallback', () => ({

@@ -4,7 +4,7 @@ import {
 import { connectStorageEmulator, deleteObject, getBytes, getStorage, ref, uploadBytes } from 'firebase/storage';
 import { z } from 'zod';
 import { normalizarListaTags } from '../contracts/tags';
-import type { Laco } from '../contracts/laco';
+import type { EstadoLaco, Laco } from '../contracts/laco';
 import { obterAppDaConta, usarEmulador } from './contaService';
 import {
   tauriAplicarLacoRemoto, tauriLerImagemSincronizacao, tauriListarParaSincronizar, tauriSalvarImagem,
@@ -28,6 +28,8 @@ export const remotoSchema = z.object({
   intervaloRecorrencia: z.number().int().positive(), ocultoAte: dataIso.nullable(),
   chaveExterna: z.string().nullable(), canalOrigem: z.string().nullable(),
   estado: z.enum(['ativo', 'desfeito']), desfeitoEm: dataIso.nullable(),
+  // Laço na Entrada vai como ativo + entrada: o desktop v0.6.0 só conhece ativo e desfeito.
+  entrada: z.boolean().optional(),
   createdAt: dataIso, updatedAt: dataIso, deletedAt: dataIso.nullable(), syncVersion: z.number().int().positive(),
 });
 type Remoto = z.infer<typeof remotoSchema>;
@@ -74,7 +76,15 @@ export function paraRemoto(local: Laco, imagem: ImagemRemota | null): Remoto {
     ...local, titulo: '', texto: '', itens: [], imagemNome: null, chaveExterna: null, canalOrigem: null,
     lembrarEm: null, ocultoAte: null, recorrencia: null, tags: [],
   } : local;
-  return remotoSchema.parse({ ...conteudo, imagem, revisao: crypto.randomUUID() });
+  const { estado, ...resto } = conteudo;
+  const marca = estado === 'entrada' ? { estado: 'ativo', entrada: true } : { estado };
+  return remotoSchema.parse({ ...resto, ...marca, imagem, revisao: crypto.randomUUID() });
+}
+
+/** Inverso de paraRemoto: devolve os campos do laço local, com a Entrada de volta no estado. */
+export function deRemoto(remoto: Remoto): Omit<Remoto, 'imagem' | 'revisao' | 'entrada' | 'estado'> & { estado: EstadoLaco } {
+  const { imagem: _imagem, revisao: _revisao, entrada, estado, ...dados } = remoto;
+  return { ...dados, estado: entrada && estado === 'ativo' ? 'entrada' : estado };
 }
 
 function lerRemoto(id: string, dados: unknown): Remoto {
@@ -147,7 +157,8 @@ export async function sincronizarLembretes(uid: string, signal: AbortSignal) {
         precisaRepetir ||= !gravou;
       } else if (remoto && (!local || (!local.deletedAt && remoto.deletedAt)
         || (local.updatedAt !== remoto.updatedAt || local.syncVersion !== remoto.syncVersion) && !local.deletedAt)) {
-        const { imagem, revisao: _revisao, ...dados } = remoto;
+        const { imagem } = remoto;
+        const dados = deRemoto(remoto);
         const imagemUrl = imagem && !remoto.deletedAt
           ? await salvarImagemBaixada(await getBytes(referenciaImagem(storage, uid, id, imagem)), imagem.extensao)
           : null;

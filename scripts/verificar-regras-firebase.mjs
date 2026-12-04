@@ -47,7 +47,7 @@ function cabecalhosStorage(conta) {
   return conta ? { Authorization: `Firebase ${conta.idToken}` } : {};
 }
 
-function subirImagem(nome, conta, contentType = 'image/png') {
+function subirImagem(nome, conta, contentType = 'image/png', corpo = png) {
   const boundary = 'verificacao-lembretes';
   const metadata = JSON.stringify({ name: nome, contentType });
   const inicio = `--${boundary}\r\nContent-Type: application/json; charset=utf-8\r\n\r\n${metadata}\r\n--${boundary}\r\nContent-Type: ${contentType}\r\n\r\n`;
@@ -58,7 +58,7 @@ function subirImagem(nome, conta, contentType = 'image/png') {
       'X-Goog-Upload-Protocol': 'multipart',
       'Content-Type': `multipart/related; boundary=${boundary}`,
     },
-    body: Buffer.concat([Buffer.from(inicio), png, Buffer.from(`\r\n--${boundary}--`)]),
+    body: Buffer.concat([Buffer.from(inicio), corpo, Buffer.from(`\r\n--${boundary}--`)]),
   });
 }
 
@@ -71,6 +71,10 @@ const urlImagem = `${storage}/${encodeURIComponent(imagem)}`;
 await temStatus(await subirImagem(`${pastaImagens}/alheio`, outraConta), 403, 'upload por outra conta');
 await temStatus(await subirImagem(`${pastaImagens}/texto`, dona, 'text/plain'), 403, 'upload fora de imagem');
 await temStatus(await subirImagem(imagem, dona), 200, 'upload da dona');
+// Captura pelo celular: foto comum passa, arquivo acima de 10 MB é negado.
+const comTamanho = (bytes) => Buffer.concat([png, Buffer.alloc(bytes - png.length)]);
+await temStatus(await subirImagem(`${pastaImagens}/foto-2mb`, dona, 'image/png', comTamanho(2 * 1024 * 1024)), 200, 'upload de 2 MB');
+await temStatus(await subirImagem(`${pastaImagens}/foto-11mb`, dona, 'image/png', comTamanho(11 * 1024 * 1024)), 403, 'upload acima de 10 MB');
 
 const download = await fetch(`${urlImagem}?alt=media`, { headers: cabecalhosStorage(dona) });
 assert.equal(download.status, 200, 'download da dona');

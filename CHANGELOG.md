@@ -2,6 +2,16 @@
 
 Todas as mudanças relevantes para quem usa o **Lembretes** ficam registradas aqui.
 
+## [0.7.0] · 2026-12-04
+
+### Adicionado
+* **Guardar pelo celular:** no Android, abra o Lembretes no Chrome em `/app`, entre com a sua conta e instale o app pelo menu do Chrome. A partir daí, **Lembretes** aparece no menu **Compartilhar**: mande um link, um print ou um texto, escreva um comentário e toque em **Salvar**. Uma `#tag` no comentário vira tag. Várias imagens de uma vez viram um laço para cada uma, todos com o mesmo comentário.
+* **Funciona sem internet:** o que você guarda sem conexão, ou antes de entrar na conta, fica no celular e sobe sozinho quando a rede e a conta voltarem.
+* **Entrada:** o que chega pelo celular cai numa aba própria, separada do mural do dia, sem aviso nem contagem no lacinho. Cada item tem **Mover para o mural**, para quando você decidir o que fazer com ele. A aba só aparece quando há algo nela.
+
+### Melhorado
+* Imagens enviadas para a conta passam a ter limite de 10 MB cada.
+
 ## [0.6.0] · 2026-12-01
 
 ### Adicionado

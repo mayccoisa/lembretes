@@ -36,7 +36,12 @@ import { mesmaTag } from './contracts/tags';
 import { usePreferencias } from './hooks/usePreferencias';
 import { recursosDaPlataforma } from './services/plataforma';
 
-type AbaMural = 'ativo' | 'agendado' | 'desfeito';
+type AbaMural = 'entrada' | 'ativo' | 'agendado' | 'desfeito';
+
+function abaInicial(): AbaMural {
+  if (typeof window === 'undefined') return 'ativo';
+  return new URLSearchParams(window.location.search).get('aba') === 'entrada' ? 'entrada' : 'ativo';
+}
 const recursos = recursosDaPlataforma();
 // Modais carregam sob demanda: nenhum aparece na primeira pintura do mural (orçamento de boot).
 const ModalConfigAtalho = lazy(() => import('./components/mural/ModalConfigAtalho').then((m) => ({ default: m.ModalConfigAtalho })));
@@ -46,6 +51,7 @@ const ModalImagem = lazy(() => import('./components/mural/ModalImagem').then((m)
 const ModalMelhoriasVersao = lazy(() => import('./components/mural/ModalMelhoriasVersao').then((m) => ({ default: m.ModalMelhoriasVersao })));
 const ModalNotificacoesHoje = lazy(() => import('./components/mural/ModalNotificacoesHoje').then((m) => ({ default: m.ModalNotificacoesHoje })));
 const DedoFlutuanteWidget = lazy(() => import('./components/widget/DedoFlutuanteWidget').then((m) => ({ default: m.DedoFlutuanteWidget })));
+const ListaEntrada = lazy(() => import('./components/mural/ListaEntrada'));
 const FluxoConta = lazy(() => import('./components/conta/FluxoConta'));
 const contaDisponivel = Boolean(import.meta.env.VITE_FIREBASE_PROJECT_ID && import.meta.env.VITE_FIREBASE_API_KEY)
   || (import.meta.env.DEV && import.meta.env.VITE_FIREBASE_EMULADOR === 'true');
@@ -75,7 +81,7 @@ function detectarModoJanelaWidget(): boolean {
 export function App() {
   const modoJanelaWidget = detectarModoJanelaWidget();
   const [busca, setBusca] = useState('');
-  const [aba, setAba] = useState<AbaMural>('ativo');
+  const [aba, setAba] = useState<AbaMural>(abaInicial);
   const [ultimaCaptura, setUltimaCaptura] = useState(0);
   const [somenteHoje, setSomenteHoje] = useState(false);
   const [faixaHojeDispensada, setFaixaHojeDispensada] = useState(false);
@@ -223,6 +229,9 @@ export function App() {
                 if (nova !== 'ativo') setSomenteHoje(false);
               }}
               opcoes={[
+                ...(lacos.totalEntrada > 0 || aba === 'entrada'
+                  ? [{ id: 'entrada' as const, rotulo: 'Entrada', contador: lacos.totalEntrada }]
+                  : []),
                 { id: 'ativo', rotulo: 'Ativos', contador: lacos.totalAtivos },
                 ...(lacos.totalAgendados > 0 || aba === 'agendado'
                   ? [
@@ -432,6 +441,30 @@ export function App() {
               </p>
             </div>
           )
+        ) : aba === 'entrada' ? (
+          <Suspense fallback={null}>
+            <ListaEntrada
+              lacos={lacos.entrada}
+              cartao={(laco) => (
+                <CartaoLaco
+                  key={laco.id}
+                  laco={laco}
+                  aoDesfazer={async (id) => {
+                    await lacos.desfazer(id, prefs.somAtivo);
+                  }}
+                  aoReamarrar={async (id) => {
+                    await lacos.reamarrar(id, prefs.somAtivo);
+                  }}
+                  aoMoverParaMural={lacos.moverParaMural}
+                  aoExcluir={lacos.excluir}
+                  aoAlternarFixado={lacos.alternarFixado}
+                  aoAlternarItemChecklist={lacos.alternarItemChecklist}
+                  aoEditar={setLacoEditando}
+                  aoAmpliarImagem={(url, titulo) => setImagemAmpliada({ url, titulo })}
+                />
+              )}
+            />
+          </Suspense>
         ) : aba === 'agendado' ? (
           lacos.agendados.length > 0 ? (
             <section aria-label="Laços recorrentes aguardando próximo ciclo" className="space-y-3">

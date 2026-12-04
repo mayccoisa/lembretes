@@ -120,7 +120,7 @@ pub fn aplicar_laco_remoto(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::db::{criar_laco, excluir_laco, migrar, registrar_notificacao_local, NovoLacoInput};
+    use crate::db::{atualizar_laco, criar_laco, excluir_laco, migrar, registrar_notificacao_local, AtualizarLacoInput, NovoLacoInput};
 
     #[test]
     fn vincular_banco_antigo_preserva_dados_e_faz_backup_incluindo_wal() {
@@ -223,5 +223,38 @@ mod tests {
         assert_eq!(linhas[0].notificado_em.as_deref(), Some(horario));
         assert_eq!(linhas[0].sync_version, local.sync_version);
         assert_eq!(linhas[0].updated_at, local.updated_at);
+    }
+
+    #[test]
+    fn laco_da_entrada_volta_igual_e_fica_fora_do_que_e_ativo() {
+        let conn = Connection::open_in_memory().unwrap();
+        migrar(&conn).unwrap();
+        let horario = "2026-11-25T12:00:00Z";
+        let novo = serde_json::from_value::<NovoLacoInput>(serde_json::json!({
+            "titulo": "Do celular", "lembrarEm": horario, "estado": "entrada",
+            "canalOrigem": "android-compartilhar", "chaveExterna": "captura:abc:0"
+        }))
+        .unwrap();
+        let local = criar_laco(&conn, novo).unwrap();
+        assert_eq!(local.estado, "entrada");
+        vincular_conta(&conn, "dona").unwrap();
+        let mut remoto = local.clone();
+        remoto.sync_version += 1;
+        remoto.titulo = "Do celular revisado".into();
+        assert!(aplicar_laco_remoto(&conn, "dona", remoto, Some(local.sync_version), Some(local.updated_at.clone())).unwrap());
+        let linhas = listar_para_sincronizar(&conn, "dona").unwrap();
+        assert_eq!(linhas[0].estado, "entrada");
+        // Fora das consultas de ativo: não notifica.
+        assert!(!registrar_notificacao_local(&conn, &local.id, horario, horario).unwrap());
+        // Mesma chave externa atualiza em vez de duplicar.
+        let repetido = serde_json::from_value::<NovoLacoInput>(serde_json::json!({
+            "titulo": "Do celular", "estado": "entrada", "chaveExterna": "captura:abc:0"
+        }))
+        .unwrap();
+        assert_eq!(criar_laco(&conn, repetido).unwrap().id, local.id);
+        let mover = serde_json::from_value::<AtualizarLacoInput>(serde_json::json!({ "id": local.id, "estado": "ativo" })).unwrap();
+        assert_eq!(atualizar_laco(&conn, mover).unwrap().estado, "ativo");
+        let invalido = serde_json::from_value::<AtualizarLacoInput>(serde_json::json!({ "id": local.id, "estado": "entrada" })).unwrap();
+        assert!(atualizar_laco(&conn, invalido).is_err());
     }
 }

@@ -65,3 +65,20 @@ describe('recarregarCacheLacos · abertura do app', () => {
     expect(lerEstadoCacheLacos().carregado).toBe(true);
   });
 });
+
+describe('Entrada · capturas do celular', () => {
+  it('fica fora dos ativos e Mover para o mural passa o laço a ativo', async () => {
+    const { fallbackCriarLaco, fallbackListarLacos, fallbackResetarParaTeste } = await import('../services/localStoreFallback');
+    const { atualizarLaco, listarVencendoHoje, ordenarLacos } = await import('../services/lacosService');
+    fallbackResetarParaTeste(true);
+    const capturado = fallbackCriarLaco({ texto: 'leite', estado: 'entrada', lembrarEm: new Date().toISOString() });
+    const todos = fallbackListarLacos();
+    expect(ordenarLacos(todos, 'ativo').map(({ id }) => id)).not.toContain(capturado.id);
+    expect(ordenarLacos(todos, 'entrada').map(({ id }) => id)).toEqual([capturado.id]);
+    expect(listarVencendoHoje(todos)).toHaveLength(0);
+
+    const movido = await atualizarLaco({ id: capturado.id, estado: 'ativo' });
+    expect(movido.estado).toBe('ativo');
+    expect(ordenarLacos(fallbackListarLacos(), 'entrada')).toHaveLength(0);
+  });
+});

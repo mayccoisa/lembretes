@@ -64,6 +64,9 @@ pub struct NovoLacoInput {
     pub intervalo_recorrencia: Option<i64>,
     pub chave_externa: Option<String>,
     pub canal_origem: Option<String>,
+    /// "entrada" para a captura pelo celular; ausente vale "ativo".
+    #[serde(default)]
+    pub estado: Option<String>,
 }
 
 fn deserializar_anulavel<'de, D>(deserializer: D) -> Result<Option<Option<String>>, D::Error>
@@ -104,6 +107,9 @@ pub struct AtualizarLacoInput {
     pub chave_externa: Option<Option<String>>,
     #[serde(default, deserialize_with = "deserializar_anulavel")]
     pub canal_origem: Option<Option<String>>,
+    /// Só aceita "ativo": tira o laço da Entrada e leva ao mural.
+    #[serde(default)]
+    pub estado: Option<String>,
 }
 
 pub fn abrir_banco(caminho: &Path) -> Result<Connection, String> {
@@ -316,7 +322,7 @@ pub fn criar_laco(conn: &Connection, input: NovoLacoInput) -> Result<Laco, Strin
     if let Some(ref chave) = chave_limpa {
         let existente_id: Option<String> = conn
             .query_row(
-                "SELECT id FROM lacos WHERE chave_externa = ?1 AND estado = 'ativo' AND deleted_at IS NULL LIMIT 1",
+                "SELECT id FROM lacos WHERE chave_externa = ?1 AND estado IN ('ativo', 'entrada') AND deleted_at IS NULL LIMIT 1",
                 params![chave],
                 |r| r.get(0),
             )
@@ -345,6 +351,7 @@ pub fn criar_laco(conn: &Connection, input: NovoLacoInput) -> Result<Laco, Strin
                     oculto_ate: None,
                     chave_externa: Some(Some(chave.clone())),
                     canal_origem: input.canal_origem.map(Some),
+                    estado: None,
                 },
             );
         }
@@ -366,6 +373,11 @@ pub fn criar_laco(conn: &Connection, input: NovoLacoInput) -> Result<Laco, Strin
     let fixado_int: i64 = if input.fixado.unwrap_or(false) { 1 } else { 0 };
     let tags_json = serde_json::to_string(&input.tags.clone().unwrap_or_default()).map_err(|e| e.to_string())?;
     let intervalo = input.intervalo_recorrencia.unwrap_or(1).max(1);
+    let estado_novo = match input.estado.as_deref() {
+        None | Some("ativo") => "ativo",
+        Some("entrada") => "entrada",
+        Some(outro) => return Err(format!("Estado inicial invalido: {outro}")),
+    };
     let canal_limpo = input
         .canal_origem
         .map(|s| s.trim().to_string())
@@ -381,7 +393,7 @@ pub fn criar_laco(conn: &Connection, input: NovoLacoInput) -> Result<Laco, Strin
             ?1, ?2, ?3, ?4, ?5, ?6,
             ?7, ?8, ?9, ?10, NULL,
             ?11, ?12, NULL, ?13, ?14,
-            'ativo', NULL, ?15, ?15, NULL, 1, ?16, ?17
+            ?18, NULL, ?15, ?15, NULL, 1, ?16, ?17
         )",
         params![
             id,
@@ -400,7 +412,8 @@ pub fn criar_laco(conn: &Connection, input: NovoLacoInput) -> Result<Laco, Strin
             canal_limpo,
             agora,
             input.ordem,
-            tags_json
+            tags_json,
+            estado_novo
         ],
     )
     .map_err(|e| format!("Falha ao inserir laco: {e}"))?;
@@ -474,6 +487,11 @@ pub fn atualizar_laco(conn: &Connection, input: AtualizarLacoInput) -> Result<La
     };
     let tags_json = serde_json::to_string(&input.tags.clone().unwrap_or(atual.tags))
         .map_err(|e| e.to_string())?;
+    let estado = match input.estado.as_deref() {
+        None => atual.estado.clone(),
+        Some("ativo") => "ativo".to_string(),
+        Some(outro) => return Err(format!("Estado invalido para atualizar: {outro}")),
+    };
 
     conn.execute(
         "UPDATE lacos SET
@@ -495,7 +513,8 @@ pub fn atualizar_laco(conn: &Connection, input: AtualizarLacoInput) -> Result<La
             updated_at = ?16,
             sync_version = sync_version + 1,
             ordem = ?18,
-            tags_json = ?19
+            tags_json = ?19,
+            estado = ?20
          WHERE id = ?17 AND deleted_at IS NULL",
         params![
             titulo,
@@ -516,7 +535,8 @@ pub fn atualizar_laco(conn: &Connection, input: AtualizarLacoInput) -> Result<La
             agora,
             input.id,
             ordem,
-            tags_json
+            tags_json,
+            estado
         ],
     )
     .map_err(|e| format!("Falha ao atualizar laco: {e}"))?;
@@ -719,6 +739,7 @@ mod tests {
                 intervalo_recorrencia: Some(1),
                 chave_externa: Some("slack:canal-comercial:demanda-1".to_string()),
                 canal_origem: Some("Slack".to_string()),
+                estado: None,
             },
         )
         .expect("criar laco recorrente");
@@ -742,6 +763,7 @@ mod tests {
                 intervalo_recorrencia: Some(1),
                 chave_externa: Some("slack:canal-comercial:demanda-1".to_string()),
                 canal_origem: Some("Slack".to_string()),
+                estado: None,
             },
         )
         .expect("upsert por chave_externa");

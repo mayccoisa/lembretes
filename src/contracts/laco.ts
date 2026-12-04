@@ -2,7 +2,8 @@ export type CorFita = 'carmim' | 'ambar' | 'salvia' | 'ceu' | 'lavanda' | 'pesse
 
 export type ModoConteudo = 'texto' | 'checklist';
 
-export type EstadoLaco = 'ativo' | 'desfeito';
+/** 'entrada': capturado pelo celular, espera triagem antes de ir para o mural. */
+export type EstadoLaco = 'ativo' | 'desfeito' | 'entrada';
 
 export type RecorrenciaLaco =
   | 'diaria'
@@ -63,6 +64,8 @@ export interface NovoLacoInput {
   intervaloRecorrencia?: number;
   chaveExterna?: string | null;
   canalOrigem?: string | null;
+  /** Captura pelo celular nasce na Entrada; o padrão é o mural. */
+  estado?: 'ativo' | 'entrada';
 }
 
 export interface AtualizarLacoInput {
@@ -84,6 +87,8 @@ export interface AtualizarLacoInput {
   ocultoAte?: string | null;
   chaveExterna?: string | null;
   canalOrigem?: string | null;
+  /** Só sai da Entrada para o mural; desfazer e reamarrar têm comando próprio. */
+  estado?: 'ativo';
 }
 
 export const CORES_FITA: ReadonlyArray<{ id: CorFita; rotulo: string }> = [

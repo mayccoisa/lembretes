@@ -2,7 +2,8 @@
 import { describe, expect, it, vi } from 'vitest';
 import type { Laco } from '../contracts/laco';
 import { criarConta, entrarNaConta, observarConta, sairDaConta } from './contaService';
-import { sincronizarLembretes } from './sincronizacaoService';
+import { z } from 'zod';
+import { deRemoto, paraRemoto, remotoSchema, sincronizarLembretes } from './sincronizacaoService';
 
 const dispositivos = vi.hoisted(() => ({
   atual: [] as Laco[],
@@ -77,4 +78,34 @@ describe.skipIf(import.meta.env.VITE_FIREBASE_EMULADOR !== 'true')('sincronizaç
       await sairDaConta();
     }
   }, 25_000);
+});
+
+function lacoDaEntrada(): Laco {
+  const agora = new Date().toISOString();
+  return {
+    id: crypto.randomUUID(), titulo: 'Do celular', modo: 'texto', texto: 'leite', itens: [], corFita: 'carmim',
+    imagemUrl: null, imagemNome: null, fixado: false, ordem: null, tags: ['mercado'], lembrarEm: null,
+    notificadoEm: null, recorrencia: null, intervaloRecorrencia: 1, ocultoAte: null,
+    chaveExterna: 'captura:abc:0', canalOrigem: 'android-compartilhar', estado: 'entrada',
+    desfeitoEm: null, createdAt: agora, updatedAt: agora, deletedAt: null, syncVersion: 1,
+  };
+}
+
+describe('Entrada no documento remoto', () => {
+  it('grava ativo + entrada e volta como entrada', () => {
+    const local = lacoDaEntrada();
+    const remoto = paraRemoto(local, null);
+    expect(remoto.estado).toBe('ativo');
+    expect(remoto.entrada).toBe(true);
+    expect(deRemoto(remoto).estado).toBe('entrada');
+    const ativo = paraRemoto({ ...local, estado: 'ativo' }, null);
+    expect(ativo.entrada).toBeUndefined();
+    expect(deRemoto(ativo).estado).toBe('ativo');
+  });
+
+  it('o schema da v0.6.0, sem o campo entrada, ainda lê o documento', () => {
+    const antigo = remotoSchema.omit({ entrada: true }).extend({ estado: z.enum(['ativo', 'desfeito']) });
+    const documento = JSON.parse(JSON.stringify(paraRemoto(lacoDaEntrada(), null)));
+    expect(antigo.safeParse(documento).success).toBe(true);
+  });
 });

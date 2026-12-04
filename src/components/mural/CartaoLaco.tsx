@@ -25,6 +25,8 @@ interface CartaoLacoProps {
   aoDesfazer: (id: string) => Promise<void>;
   aoReamarrar: (id: string) => Promise<void>;
   aoTrazerParaHoje?: (id: string) => Promise<void>;
+  /** Só na aba Entrada: leva a captura do celular para o mural. */
+  aoMoverParaMural?: (id: string) => Promise<void>;
   aoExcluir: (id: string) => Promise<void>;
   aoAlternarFixado: (laco: Laco) => Promise<void>;
   aoAlternarItemChecklist: (laco: Laco, itemId: string) => Promise<void>;
@@ -48,6 +50,7 @@ export function CartaoLaco({
   aoDesfazer,
   aoReamarrar,
   aoTrazerParaHoje,
+  aoMoverParaMural,
   aoExcluir,
   aoAlternarFixado,
   aoAlternarItemChecklist,
@@ -60,6 +63,7 @@ export function CartaoLaco({
 
   const estaAgendado = lacoEstaOcultoAteProximoCiclo(laco);
   const estaAtivo = laco.estado === 'ativo' && !estaAgendado;
+  const naEntrada = laco.estado === 'entrada';
   const vencido =
     estaAtivo && Boolean(laco.lembrarEm && new Date(laco.lembrarEm).getTime() <= Date.now());
   const recTexto = rotuloRecorrencia(laco.recorrencia, laco.intervaloRecorrencia);
@@ -74,7 +78,7 @@ export function CartaoLaco({
   return (
     <article
       onClick={() => {
-        if ((estaAtivo || estaAgendado) && !saindo) aoEditar(laco);
+        if ((estaAtivo || estaAgendado || naEntrada) && !saindo) aoEditar(laco);
       }}
       style={{
         backgroundColor: `var(--fita-${laco.corFita}-bg)`,
@@ -82,7 +86,7 @@ export function CartaoLaco({
         boxShadow: 'var(--shadow-card)',
       }}
       className={`group relative flex flex-col rounded-2xl border transition-all duration-200 overflow-hidden ${
-        estaAtivo || estaAgendado ? 'cursor-pointer hover:-translate-y-0.5' : 'opacity-85'
+        estaAtivo || estaAgendado || naEntrada ? 'cursor-pointer hover:-translate-y-0.5' : 'opacity-85'
       } ${saindo ? 'scale-95 opacity-0' : 'scale-100 opacity-100'}`}
     >
       <div
@@ -255,6 +259,27 @@ export function CartaoLaco({
                 }
               >
                 <Pin className="h-3.5 w-3.5" />
+              </Botao>
+            </>
+          ) : laco.estado === 'entrada' ? (
+            <>
+              {aoMoverParaMural && (
+                <Botao
+                  variante="suave"
+                  onClick={() => void aoMoverParaMural(laco.id)}
+                  title="Levar este laço para os ativos do mural"
+                >
+                  <span>Mover para o mural</span>
+                </Botao>
+              )}
+              <Botao
+                variante="perigo"
+                apenasIcone
+                aria-label="Excluir definitivamente"
+                title="Excluir definitivamente"
+                onClick={() => void aoExcluir(laco.id)}
+              >
+                <Trash2 className="h-3.5 w-3.5" />
               </Botao>
             </>
           ) : estaAgendado ? (

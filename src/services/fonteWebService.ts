@@ -4,7 +4,7 @@ import type { Laco } from '../contracts/laco';
 import { publicarEstadoFonteWeb, registrarNovaTentativaFonteWeb } from './estadoFonteWeb';
 import { definirArmazemLacos } from './localStoreFallback';
 import { normalizarListaTags } from '../contracts/tags';
-import { paraRemoto, recursos, remotoSchema, tiposImagem, type ImagemRemota } from './sincronizacaoService';
+import { deRemoto, paraRemoto, recursos, remotoSchema, tiposImagem, type ImagemRemota } from './sincronizacaoService';
 
 /**
  * Fonte dos laços no mural web: o Firestore e o Storage da conta logada, no mesmo
@@ -114,8 +114,41 @@ function lerPendentes(uid: string): PendenteGuardado[] {
   }
 }
 
+const esperasEnvio = new Set<() => void>();
+
+/**
+ * Resolve quando o laço sai da fila de pendentes (gravado na conta, anexo incluído) e
+ * rejeita quando a gravação ou o anexo falha. Sem fonte web ativa, rejeita na hora.
+ */
+export function aguardarEnvio(lacoId: string): Promise<void> {
+  return new Promise<void>((resolver, rejeitar) => {
+    const conferir = (): boolean => {
+      const ativa = fonte;
+      if (!ativa) {
+        rejeitar(new Error('A conta não está aberta neste aparelho.'));
+        return true;
+      }
+      if (ativa.imagensComFalha.has(lacoId) || ativa.gravacoesComFalha.has(lacoId)) {
+        rejeitar(new Error('Não foi possível enviar o laço para a conta.'));
+        return true;
+      }
+      if (!ativa.pendentes.has(lacoId)) {
+        resolver();
+        return true;
+      }
+      return false;
+    };
+    if (conferir()) return;
+    const espera = () => {
+      if (conferir()) esperasEnvio.delete(espera);
+    };
+    esperasEnvio.add(espera);
+  });
+}
+
 function publicar(ativa: FonteAtiva): void {
   if (fonte !== ativa) return;
+  for (const espera of [...esperasEnvio]) espera();
   publicarEstadoFonteWeb({
     pendentes: ativa.pendentes.size,
     imagensComFalha: new Set(ativa.imagensComFalha),
@@ -256,7 +289,8 @@ export function iniciarFonteWeb(uid: string): Promise<void> {
       }
       const lido = remotoSchema.safeParse(mudanca.doc.data());
       if (!lido.success || lido.data.id !== id) continue;
-      const { imagem, revisao: _revisao, ...dados } = lido.data;
+      const { imagem } = lido.data;
+      const dados = deRemoto(lido.data);
       const conhecido = ativa.anexos.get(id);
       let imagemUrl: string | null = null;
       if (imagem && !dados.deletedAt) {

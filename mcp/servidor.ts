@@ -69,7 +69,7 @@ const lacoSchema = z.object({
   ocultoAte: z.string().nullable(),
   chaveExterna: z.string().nullable(),
   canalOrigem: z.string().nullable(),
-  estado: z.enum(['ativo', 'desfeito']),
+  estado: z.enum(['ativo', 'desfeito', 'entrada']),
   desfeitoEm: z.string().nullable(),
   createdAt: z.string(),
   updatedAt: z.string(),
