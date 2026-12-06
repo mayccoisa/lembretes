@@ -37,7 +37,7 @@ export function FormularioConta({ dados }: { dados: ReturnType<typeof useConta> 
   return (
     <form onSubmit={enviar} aria-busy={ocupado} aria-labelledby="entrada-conta-titulo" className="space-y-4">
       <div className="space-y-2">
-        <label htmlFor="conta-email" className="block text-sm font-semibold">E-mail</label>
+        <label htmlFor="conta-email" className="block text-sm font-medium">E-mail</label>
         <CampoTexto ref={campoEmail} id="conta-email" name="email" type="email" autoComplete="username"
           className="border-ink-muted! focus-within:border-brand!"
           required value={email} onChange={(evento) => setEmail(evento.target.value)}
@@ -46,7 +46,7 @@ export function FormularioConta({ dados }: { dados: ReturnType<typeof useConta> 
       {acao !== 'redefinir' && (
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <label htmlFor="conta-senha" className="text-sm font-semibold">Senha</label>
+            <label htmlFor="conta-senha" className="text-sm font-medium">Senha</label>
             {acao === 'entrar' && (
               <Botao variante="fantasma" disabled={ocupado} onClick={() => mudarAcao('redefinir')}>Esqueci a senha</Botao>
             )}
@@ -72,7 +72,7 @@ export function FormularioConta({ dados }: { dados: ReturnType<typeof useConta> 
         </div>
       )}
       {aviso && <p role="status" className="rounded-lg bg-subtle p-3 text-xs text-ink-secondary">{aviso}</p>}
-      <Botao type="submit" variante="contraste" disabled={ocupado} className="w-full justify-center">
+      <Botao type="submit" variante="primario" disabled={ocupado} tamanho="amplo" className="w-full justify-center">
         {ocupado ? texto.andamento : texto.acao}
         {ocupado ? <LoaderCircle aria-hidden="true" className="h-4 w-4 motion-safe:animate-spin" /> : <ArrowRight aria-hidden="true" className="h-4 w-4" />}
       </Botao>

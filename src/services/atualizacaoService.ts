@@ -11,7 +11,10 @@ import { emAmbienteTauri } from './tauriBridge';
 
 const CHAVE_NOVIDADES_LOCAL = 'lembretes:pos-atualizacao:v1';
 
-export const NOTAS_VERSAO_ATUAL = `### Novo na v0.11.0
+export const NOTAS_VERSAO_ATUAL = `### Novo na v0.11.1
+* **Tela de entrada nova:** uma coluna só, com a logo, um título curto e **Entrar** na cor da marca.
+
+### Da v0.11.0
 * **Atalho em barrinha:** o atalho flutuante virou uma barrinha com alça para arrastar, a logo, os laços de hoje (ou os atrasados, em vermelho) e o total. Um clique abre o mural já em Hoje. O círculo antigo continua em **Formato do atalho**.
 * **Logo nova:** o laço cheio no ladrilho carmim, no app, no ícone do Windows e na bandeja.`;
 

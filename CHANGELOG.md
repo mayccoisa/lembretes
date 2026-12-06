@@ -2,6 +2,11 @@
 
 Todas as mudanças relevantes para quem usa o **Lembretes** ficam registradas aqui.
 
+## [0.11.1] · 2026-12-06
+
+### Melhorado
+* **Tela de entrada nova:** uma coluna só, no centro, com a logo, um título curto e os botões. **Entrar** ganhou a cor da marca, e o bloco rosa com cartões de exemplo saiu. No celular os botões continuam embaixo, perto do polegar. Os formulários de entrar, criar conta e redefinir senha seguem o mesmo visual.
+
 ## [0.11.0] · 2026-12-06
 
 ### Novo
