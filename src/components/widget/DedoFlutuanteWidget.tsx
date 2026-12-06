@@ -1,9 +1,11 @@
-import { Check, CircleAlert, LoaderCircle } from 'lucide-react';
-import { useEffect, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
+import { Check, CircleAlert, LoaderCircle, Mic } from 'lucide-react';
+import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
 import type { EtapaTranscricao } from '../../contracts/transcricao';
 import { MS_CLIQUE_LONGO, proximoGesto, type EfeitoGesto, type EventoGesto, type EstadoGesto } from '../../contracts/vozRapida';
 import type { TomBotaoAtalho } from '../../hooks/usePreferencias';
 import { IconeLacinhoDiscreto } from '../arte/IconeLacinhoDiscreto';
+import { LogoLembretes } from '../arte/LogoLembretes';
+import { pilulaDaBarrinha, type AparenciaAtalho } from '../../contracts/pilulaBarrinha';
 import { coresBolinhaVidro, type Rgb } from '../../theme/corAdaptativa';
 
 /** Voz sem abrir o mural (Fatia 4): o dedo grava no clique longo e mostra o estado. */
@@ -58,6 +60,10 @@ function textoDaVoz(voz: VozNoDedo): string | null {
 interface DedoFlutuanteWidgetProps {
   modoJanelaNativa: boolean;
   tom: TomBotaoAtalho;
+  /** Barrinha (padrão) ou o círculo antigo. */
+  aparencia?: AparenciaAtalho;
+  /** Clique na pílula da barrinha: abre a lista de hoje. */
+  aoAbrirHoje?: () => void;
   totalAtivos: number;
   /** Lacos de hoje somados aos vencidos, sem duplicata: e o numero da insignia. */
   quantidadePendentes: number;
@@ -85,6 +91,8 @@ interface DedoFlutuanteWidgetProps {
 export function DedoFlutuanteWidget({
   modoJanelaNativa,
   tom,
+  aparencia = 'barrinha',
+  aoAbrirHoje,
   totalAtivos,
   quantidadePendentes,
   quantidadeVencidos,
@@ -252,6 +260,125 @@ export function DedoFlutuanteWidget({
   else if (etapaVoz === 'pronto') miolo = <Check aria-hidden="true" className="h-4 w-4" style={{ color: traco }} />;
   else if (voz?.aviso || etapaVoz === 'erro')
     miolo = <CircleAlert aria-hidden="true" className="h-4 w-4" style={{ color: traco }} />;
+
+  const gestosLogo = {
+    onPointerDown: aoPressionar,
+    onPointerMove: aoMover,
+    onPointerUp: aoSoltar,
+    onPointerCancel: aoCancelarPonteiro,
+    onPointerEnter: () => setSobre(true),
+    onPointerLeave: () => {
+      setSobre(false);
+      setPressionado(false);
+    },
+    role: 'button' as const,
+    tabIndex: 0,
+    onKeyDown: (ev: KeyboardEvent<HTMLDivElement>) => {
+      if (ev.key === 'Enter' || ev.key === ' ') {
+        ev.preventDefault();
+        aoAbrirLembrancas();
+      }
+    },
+    'aria-label': dica,
+    title: dica,
+  };
+
+  if (aparencia === 'barrinha') {
+    const pilula = pilulaDaBarrinha(quantidadePendentes, quantidadeVencidos);
+    const estiloPilula =
+      pilula.tom === 'atrasados'
+        ? { backgroundColor: 'var(--logo-ladrilho)', color: 'var(--text-on-accent)' }
+        : pilula.tom === 'hoje'
+          ? { backgroundColor: 'var(--brand-soft)', color: 'var(--pilula-hoje-texto)' }
+          : { backgroundColor: 'var(--bg-subtle)', color: 'var(--text-muted)' };
+    const ocupadoVoz = etapaVoz === 'enviando' || etapaVoz === 'na_fila' || etapaVoz === 'transcrevendo';
+    const rotuloPilula = pilula.numero === null ? 'Nada para hoje' : `${pilula.numero} ${pilula.texto}. Abrir a lista de hoje`;
+    const barrinha = (
+      <div
+        onContextMenu={aoClicarDireito}
+        className="flex h-11 w-[208px] items-center gap-1.5 rounded-[14px] border border-border-subtle bg-panel pl-1 pr-1.5 text-ink select-none"
+        style={{ boxShadow: 'var(--shadow-barrinha)' }}
+      >
+        <span
+          data-tauri-drag-region
+          aria-hidden="true"
+          title="Arraste para mover"
+          onPointerDown={(ev) => {
+            if (ev.button !== 0 || !modoJanelaNativa) return;
+            setArrastando(true);
+            void aoIniciarArrasteNativo().finally(() => setArrastando(false));
+          }}
+          className={`grid h-8 w-[18px] shrink-0 place-items-center rounded-lg text-ink-muted hover:bg-subtle ${arrastando ? 'cursor-grabbing' : 'cursor-grab'}`}
+        >
+          <svg width="8" height="14" viewBox="0 0 8 14" fill="currentColor" className="pointer-events-none">
+            <circle cx="2" cy="2" r="1.3" /><circle cx="6" cy="2" r="1.3" />
+            <circle cx="2" cy="7" r="1.3" /><circle cx="6" cy="7" r="1.3" />
+            <circle cx="2" cy="12" r="1.3" /><circle cx="6" cy="12" r="1.3" />
+          </svg>
+        </span>
+        <div
+          {...gestosLogo}
+          className={`grid h-8 w-8 shrink-0 place-items-center rounded-[9px] transition-transform duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 ${escala} ${arrastando ? 'cursor-grabbing' : 'cursor-pointer'}`}
+          style={{ outlineColor: 'var(--logo-ladrilho)', backgroundColor: gravando ? 'var(--logo-ladrilho)' : undefined }}
+        >
+          {gravando ? (
+            <Mic aria-hidden="true" className="h-4 w-4" style={{ color: 'var(--text-on-accent)' }} />
+          ) : ocupadoVoz ? (
+            <LoaderCircle aria-hidden="true" className="h-4 w-4 text-brand motion-safe:animate-spin" />
+          ) : etapaVoz === 'pronto' ? (
+            <Check aria-hidden="true" className="h-4 w-4 text-brand" />
+          ) : voz?.aviso || etapaVoz === 'erro' ? (
+            <CircleAlert aria-hidden="true" className="h-4 w-4 text-brand" />
+          ) : (
+            <LogoLembretes tamanho={28} />
+          )}
+        </div>
+        {voz && gravando && voz.etapa.etapa === 'gravando' ? (
+          <div className="flex min-w-0 flex-1 items-center gap-2 pl-1">
+            <NivelNoDedo nivel={voz.nivel} cor="var(--logo-ladrilho)" />
+            <span className="ml-auto pr-1.5 text-[13px] font-medium tabular-nums" style={{ color: 'var(--pilula-hoje-texto)' }}>
+              {`0:${String(voz.etapa.segundos).padStart(2, '0')}`}
+            </span>
+          </div>
+        ) : (
+          <>
+            <span aria-hidden="true" className="h-5 w-px shrink-0 bg-[var(--border-subtle)]" />
+            <button
+              type="button"
+              onClick={aoAbrirHoje}
+              aria-label={rotuloPilula}
+              title={rotuloPilula}
+              style={estiloPilula}
+              className="inline-flex h-7 shrink-0 items-center gap-[5px] rounded-[9px] px-2.5 text-[13px] font-medium whitespace-nowrap transition-transform duration-150 active:scale-[0.96]"
+            >
+              {pilula.numero !== null && <span className="font-semibold tabular-nums">{pilula.numero}</span>}
+              {pilula.texto}
+            </button>
+            <span
+              title={`${totalAtivos} ${totalAtivos === 1 ? 'laço ativo' : 'laços ativos'}`}
+              className="inline-flex min-w-0 items-center gap-[5px] overflow-hidden px-1.5 text-[13px] font-medium whitespace-nowrap text-ink-muted"
+            >
+              <span className="font-semibold tabular-nums text-ink">{totalAtivos}</span>
+              {!pilula.totalSoNumero && pilula.textoTotal}
+            </span>
+          </>
+        )}
+        {voz && (
+          <span role="status" aria-live="polite" className="sr-only">
+            {estadoVoz ?? ''}
+          </span>
+        )}
+      </div>
+    );
+    if (modoJanelaNativa) {
+      return <div className="flex h-screen w-screen items-center justify-center overflow-hidden bg-transparent">{barrinha}</div>;
+    }
+    return (
+      <div style={{ left: `${posicaoPreview.x}px`, top: `${posicaoPreview.y}px` }} className="fixed z-40">
+        {barrinha}
+      </div>
+    );
+  }
 
   const circulo = (
     <div className="relative h-10 w-10">

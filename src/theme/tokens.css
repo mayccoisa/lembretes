@@ -52,6 +52,11 @@
   --shadow-card: 0 2px 8px rgba(33, 28, 24, 0.06), 0 1px 2px rgba(33, 28, 24, 0.05);
   --shadow-elevated: 0 14px 34px rgba(33, 28, 24, 0.14), 0 3px 10px rgba(33, 28, 24, 0.08);
   --shadow-widget: 0 10px 24px rgba(33, 28, 24, 0.22);
+  /* Barrinha: a janela nativa tem só 2px de folga, então a sombra não passa de 2px. */
+  --shadow-barrinha: 0 1px 1px rgba(33, 28, 24, 0.16);
+  /* Logo A e barrinha: ladrilho carmim e texto da pílula do dia. */
+  --logo-ladrilho: var(--color-accent-600);
+  --pilula-hoje-texto: var(--color-accent-800);
 
   /* Arte do dedo indicador */
   --dedo-pele: #f7c7a3;
@@ -142,6 +147,9 @@
   --shadow-card: 0 2px 10px rgba(0, 0, 0, 0.34);
   --shadow-elevated: 0 16px 38px rgba(0, 0, 0, 0.56);
   --shadow-widget: 0 10px 26px rgba(0, 0, 0, 0.55);
+  --shadow-barrinha: 0 1px 1px rgba(0, 0, 0, 0.5);
+  --logo-ladrilho: var(--color-accent-500);
+  --pilula-hoje-texto: var(--color-accent-200);
 
   --dedo-pele: #eeb892;
   --dedo-sombra: #d4986f;

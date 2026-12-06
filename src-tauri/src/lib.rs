@@ -27,14 +27,70 @@ const TRAY_ICON_RGBA: &[u8] = include_bytes!("../icons/tray-icon.rgba");
 #[serde(rename_all = "camelCase")]
 struct PreferenciasJanela {
     modo_atalho: String,
+    #[serde(default = "aparencia_padrao")]
+    aparencia_widget: String,
 }
 
 impl Default for PreferenciasJanela {
     fn default() -> Self {
         Self {
             modo_atalho: "flutuante".to_string(),
+            aparencia_widget: aparencia_padrao(),
         }
     }
+}
+
+fn aparencia_padrao() -> String {
+    "barrinha".to_string()
+}
+
+fn normalizar_aparencia(aparencia: &str) -> String {
+    if aparencia == "circulo" {
+        "circulo".to_string()
+    } else {
+        aparencia_padrao()
+    }
+}
+
+/// Tamanho logico da janela do atalho: barrinha 212x48, circulo 52x52.
+fn tamanho_widget(aparencia: &str) -> (f64, f64) {
+    if aparencia == "circulo" {
+        (52.0, 52.0)
+    } else {
+        (212.0, 48.0)
+    }
+}
+
+/// Troca o tamanho da janela do atalho ancorando pelo canto mais perto da borda e sem sair do monitor.
+fn aplicar_tamanho_widget(app: &AppHandle, aparencia: &str) {
+    let Some(widget) = app.get_webview_window("widget") else {
+        return;
+    };
+    let escala = widget.scale_factor().unwrap_or(1.0);
+    let (largura, altura) = tamanho_widget(aparencia);
+    let novo_w = (largura * escala).round() as i32;
+    let novo_h = (altura * escala).round() as i32;
+    let pos = widget.outer_position().ok();
+    let tam = widget.outer_size().ok();
+    let monitor = widget.current_monitor().ok().flatten();
+    let _ = widget.set_size(tauri::LogicalSize::new(largura, altura));
+    let (Some(pos), Some(tam)) = (pos, tam) else {
+        return;
+    };
+    let (mut x, mut y) = (pos.x, pos.y);
+    if let Some(m) = monitor {
+        let (mx, my) = (m.position().x, m.position().y);
+        let (mw, mh) = (m.size().width as i32, m.size().height as i32);
+        if pos.x + tam.width as i32 / 2 > mx + mw / 2 {
+            x = pos.x + tam.width as i32 - novo_w;
+        }
+        if pos.y + tam.height as i32 / 2 > my + mh / 2 {
+            y = pos.y + tam.height as i32 - novo_h;
+        }
+        x = x.clamp(mx, (mx + mw - novo_w).max(mx));
+        y = y.clamp(my, (my + mh - novo_h).max(my));
+    }
+    let _ = widget.set_position(tauri::PhysicalPosition::new(x, y));
 }
 
 struct AppState {
@@ -43,6 +99,7 @@ struct AppState {
     pasta_imagens: PathBuf,
     caminho_prefs: PathBuf,
     modo_atalho: Mutex<String>,
+    aparencia_widget: Mutex<String>,
 }
 
 fn ler_prefs_janela(caminho: &Path) -> PreferenciasJanela {
@@ -52,9 +109,10 @@ fn ler_prefs_janela(caminho: &Path) -> PreferenciasJanela {
         .unwrap_or_default()
 }
 
-fn gravar_prefs_janela(caminho: &Path, modo: &str) {
+fn gravar_prefs_janela(caminho: &Path, modo: &str, aparencia: &str) {
     let dados = PreferenciasJanela {
         modo_atalho: modo.to_string(),
+        aparencia_widget: aparencia.to_string(),
     };
     if let Ok(json) = serde_json::to_string_pretty(&dados) {
         let _ = fs::write(caminho, json);
@@ -385,9 +443,40 @@ fn definir_modo_atalho(
             .map_err(|_| "Estado ocupado".to_string())?;
         *atual = normalizado.clone();
     }
-    gravar_prefs_janela(&state.caminho_prefs, &normalizado);
+    let aparencia = obter_aparencia_widget(state.clone());
+    gravar_prefs_janela(&state.caminho_prefs, &normalizado, &aparencia);
     aplicar_visibilidade_widget(&app, &normalizado);
     let _ = app.emit("atalho:mudou", normalizado.clone());
+    Ok(normalizado)
+}
+
+#[tauri::command]
+fn obter_aparencia_widget(state: State<'_, AppState>) -> String {
+    state
+        .aparencia_widget
+        .lock()
+        .map(|a| a.clone())
+        .unwrap_or_else(|_| aparencia_padrao())
+}
+
+#[tauri::command]
+fn definir_aparencia_widget(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    aparencia: String,
+) -> Result<String, String> {
+    let normalizado = normalizar_aparencia(&aparencia);
+    {
+        let mut atual = state
+            .aparencia_widget
+            .lock()
+            .map_err(|_| "Estado ocupado".to_string())?;
+        *atual = normalizado.clone();
+    }
+    let modo = obter_modo_atalho(state.clone());
+    gravar_prefs_janela(&state.caminho_prefs, &modo, &normalizado);
+    aplicar_tamanho_widget(&app, &normalizado);
+    let _ = app.emit("widget:aparencia", normalizado.clone());
     Ok(normalizado)
 }
 
@@ -405,10 +494,18 @@ fn mostrar_menu_widget(app: AppHandle) -> Result<(), String> {
             None::<&str>,
         )
         .map_err(|e| e.to_string())?;
+        let rotulo_aparencia = if obter_aparencia_widget(app.state::<AppState>()) == "circulo" {
+            "Usar a barrinha"
+        } else {
+            "Usar o círculo"
+        };
+        let item_aparencia =
+            MenuItem::with_id(&app, "ctx_aparencia", rotulo_aparencia, true, None::<&str>)
+                .map_err(|e| e.to_string())?;
         let item_sair = MenuItem::with_id(&app, "ctx_sair", "Sair", true, None::<&str>)
             .map_err(|e| e.to_string())?;
-        let menu =
-            Menu::with_items(&app, &[&item_abrir, &item_barra, &item_sair]).map_err(|e| e.to_string())?;
+        let menu = Menu::with_items(&app, &[&item_abrir, &item_aparencia, &item_barra, &item_sair])
+            .map_err(|e| e.to_string())?;
         widget.popup_menu(&menu).map_err(|e| e.to_string())?;
     }
     Ok(())
@@ -572,6 +669,15 @@ pub fn run() {
                 };
                 let _ = definir_modo_atalho(app.clone(), state, proximo.to_string());
             }
+            "ctx_aparencia" => {
+                let state = app.state::<AppState>();
+                let proxima = if obter_aparencia_widget(state.clone()) == "circulo" {
+                    "barrinha"
+                } else {
+                    "circulo"
+                };
+                let _ = definir_aparencia_widget(app.clone(), state, proxima.to_string());
+            }
             "sair" | "ctx_sair" => app.exit(0),
             _ => {}
         })
@@ -624,6 +730,7 @@ pub fn run() {
                 pasta_imagens,
                 caminho_prefs,
                 modo_atalho: Mutex::new(prefs_iniciais.modo_atalho.clone()),
+                aparencia_widget: Mutex::new(normalizar_aparencia(&prefs_iniciais.aparencia_widget)),
             });
 
             // As janelas nascem so agora, com o banco ja no estado do app. Se nascessem pela
@@ -634,6 +741,7 @@ pub fn run() {
                 tauri::WebviewWindowBuilder::from_config(app.handle(), config)?.build()?;
             }
 
+            aplicar_tamanho_widget(app.handle(), &normalizar_aparencia(&prefs_iniciais.aparencia_widget));
             aplicar_visibilidade_widget(app.handle(), &prefs_iniciais.modo_atalho);
 
             // Pode falhar quando o atalho da area de trabalho ja reservou Ctrl+Alt+L no Windows;
@@ -717,6 +825,8 @@ pub fn run() {
             obter_modo_atalho,
             definir_modo_atalho,
             mostrar_menu_widget,
+            obter_aparencia_widget,
+            definir_aparencia_widget,
             amostrar_cor_fundo_widget,
             abrir_config_barra_windows,
             verificar_atualizacao,

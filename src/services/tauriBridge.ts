@@ -1,5 +1,6 @@
 import type { AtualizarLacoInput, Laco, NovoLacoInput } from '../contracts/laco';
 import type { Pasta } from '../contracts/pastas';
+import { APARENCIA_ATALHO_PADRAO, normalizarAparencia, type AparenciaAtalho } from '../contracts/pilulaBarrinha';
 
 export type ModoAtalhoWindows = 'flutuante' | 'barra';
 
@@ -123,6 +124,26 @@ export async function tauriDefinirModoAtalho(
   if (!emAmbienteTauri()) return modo;
   const { invoke } = await import('@tauri-apps/api/core');
   return invoke<ModoAtalhoWindows>('definir_modo_atalho', { modo });
+}
+
+export async function tauriObterAparenciaWidget(): Promise<AparenciaAtalho> {
+  if (!emAmbienteTauri()) return APARENCIA_ATALHO_PADRAO;
+  const { invoke } = await import('@tauri-apps/api/core');
+  return normalizarAparencia(await invoke<string>('obter_aparencia_widget'));
+}
+
+/** Troca a aparência do atalho: o Rust muda o tamanho da janela mantendo o canto em que ela estava. */
+export async function tauriDefinirAparenciaWidget(aparencia: AparenciaAtalho): Promise<AparenciaAtalho> {
+  if (!emAmbienteTauri()) return aparencia;
+  const { invoke } = await import('@tauri-apps/api/core');
+  return normalizarAparencia(await invoke<string>('definir_aparencia_widget', { aparencia }));
+}
+
+export async function tauriAssinarAparenciaWidget(aoMudar: (aparencia: AparenciaAtalho) => void): Promise<() => void> {
+  if (!emAmbienteTauri()) return () => {};
+  const { listen } = await import('@tauri-apps/api/event');
+  const unlisten = await listen<string>('widget:aparencia', (ev) => aoMudar(normalizarAparencia(ev.payload)));
+  return () => unlisten();
 }
 
 export async function tauriMostrarMenuWidget(): Promise<void> {

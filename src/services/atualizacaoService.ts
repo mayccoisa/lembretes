@@ -11,9 +11,9 @@ import { emAmbienteTauri } from './tauriBridge';
 
 const CHAVE_NOVIDADES_LOCAL = 'lembretes:pos-atualizacao:v1';
 
-export const NOTAS_VERSAO_ATUAL = `### Novo na v0.10.0
-* **Mural mais limpo:** pastas, tags, Hoje e Desfeitos foram para uma lateral à esquerda. A barra de cima ficou só com a busca, o botão **N para hoje** e o menu de três pontos, onde estão a ordem, o atalho flutuante, o som e o tema.
-* **Cartões mais leves:** editar e fixar ficaram discretos, na cor da fita, e o fixado aparece com o pino preenchido.`;
+export const NOTAS_VERSAO_ATUAL = `### Novo na v0.11.0
+* **Atalho em barrinha:** o atalho flutuante virou uma barrinha com alça para arrastar, a logo, os laços de hoje (ou os atrasados, em vermelho) e o total. Um clique abre o mural já em Hoje. O círculo antigo continua em **Formato do atalho**.
+* **Logo nova:** o laço cheio no ladrilho carmim, no app, no ícone do Windows e na bandeja.`;
 
 interface GithubReleasePayload {
   tag_name?: string;

@@ -32,6 +32,9 @@ import {
   tauriIniciarArrasteJanelaAtual,
   tauriListarLacos,
   tauriMostrarMenuWidget,
+  tauriObterAparenciaWidget,
+  tauriDefinirAparenciaWidget,
+  tauriAssinarAparenciaWidget,
   tauriAmostrarCorFundoWidget,
   tauriNotificarLembrete,
   tauriObterModoAtalho,
@@ -353,6 +356,9 @@ export const acoesJanela = {
   definirModoAtalho: tauriDefinirModoAtalho,
   assinarModoAtalho: tauriAssinarModoAtalho,
   mostrarMenuWidget: tauriMostrarMenuWidget,
+  obterAparenciaWidget: tauriObterAparenciaWidget,
+  definirAparenciaWidget: tauriDefinirAparenciaWidget,
+  assinarAparenciaWidget: tauriAssinarAparenciaWidget,
   amostrarCorFundoWidget: tauriAmostrarCorFundoWidget,
   abrirConfigBarraWindows: tauriAbrirConfigBarraWindows,
   iniciarArrasteJanelaAtual: tauriIniciarArrasteJanelaAtual,
@@ -368,3 +374,20 @@ export const testesInternos = {
     fallbackResetarParaTeste(vazio);
   },
 };
+
+const CANAL_VISAO_HOJE = 'lembretes-visao-hoje';
+
+/** Pede ao mural (outra janela) que abra na lista de hoje: usado pela pílula da barrinha. */
+export function pedirVisaoHoje(): void {
+  if (typeof BroadcastChannel === 'undefined') return;
+  const canal = new BroadcastChannel(CANAL_VISAO_HOJE);
+  canal.postMessage('hoje');
+  canal.close();
+}
+
+export function assinarPedidoVisaoHoje(aoPedir: () => void): () => void {
+  if (typeof BroadcastChannel === 'undefined') return () => {};
+  const canal = new BroadcastChannel(CANAL_VISAO_HOJE);
+  canal.onmessage = () => aoPedir();
+  return () => canal.close();
+}

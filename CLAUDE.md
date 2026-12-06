@@ -19,9 +19,9 @@ Valem aqui todas as regras do **Livro de Decisões Técnico** do Product Hub (`C
 | Serviços (fronteira de dados) | `src/services/` | Única porta que fala com Tauri IPC / SQLite ou persistência local |
 | Cache e leitura reativa | `src/hooks/useLacos.ts` | Loja reativa com `useSyncExternalStore` e sincronização entre janelas |
 | Primitivos de interface (32px no PC, 44 a 48px no celular) | `src/components/ui/` | Botão, campo de texto, seletor de cor, abas e insígnia reutilizáveis |
-| Arte vetorial e animação | `src/components/arte/` | Lacinho discreto e animação física do laço se desfazendo |
+| Arte vetorial e animação | `src/components/arte/` | Logo A (`LogoLembretes`, `MarcaLembretes`), lacinho discreto e animação física do laço se desfazendo |
 | Mural estilo Keep | `src/components/mural/` | Compositor, cartão do laço, modal de edição, lightbox e aviso de desfazer |
-| Atalho flutuante do Windows | `src/components/widget/` | Janela transparente arrastável do lacinho discreto (`?janela=widget`) |
+| Atalho flutuante do Windows | `src/components/widget/` | Janela transparente sempre por cima (`?janela=widget`): barrinha 212×48 com alça, logo, pílula de hoje ou atrasados e total (padrão), ou o círculo de 52px; escolha em `aparenciaAtalho` (regra pura em `src/contracts/pilulaBarrinha.ts`) |
 | Servidor MCP oficial | `mcp/` | Servidor `stdio` autoexplicativo sobre SQLite `WAL` com anti-duplicata (`chaveExterna`) e sincronia ao vivo |
 | Shell nativo e SQLite | `src-tauri/src/` | Tauri v2, `rusqlite` sem `SELECT *`, bandeja do sistema, atalho global `Ctrl+Alt+L`, auto-updater e janelas |
 
@@ -55,5 +55,5 @@ npm run tauri:build    # Gera o instalador nativo do Windows (.msi / .exe)
 
 ## Orçamento de performance (Passo 7 · T-09)
 
-* **Base medida no boot (`dist/index.html` gzipped):** **117,1 KB gzip** (`107,9 KB` JS + `8,9 KB` CSS, medido por `npm run medir:boot` em 06/12/2026 no redesenho do mural no PC; o `usePastas`, o `pastasService`, o cabeçalho do celular e a lateral e a barra do PC entram no boot, para não piscar em branco ao abrir o mural, e o seletor e o painel de pastas, a conta das pastas, a lista da Entrada, modais, widget, popover de tags, campo de tags e interpretação da voz carregados sob demanda).
+* **Base medida no boot (`dist/index.html` gzipped):** **117,9 KB gzip** (`108,5 KB` JS + `9,0 KB` CSS, medido por `npm run medir:boot` em 06/12/2026 com a logo A na lateral e os tokens da barrinha; o `usePastas`, o `pastasService`, o cabeçalho do celular e a lateral e a barra do PC entram no boot, para não piscar em branco ao abrir o mural, e o seletor e o painel de pastas, a conta das pastas, a lista da Entrada, modais, widget, popover de tags, campo de tags e interpretação da voz carregados sob demanda).
 * **Teto declarado:** **120 KB gzip**. Fatia que ultrapassar o teto bloqueia até ser otimizada ou ter aumento aprovado pelo dono.

@@ -4,11 +4,16 @@ import { ATALHO_MURAL, atalhoDaTecla, rotuloDoAtalho } from '../../contracts/voz
 import { ATALHO_VOZ_PADRAO, type TomBotaoAtalho } from '../../hooks/usePreferencias';
 import { CampoTexto } from '../ui/CampoTexto';
 import { IconeLacinhoDiscreto } from '../arte/IconeLacinhoDiscreto';
+import { LogoLembretes } from '../arte/LogoLembretes';
+import type { AparenciaAtalho } from '../../contracts/pilulaBarrinha';
 import { Botao } from '../ui/Botao';
 
 interface ModalConfigAtalhoProps {
   modoAtual: 'flutuante' | 'barra';
   tomAtual: TomBotaoAtalho;
+  /** Barrinha (padrão) ou o círculo antigo. */
+  aparenciaAtual?: AparenciaAtalho;
+  aoEscolherAparencia?: (aparencia: AparenciaAtalho) => void;
   emTauri: boolean;
   aoEscolherModo: (modo: 'flutuante' | 'barra') => Promise<void>;
   aoEscolherTom: (tom: TomBotaoAtalho) => void;
@@ -79,6 +84,11 @@ function CampoAtalhoVoz({ atalho, aoEscolher }: { atalho: string; aoEscolher: (a
   );
 }
 
+const OPCOES_APARENCIA: ReadonlyArray<{ id: AparenciaAtalho; rotulo: string }> = [
+  { id: 'barrinha', rotulo: 'Barrinha com contagem' },
+  { id: 'circulo', rotulo: 'Círculo' },
+];
+
 const OPCOES_TOM: ReadonlyArray<{ id: TomBotaoAtalho; rotulo: string }> = [
   { id: 'lavanda', rotulo: 'Lavanda suave' },
   { id: 'neutro', rotulo: 'Neutro discreto' },
@@ -88,6 +98,8 @@ const OPCOES_TOM: ReadonlyArray<{ id: TomBotaoAtalho; rotulo: string }> = [
 export function ModalConfigAtalho({
   modoAtual,
   tomAtual,
+  aparenciaAtual,
+  aoEscolherAparencia,
   emTauri,
   aoEscolherModo,
   aoEscolherTom,
@@ -177,8 +189,36 @@ export function ModalConfigAtalho({
             </button>
           </div>
 
+          {modoAtual === 'flutuante' && aoEscolherAparencia && (
+            <div className="rounded-xl border border-border-subtle bg-subtle/50 p-3.5 space-y-2.5">
+              <p id="rotulo-aparencia-atalho" className="text-xs font-semibold text-ink">Formato do atalho</p>
+              <div role="radiogroup" aria-labelledby="rotulo-aparencia-atalho" className="flex flex-wrap items-center gap-2">
+                {OPCOES_APARENCIA.map((op) => {
+                  const ativo = op.id === (aparenciaAtual ?? 'barrinha');
+                  return (
+                    <button
+                      key={op.id}
+                      type="button"
+                      role="radio"
+                      aria-checked={ativo}
+                      onClick={() => aoEscolherAparencia(op.id)}
+                      className={`inline-flex h-8 items-center gap-2 rounded-lg border px-2.5 text-xs font-medium transition-colors cursor-pointer ${
+                        ativo
+                          ? 'border-brand bg-panel text-ink'
+                          : 'border-border-subtle bg-transparent text-ink-secondary hover:text-ink'
+                      }`}
+                    >
+                      <LogoLembretes tamanho={16} />
+                      {op.rotulo}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+
           {/* Tom da bolinha quando estiver flutuante */}
-          {modoAtual === 'flutuante' && (
+          {modoAtual === 'flutuante' && (aparenciaAtual ?? 'barrinha') === 'circulo' && (
             <div className="rounded-xl border border-border-subtle bg-subtle/50 p-3.5 space-y-2.5">
               <p className="text-xs font-semibold text-ink">Cor do círculo flutuante</p>
               <div className="flex flex-wrap items-center gap-2">

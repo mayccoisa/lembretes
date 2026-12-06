@@ -1,6 +1,7 @@
 import { useSyncExternalStore } from 'react';
 import { acoesJanela, type ModoAtalhoWindows } from '../services/lacosService';
 import type { ModoOrdem } from '../services/ordemLacos';
+import { APARENCIA_ATALHO_PADRAO, normalizarAparencia, type AparenciaAtalho } from '../contracts/pilulaBarrinha';
 
 export type TomBotaoAtalho = 'lavanda' | 'neutro' | 'carmim';
 
@@ -9,6 +10,8 @@ export interface PreferenciasApp {
   somAtivo: boolean;
   modoAtalho: ModoAtalhoWindows;
   tomAtalho: TomBotaoAtalho;
+  /** Barrinha (padrão) ou o círculo antigo. */
+  aparenciaAtalho: AparenciaAtalho;
   posicaoWidgetPreview: { x: number; y: number };
   /** Ordem do mural (O-5), local por máquina. */
   modoOrdem: ModoOrdem;
@@ -34,6 +37,7 @@ function lerInicial(): PreferenciasApp {
     somAtivo: true,
     modoAtalho: 'flutuante',
     tomAtalho: 'lavanda',
+    aparenciaAtalho: APARENCIA_ATALHO_PADRAO,
     posicaoWidgetPreview: { x: 24, y: 120 },
     modoOrdem: 'manual',
     atalhoVoz: ATALHO_VOZ_PADRAO,
@@ -84,6 +88,12 @@ function garantirSincroniaPrefs(): void {
     });
     void acoesJanela.assinarModoAtalho((novoModo) => {
       salvarNotificar({ ...estadoPrefs, modoAtalho: novoModo }, false);
+    });
+    void acoesJanela.obterAparenciaWidget().then((nativa) => {
+      if (nativa !== estadoPrefs.aparenciaAtalho) salvarNotificar({ ...estadoPrefs, aparenciaAtalho: nativa }, false);
+    });
+    void acoesJanela.assinarAparenciaWidget((nova) => {
+      salvarNotificar({ ...estadoPrefs, aparenciaAtalho: nova }, false);
     });
   }
 
@@ -147,6 +157,13 @@ export function usePreferencias() {
     salvarNotificar({ ...estadoPrefs, tomAtalho });
   };
 
+  const escolherAparenciaAtalho = async (aparencia: AparenciaAtalho) => {
+    const confirmada = acoesJanela.emTauri()
+      ? await acoesJanela.definirAparenciaWidget(normalizarAparencia(aparencia))
+      : normalizarAparencia(aparencia);
+    salvarNotificar({ ...estadoPrefs, aparenciaAtalho: confirmada });
+  };
+
   const escolherModoOrdem = (modoOrdem: ModoOrdem) => {
     salvarNotificar({ ...estadoPrefs, modoOrdem });
   };
@@ -169,6 +186,7 @@ export function usePreferencias() {
     alternarSom,
     escolherModoAtalho,
     escolherTomAtalho,
+    escolherAparenciaAtalho,
     escolherAtalhoVoz,
     moverWidgetPreview,
     escolherModoOrdem,

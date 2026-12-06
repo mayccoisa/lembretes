@@ -1,6 +1,6 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { BellRing, Folder, FolderPlus, Inbox, Layers, RotateCcw, CalendarClock, Settings2 } from 'lucide-react';
-import { IconeLacinhoDiscreto } from '../arte/IconeLacinhoDiscreto';
+import { MarcaLembretes } from '../arte/LogoLembretes';
 import { Chip } from '../ui/Chip';
 import { ItemNavegacao } from '../ui/ItemNavegacao';
 import type { OpcaoAba } from '../ui/AlternadorAba';
@@ -54,10 +54,7 @@ export default function LateralMural(p: LateralMuralProps) {
       className={`fixed inset-y-0 left-0 z-50 w-58 flex-col border-r border-border-subtle bg-panel min-[900px]:z-40 min-[900px]:flex ${p.aberta ? 'flex shadow-[var(--shadow-elevated)] min-[900px]:shadow-none' : 'hidden'}`}
     >
       <div className="flex h-15 shrink-0 items-center gap-2.5 px-4">
-        <span className="grid h-8 w-8 shrink-0 place-items-center rounded-lg bg-brand-soft">
-          <IconeLacinhoDiscreto tamanho={16} corTracoCss="var(--brand-primary)" />
-        </span>
-        <span className="text-[15px] font-semibold text-ink">Lembretes</span>
+        <MarcaLembretes tamanho={28} />
       </div>
 
       <nav aria-label="Visões e filtros" className="flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-2 py-2">

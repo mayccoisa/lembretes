@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { assinarPedidoVisaoHoje, pedirVisaoHoje } from './services/lacosService';
 import {
   CalendarClock,
   RefreshCw,
@@ -134,6 +135,15 @@ export function App() {
   const atualizacao = useAtualizacao(!modoJanelaWidget && recursos.autoUpdate);
   const corFundoWidget = useCorFundoWidget(modoJanelaWidget);
 
+  // A pílula da barrinha pede a lista de hoje: o mural troca para Ativos só com os de hoje.
+  useEffect(() => {
+    if (modoJanelaWidget) return;
+    return assinarPedidoVisaoHoje(() => {
+      setAba('ativo');
+      setSomenteHoje(true);
+    });
+  }, [modoJanelaWidget]);
+
   if (!modoJanelaWidget && lacos.gatilhoFocoNovo !== ultimaCaptura) {
     setUltimaCaptura(lacos.gatilhoFocoNovo);
     setAba('ativo');
@@ -146,6 +156,11 @@ export function App() {
       <DedoFlutuanteWidget
         modoJanelaNativa
         tom={prefs.tomAtalho}
+        aparencia={prefs.aparenciaAtalho}
+        aoAbrirHoje={() => {
+          pedirVisaoHoje();
+          void lacos.abrirMuralNativo(false);
+        }}
         totalAtivos={lacos.totalAtivos}
         quantidadePendentes={lacos.totalPendentesAgora}
         quantidadeVencidos={lacos.quantidadeVencidos}
@@ -547,6 +562,8 @@ export function App() {
           emTauri={prefs.emTauri}
           aoEscolherModo={prefs.escolherModoAtalho}
           aoEscolherTom={prefs.escolherTomAtalho}
+          aparenciaAtual={prefs.aparenciaAtalho}
+          aoEscolherAparencia={(a) => void prefs.escolherAparenciaAtalho(a)}
           aoAbrirConfigBarraWindows={prefs.abrirConfigBarraWindows}
           atalhoVoz={prefs.atalhoVoz}
           aoEscolherAtalhoVoz={prefs.escolherAtalhoVoz}

@@ -2,6 +2,15 @@
 
 Todas as mudanças relevantes para quem usa o **Lembretes** ficam registradas aqui.
 
+## [0.11.0] · 2026-12-06
+
+### Novo
+* **Atalho em barrinha:** o atalho flutuante do computador virou uma barrinha com alça para arrastar, a logo, a pílula com os laços de hoje e o total de laços ativos. Quando há laço vencido, a pílula troca para **N atrasados** em vermelho. Clicar na barrinha abre o mural já filtrado em **Hoje**.
+* **Formato do atalho:** em **Atalho flutuante**, escolha entre a barrinha (padrão) e o círculo antigo. A escolha também fica no menu do atalho.
+
+### Melhorado
+* **Logo nova:** o laço cheio em branco num ladrilho carmim, na lateral do mural, na tela de entrada, no ícone do Windows, na bandeja e no ícone do app no celular.
+
 ## [0.10.0] · 2026-12-06
 
 ### Melhorado
