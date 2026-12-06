@@ -9,6 +9,7 @@
   --text-primary: #211c18;
   --text-secondary: #5c5248;
   --fita-viva: #e0314b;
+  --logo-ladrilho: #e11d48;
   --botao-bg: #b91f3b;
   --botao-bg-hover: #b91933;
   --botao-texto: #ffffff;
@@ -33,6 +34,7 @@
     --text-primary: #f6f1eb;
     --text-secondary: #c5b9ad;
     --fita-viva: #ff5c74;
+    --logo-ladrilho: #f43f5e;
     --botao-bg: #b91f3b;
     --botao-bg-hover: #b91933;
     --link: #fda1ac;
@@ -126,13 +128,12 @@ a:hover { text-decoration-thickness: 2px; }
 }
 .topo nav .entrar:hover { background: var(--bg-canvas); border-color: var(--text-secondary); }
 
-.lacinho {
-  stroke: var(--fita-viva);
-  stroke-width: 1.4;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-  flex: none;
-}
+/* Logo A: laço branco cheio no ladrilho carmim (espelha src/components/arte/LogoLembretes.tsx). */
+.logo { flex: none; }
+.logo-ladrilho { fill: var(--logo-ladrilho); }
+.logo-laco { fill: #ffffff; }
+.logo-no { stroke: var(--logo-ladrilho); stroke-width: 2.5; }
+.logo-pontas { fill: none; stroke: #ffffff; stroke-width: 4.5; stroke-linecap: round; }
 .heroi {
   padding-block: clamp(3.25rem, 5vw, 5rem) clamp(3.5rem, 7vw, 6rem);
 }
