@@ -123,7 +123,7 @@ export function CartaoLaco({
         </div>
       )}
 
-      <div className="flex items-start justify-between gap-2 px-4 pt-3 pb-1">
+      <div className="flex items-start justify-between gap-2 px-4 pt-3 pb-1 celular:px-3">
         <div className="min-w-0 flex-1 pt-1">
           {laco.titulo ? (
             <h3
@@ -151,7 +151,7 @@ export function CartaoLaco({
         )}
       </div>
 
-      <div className="flex-1 px-4 pb-3 space-y-2">
+      <div className="flex-1 px-4 pb-3 space-y-2 celular:px-3">
         {laco.modo === 'texto' && laco.texto && (
           <p
             className={`whitespace-pre-wrap text-xs leading-relaxed break-words ${
@@ -244,23 +244,26 @@ export function CartaoLaco({
                 aria-label="Editar laço"
                 title="Editar laço"
                 onClick={() => aoEditar(laco)}
-                className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 celular:opacity-100"
+                style={{ color: `var(--fita-${laco.corFita}-no)` }}
+                className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 celular:opacity-100 celular:hover:bg-transparent"
               >
                 <Pencil className="h-3.5 w-3.5" />
               </Botao>
               <Botao
-                variante={laco.fixado ? 'primario' : 'fantasma'}
+                variante="fantasma"
+                aria-pressed={laco.fixado}
                 apenasIcone
                 aria-label={laco.fixado ? 'Desafixar' : 'Fixar no topo'}
                 title={laco.fixado ? 'Fixado no topo' : 'Fixar no topo'}
                 onClick={() => void aoAlternarFixado(laco)}
+                style={{ color: `var(--fita-${laco.corFita}-no)` }}
                 className={
                   laco.fixado
-                    ? ''
-                    : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 celular:opacity-100'
+                    ? 'celular:hover:bg-transparent'
+                    : 'opacity-0 group-hover:opacity-100 focus-visible:opacity-100 celular:opacity-100 celular:hover:bg-transparent'
                 }
               >
-                <Pin className="h-3.5 w-3.5" />
+                <Pin aria-hidden="true" className="h-3.5 w-3.5" fill={laco.fixado ? 'currentColor' : 'none'} />
               </Botao>
             </>
           ) : laco.estado === 'entrada' ? (

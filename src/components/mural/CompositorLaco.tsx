@@ -14,6 +14,7 @@ import {
   Bell,
   CheckSquare,
   ImagePlus,
+  Mic,
   Pin,
   Plus,
   Repeat,
@@ -30,6 +31,7 @@ import {
   type RecorrenciaLaco,
 } from '../../contracts/laco';
 import { Botao } from '../ui/Botao';
+import { useTelaEstreita } from '../../hooks/useTelaEstreita';
 import { SeletorCorFita } from '../ui/SeletorCorFita';
 import { ehArquivoDeAudio } from '../../contracts/transcricao';
 import type { UseTranscricao } from '../../hooks/useTranscricao';
@@ -111,6 +113,7 @@ export function CompositorLaco({
   }, [gatilhoFocoNovo]);
 
   const microfone = transcricao?.disponivel ? transcricao : null;
+  const celular = useTelaEstreita();
 
   const montarRascunho = (parcial?: Partial<NovoLacoInput>): NovoLacoInput => {
     const dataIso =
@@ -351,13 +354,13 @@ export function CompositorLaco({
       />
 
       {!expandido ? (
-        <div className="flex h-13 items-center justify-between px-4 gap-2">
+        <div className="flex h-13 items-center justify-between gap-2 px-4 celular:h-12 celular:pl-4 celular:pr-0.5">
           <button
             type="button"
             onClick={() => setExpandido(true)}
-            className="flex h-full flex-1 items-center text-left text-sm font-medium text-ink-muted hover:text-ink cursor-text"
+            className="flex h-full min-w-0 flex-1 items-center truncate text-left text-sm font-medium text-ink-muted hover:text-ink cursor-text celular:text-base celular:font-normal"
           >
-            Amarrar um novo laço... (salva sozinho ao clicar fora)
+            Amarrar um laço…
           </button>
           <div className="flex items-center gap-1">
             <Botao
@@ -384,6 +387,19 @@ export function CompositorLaco({
             >
               <ImagePlus className="h-4 w-4" />
             </Botao>
+            {celular && microfone && (
+              <Botao
+                variante="primario"
+                apenasIcone
+                aria-label="Ditar um laço"
+                onClick={() => {
+                  setExpandido(true);
+                  microfone.gravar();
+                }}
+              >
+                <Mic className="h-5 w-5" />
+              </Botao>
+            )}
           </div>
         </div>
       ) : (

@@ -1,11 +1,11 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Bell, ChevronDown, Moon, MoreVertical, Search, Sun, Volume2, VolumeX, X, FolderCog } from 'lucide-react';
-import { IconeLacinhoDiscreto } from '../arte/IconeLacinhoDiscreto';
+import { Bell, ChevronDown, Moon, MoreVertical, Search, Sun, Tags, Volume2, VolumeX, X, FolderCog } from 'lucide-react';
+import { mesmaTag } from '../../contracts/tags';
 import { AlternadorAba, type OpcaoAba } from '../ui/AlternadorAba';
 import { CampoTexto } from '../ui/CampoTexto';
+import { Chip } from '../ui/Chip';
 
 interface Props<T extends string, O extends string> {
-  tomAtalho: string;
   busca: string;
   aoBuscar: (valor: string) => void;
   aba: T;
@@ -24,6 +24,11 @@ interface Props<T extends string, O extends string> {
   /** Gatilho do filtro de pasta, no lugar de "Todos os laços" (o rótulo mostra a pasta escolhida). */
   seletorPasta?: ReactNode;
   aoGerenciarPastas?: () => void;
+  /** Tags em uso: viram chips na faixa de filtros, depois das abas de estado. */
+  tags: string[];
+  tagAtiva: string | null;
+  aoEscolherTag: (tag: string | null) => void;
+  aoGerenciarTags?: () => void;
 }
 
 const ITEM_MENU =
@@ -31,7 +36,10 @@ const ITEM_MENU =
 const ICONE =
   'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-secondary hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand cursor-pointer';
 
-/** Cabeçalho do mural abaixo de 640px: marca, pesquisa e menu numa linha; abas em pílula logo abaixo. */
+/**
+ * Cabeçalho do mural abaixo de 640px: a pasta como título, pesquisa, Hoje e menu numa linha;
+ * logo abaixo, uma faixa rolável de chips com o estado dos laços e as tags.
+ */
 export default function CabecalhoCelular<T extends string, O extends string>(p: Props<T, O>) {
   const [buscando, setBuscando] = useState(p.busca !== '');
   const [menuAberto, setMenuAberto] = useState(false);
@@ -55,8 +63,9 @@ export default function CabecalhoCelular<T extends string, O extends string>(p: 
   };
 
   return (
-    <header className="sticky top-0 z-30 border-b border-border-subtle bg-canvas">
-      <div className="flex h-14 items-center gap-1 pl-3 pr-1">
+    <header className="sticky top-0 z-30 bg-canvas">
+      <h1 className="sr-only">Lembretes</h1>
+      <div className="flex h-[52px] items-center gap-1 pl-3 pr-2 pt-2">
         {buscando ? (
           <div className="flex-1">
             <CampoTexto
@@ -69,24 +78,14 @@ export default function CabecalhoCelular<T extends string, O extends string>(p: 
             />
           </div>
         ) : (
-          <div className="flex min-w-0 flex-1 items-center gap-2.5">
-            <span
-              aria-hidden="true"
-              style={{ backgroundColor: `var(--atalho-${p.tomAtalho}-bg)` }}
-              className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
-            >
-              <IconeLacinhoDiscreto tamanho={18} corTracoCss={`var(--atalho-${p.tomAtalho}-traco)`} />
-            </span>
-            <div className="min-w-0 leading-tight">
-              <h1 className="text-base font-semibold text-ink">Lembretes</h1>
-              {p.seletorPasta ? (
-                <div className="-mb-2 -ml-2 -mt-1.5 flex min-w-0">{p.seletorPasta}</div>
-              ) : (
-                <p className="flex items-center gap-0.5 text-sm text-ink-muted">
-                  Todos os laços <ChevronDown aria-hidden="true" className="h-3.5 w-3.5" />
-                </p>
-              )}
-            </div>
+          <div className="flex min-w-0 flex-1 items-center">
+            {p.seletorPasta ? (
+              <div className="flex min-w-0">{p.seletorPasta}</div>
+            ) : (
+              <p className="flex items-center gap-1.5 text-lg font-semibold text-ink">
+                Todos os laços <ChevronDown aria-hidden="true" className="h-4 w-4" />
+              </p>
+            )}
           </div>
         )}
         <button
@@ -100,12 +99,25 @@ export default function CabecalhoCelular<T extends string, O extends string>(p: 
         >
           {buscando ? <X aria-hidden="true" className="h-5 w-5" /> : <Search aria-hidden="true" className="h-5 w-5" />}
         </button>
+        <button
+          type="button"
+          className={`relative ${ICONE}`}
+          aria-label={p.totalHoje === 1 ? 'Hoje, 1 laço' : `Hoje, ${p.totalHoje} laços`}
+          onClick={p.aoAbrirHoje}
+        >
+          <Bell aria-hidden="true" className="h-5 w-5" />
+          {p.totalHoje > 0 && (
+            <span aria-hidden="true" className="absolute right-1 top-1.5 grid h-[18px] min-w-[18px] place-items-center rounded-full bg-brand px-1 text-[11px] font-semibold text-ink-on-accent">
+              {p.totalHoje > 99 ? '99+' : p.totalHoje}
+            </span>
+          )}
+        </button>
         <div className="relative">
           <button
             ref={gatilhoMenu}
             type="button"
             className={ICONE}
-            aria-label="Mais opções: Hoje, pastas, ordem, som e tema"
+            aria-label="Mais opções: pastas, tags, ordem, som e tema"
             aria-haspopup="true"
             aria-expanded={menuAberto}
             aria-controls="menu-mural-celular"
@@ -122,12 +134,14 @@ export default function CabecalhoCelular<T extends string, O extends string>(p: 
                 aria-label="Opções do mural"
                 className="absolute right-1 top-12 z-50 flex w-72 flex-col gap-1 rounded-xl border border-border-subtle bg-elevated p-2 shadow-[var(--shadow-elevated)]"
               >
-                <button type="button" className={ITEM_MENU} onClick={() => fecharMenu(p.aoAbrirHoje)}>
-                  <Bell aria-hidden="true" className="h-5 w-5" /> Hoje ({p.totalHoje})
-                </button>
                 {p.aoGerenciarPastas && (
                   <button type="button" className={ITEM_MENU} onClick={() => fecharMenu(p.aoGerenciarPastas)}>
                     <FolderCog aria-hidden="true" className="h-5 w-5" /> Gerenciar pastas
+                  </button>
+                )}
+                {p.aoGerenciarTags && (
+                  <button type="button" className={ITEM_MENU} onClick={() => fecharMenu(p.aoGerenciarTags)}>
+                    <Tags aria-hidden="true" className="h-5 w-5" /> Gerenciar tags
                   </button>
                 )}
                 <div className="px-1 py-1">
@@ -147,8 +161,33 @@ export default function CabecalhoCelular<T extends string, O extends string>(p: 
           )}
         </div>
       </div>
-      <div className="px-3 pb-2">
-        <AlternadorAba rotulo="Estado dos laços" valor={p.aba} aoMudar={p.aoMudarAba} opcoes={p.opcoesAba} />
+      <div className="flex items-center gap-2 overflow-x-auto px-4 pb-2.5 pt-2 [scrollbar-width:none]">
+        <div role="group" aria-label="Estado dos laços" className="flex shrink-0 gap-2">
+          {p.opcoesAba.map((opcao) => {
+            const ativa = opcao.id === p.aba;
+            return (
+              <Chip key={opcao.id} selecionado={ativa} onClick={() => p.aoMudarAba(opcao.id)}>
+                {opcao.rotulo}
+                {ativa && opcao.contador !== undefined && <span>{opcao.contador}</span>}
+              </Chip>
+            );
+          })}
+        </div>
+        {p.tags.length > 0 && (
+          <>
+            <span aria-hidden="true" className="h-5 w-px shrink-0 bg-border-strong" />
+            <div role="group" aria-label="Filtrar por tag" className="flex shrink-0 gap-2">
+              {p.tags.map((tag) => {
+                const ativa = p.tagAtiva !== null && mesmaTag(p.tagAtiva, tag);
+                return (
+                  <Chip key={tag} selecionado={ativa} onClick={() => p.aoEscolherTag(ativa ? null : tag)}>
+                    #{tag}
+                  </Chip>
+                );
+              })}
+            </div>
+          </>
+        )}
       </div>
     </header>
   );

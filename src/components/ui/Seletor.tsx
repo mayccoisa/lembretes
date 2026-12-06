@@ -52,7 +52,7 @@ interface SeletorProps<V extends string> {
 const ESTILO_GATILHO = {
   suave: 'h-8 px-3 text-xs bg-subtle text-ink hover:bg-hover border border-border-subtle font-medium celular:h-11 celular:text-sm',
   fantasma: 'h-8 px-2 text-xs bg-transparent text-ink-secondary hover:bg-hover hover:text-ink font-medium celular:h-11 celular:text-sm',
-  titulo: 'h-8 px-1 text-sm bg-transparent text-ink hover:bg-hover font-semibold celular:h-11 celular:text-base',
+  titulo: 'h-8 px-1 text-sm bg-transparent text-ink hover:bg-hover font-semibold celular:h-11 celular:text-lg',
 } as const;
 
 export function Seletor<V extends string>({

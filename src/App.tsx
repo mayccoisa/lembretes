@@ -1,17 +1,8 @@
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import {
-  Bell,
-  BellRing,
   CalendarClock,
-  Filter,
-  Moon,
   RefreshCw,
-  Search,
-  SlidersHorizontal,
   Sparkles,
-  Sun,
-  Volume2,
-  VolumeX,
   X,
 } from 'lucide-react';
 import type { Laco } from './contracts/laco';
@@ -25,9 +16,8 @@ import { CANAL_ORIGEM_TRANSCRITO } from './contracts/transcricao';
 import { useTranscricao } from './hooks/useTranscricao';
 import { useVozRapida } from './hooks/useVozRapida';
 import { rotuloDoAtalho } from './contracts/vozRapida';
-import { AlternadorAba, type OpcaoAba } from './components/ui/AlternadorAba';
+import { type OpcaoAba } from './components/ui/AlternadorAba';
 import { Botao } from './components/ui/Botao';
-import { CampoTexto } from './components/ui/CampoTexto';
 import { useTelaEstreita } from './hooks/useTelaEstreita';
 import { useAtualizacao } from './hooks/useAtualizacao';
 import { useCorFundoWidget } from './hooks/useCorFundoWidget';
@@ -38,6 +28,10 @@ const SeletorPastaMural = lazy(() =>
   import('./components/mural/SeletorPastaMural').then((m) => ({ default: m.SeletorPastaMural })),
 );
 import { BarraTags } from './components/mural/BarraTags';
+// O cabeçalho do celular entra no boot: carregado sob demanda, ele piscava em branco ao abrir o mural.
+import CabecalhoCelular from './components/mural/CabecalhoCelular';
+import LateralMural from './components/mural/LateralMural';
+import BarraSuperiorPC from './components/mural/BarraSuperiorPC';
 import { mesmaTag } from './contracts/tags';
 import { usePreferencias } from './hooks/usePreferencias';
 import { recursosDaPlataforma } from './services/plataforma';
@@ -58,9 +52,6 @@ const ModalMelhoriasVersao = lazy(() => import('./components/mural/ModalMelhoria
 const ModalNotificacoesHoje = lazy(() => import('./components/mural/ModalNotificacoesHoje').then((m) => ({ default: m.ModalNotificacoesHoje })));
 const DedoFlutuanteWidget = lazy(() => import('./components/widget/DedoFlutuanteWidget').then((m) => ({ default: m.DedoFlutuanteWidget })));
 const ListaEntrada = lazy(() => import('./components/mural/ListaEntrada'));
-const CabecalhoCelular = lazy(
-  () => import('./components/mural/CabecalhoCelular'),
-) as unknown as typeof import('./components/mural/CabecalhoCelular').default;
 const FluxoConta = lazy(() => import('./components/conta/FluxoConta'));
 const contaDisponivel = Boolean(import.meta.env.VITE_FIREBASE_PROJECT_ID && import.meta.env.VITE_FIREBASE_API_KEY)
   || (import.meta.env.DEV && import.meta.env.VITE_FIREBASE_EMULADOR === 'true');
@@ -94,7 +85,7 @@ export function App() {
   const celular = useTelaEstreita();
   const [ultimaCaptura, setUltimaCaptura] = useState(0);
   const [somenteHoje, setSomenteHoje] = useState(false);
-  const [faixaHojeDispensada, setFaixaHojeDispensada] = useState(false);
+  const [lateralAberta, setLateralAberta] = useState(false);
   const [lacoEditando, setLacoEditando] = useState<Laco | null>(null);
   const [imagemAmpliada, setImagemAmpliada] = useState<{ url: string; titulo: string } | null>(
     null
@@ -106,6 +97,7 @@ export function App() {
   const [tagAtiva, setTagAtiva] = useState<string | null>(null);
   const pastas = usePastas();
   const [gerenciarPastasAberto, setGerenciarPastasAberto] = useState(false);
+  const [gerenciarTagsAberto, setGerenciarTagsAberto] = useState(false);
   // A Entrada mostra tudo o que chegou: o filtro de pasta vale para as outras abas.
   const filtroPastaAplicado = aba === 'entrada' ? FILTRO_TODAS : pastas.filtroPasta;
   const filtroPastaAtivo = filtroPastaAplicado.tipo !== 'todas';
@@ -197,6 +189,15 @@ export function App() {
                   : []),
                 { id: 'desfeito', rotulo: 'Desfeitos', contador: lacos.totalDesfeitos },
   ];
+  const nomeVisao =
+    aba === 'ativo'
+      ? somenteHoje ? 'Hoje' : 'Todos os laços'
+      : (opcoesAba.find((o) => o.id === aba)?.rotulo ?? '');
+  const tituloVisao = filtroPastaAtivo ? `${nomeVisao} · ${pastas.rotuloFiltro}` : nomeVisao;
+  const contagemVisao =
+    aba === 'ativo'
+      ? lacos.ativosFixados.length + lacos.ativosOutros.length
+      : (opcoesAba.find((o) => o.id === aba)?.contador ?? 0);
   const mudarAba = (nova: AbaMural) => {
     setAba(nova);
     if (nova !== 'ativo') setSomenteHoje(false);
@@ -204,28 +205,10 @@ export function App() {
 
   const renderizarMural = (controleConta?: ReactNode) => (
     <div className="min-h-screen bg-canvas text-ink transition-colors">
-      {recursos.widget && !prefs.emTauri && prefs.modoAtalho === 'flutuante' && (
-        <Suspense fallback={null}>
-        <DedoFlutuanteWidget
-          modoJanelaNativa={false}
-          tom={prefs.tomAtalho}
-          totalAtivos={lacos.totalAtivos}
-          quantidadePendentes={lacos.totalPendentesAgora}
-          quantidadeVencidos={lacos.quantidadeVencidos}
-          posicaoPreview={prefs.posicaoWidgetPreview}
-          aoMoverPreview={prefs.moverWidgetPreview}
-          aoAbrirLembrancas={() => setAba('ativo')}
-          aoMenuContexto={() => setModalAtalhoAberto(true)}
-          aoIniciarArrasteNativo={lacos.iniciarArrasteJanela}
-        />
-        </Suspense>
-      )}
 
       {/* Barra superior fixa estilo Google Keep */}
       {celular ? (
-        <Suspense fallback={<div className="h-[6.5rem] border-b border-border-subtle bg-canvas" />}>
           <CabecalhoCelular
-            tomAtalho={prefs.tomAtalho}
             busca={busca}
             aoBuscar={setBusca}
             aba={aba}
@@ -241,11 +224,15 @@ export function App() {
             tema={prefs.tema}
             aoAlternarTema={prefs.alternarTema}
             controleConta={controleConta}
+            tags={lacos.tagsEmUso}
+            tagAtiva={tagAtiva}
+            aoEscolherTag={setTagAtiva}
+            aoGerenciarTags={lacos.tagsEmUso.length > 0 ? () => setGerenciarTagsAberto(true) : undefined}
             seletorPasta={
               aba !== 'entrada' ? (
-                <Suspense fallback={null}>
+                <Suspense fallback={<span className="flex h-11 items-center px-1 text-lg font-semibold text-ink">{pastas.rotuloFiltro}</span>}>
                   <SeletorPastaMural
-                  variante="fantasma"
+                  variante="titulo"
                   contarLacos={lacos.contarLacosNaPasta}
                   gerenciarAberto={gerenciarPastasAberto}
                   aoMudarGerenciar={setGerenciarPastasAberto}
@@ -258,190 +245,74 @@ export function App() {
               setGerenciarPastasAberto(true);
             }}
           />
-        </Suspense>
       ) : (
-      <header className="sticky top-0 z-30 border-b border-border-subtle bg-canvas/90 backdrop-blur-md">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3">
-          <div className="flex items-center gap-2.5">
-            <span
-              style={{ backgroundColor: `var(--atalho-${prefs.tomAtalho}-bg)` }}
-              className="inline-flex h-8 w-8 items-center justify-center rounded-full shrink-0"
-            >
-              <IconeLacinhoDiscreto
-                tamanho={16}
-                corTracoCss={`var(--atalho-${prefs.tomAtalho}-traco)`}
-              />
-            </span>
-            <div>
-              <h1 className="text-sm font-semibold tracking-tight text-ink leading-tight">Lembretes</h1>
-              <p className="text-[11px] text-ink-muted leading-tight">
-                Amarre um laço para não esquecer
-              </p>
-            </div>
-          </div>
-
-          <div className="flex-1 min-w-52 max-w-sm">
-            <CampoTexto
-              value={busca}
-              onChange={(ev) => setBusca(ev.target.value)}
-              placeholder="Pesquisar nos seus laços..."
-              aria-label="Pesquisar nos laços"
-              iconeEsquerda={<Search className="h-3.5 w-3.5" />}
-              acaoDireita={
-                busca ? (
+        <>
+          {lateralAberta && (
+            <div aria-hidden="true" className="fixed inset-0 z-40 bg-overlay min-[900px]:hidden" onClick={() => setLateralAberta(false)} />
+          )}
+          <LateralMural
+            aberta={lateralAberta}
+            aba={aba}
+            opcoesAba={opcoesAba}
+            somenteHoje={somenteHoje}
+            totalHoje={lacos.totalVencendoHoje}
+            aoIrPara={(nova, hoje) => {
+              setAba(nova);
+              setSomenteHoje(nova === 'ativo' && Boolean(hoje));
+              setLateralAberta(false);
+            }}
+            pastas={pastas.pastas}
+            filtroPasta={pastas.filtroPasta}
+            aoFiltrarPasta={(filtro) => {
+              if (aba === 'entrada') setAba('ativo');
+              pastas.definirFiltroPasta(filtro);
+            }}
+            contarLacosNaPasta={lacos.contarLacosNaPasta}
+            gerenciarPastasAberto={gerenciarPastasAberto}
+            aoMudarGerenciarPastas={setGerenciarPastasAberto}
+            aoCriarPasta={pastas.criarPasta}
+            aoRenomearPasta={pastas.renomearPasta}
+            aoApagarPasta={pastas.apagarPasta}
+            tags={lacos.tagsEmUso}
+            tagAtiva={tagAtiva}
+            aoEscolherTag={setTagAtiva}
+            aoGerenciarTags={() => setGerenciarTagsAberto(true)}
+            controleConta={controleConta}
+          />
+            <BarraSuperiorPC
+              busca={busca}
+              aoBuscar={setBusca}
+              aoAbrirLateral={() => setLateralAberta(true)}
+              totalHoje={lacos.totalVencendoHoje}
+              aoAbrirHoje={() => setModalHojeAberto(true)}
+              modoOrdem={prefs.modoOrdem}
+              opcoesOrdem={OPCOES_MODO_ORDEM}
+              aoMudarOrdem={prefs.escolherModoOrdem}
+              rotuloAtalho={prefs.modoAtalho === 'barra' ? 'na barra' : 'flutuante'}
+              aoConfigurarAtalho={recursos.widget ? () => setModalAtalhoAberto(true) : undefined}
+              somAtivo={prefs.somAtivo}
+              aoAlternarSom={prefs.alternarSom}
+              tema={prefs.tema}
+              aoAlternarTema={prefs.alternarTema}
+              itemExtra={
+                recursos.autoUpdate ? (
                   <button
                     type="button"
-                    onClick={() => setBusca('')}
-                    aria-label="Limpar busca"
-                    className="text-ink-muted hover:text-ink cursor-pointer"
+                    onClick={atualizacao.verificarAgora}
+                    disabled={atualizacao.verificando || atualizacao.instalando}
+                    className="flex h-8 w-full cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] text-ink hover:bg-hover disabled:opacity-45"
                   >
-                    <X className="h-3.5 w-3.5" />
+                    <RefreshCw aria-hidden="true" className={`h-4 w-4 ${atualizacao.verificando ? 'animate-spin' : ''}`} />
+                    Procurar atualização (v{atualizacao.versaoAtual})
                   </button>
-                ) : null
+                ) : undefined
               }
             />
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <AlternadorAba
-              valor={aba}
-              aoMudar={(nova) => {
-                setAba(nova);
-                if (nova !== 'ativo') setSomenteHoje(false);
-              }}
-              opcoes={opcoesAba}
-            />
-            {aba !== 'entrada' && (
-              <Suspense fallback={<span className="inline-block h-8 w-24" />}>
-                <SeletorPastaMural
-                contarLacos={lacos.contarLacosNaPasta}
-                gerenciarAberto={gerenciarPastasAberto}
-                aoMudarGerenciar={setGerenciarPastasAberto}
-              />
-              </Suspense>
-            )}
-            {aba === 'ativo' && (
-              <AlternadorAba
-                rotulo="Ordem dos laços"
-                valor={prefs.modoOrdem}
-                aoMudar={prefs.escolherModoOrdem}
-                opcoes={OPCOES_MODO_ORDEM}
-              />
-            )}
-
-            {/* Botao de Notificacoes de Hoje */}
-            <Botao
-              variante={lacos.totalVencendoHoje > 0 ? 'primario' : 'suave'}
-              onClick={() => setModalHojeAberto(true)}
-              title="Ver quantos lembretes vencem hoje"
-              aria-label={`Notificações de hoje: ${lacos.totalVencendoHoje} lembretes`}
-            >
-              {lacos.totalVencendoHoje > 0 ? (
-                <BellRing className="h-3.5 w-3.5" />
-              ) : (
-                <Bell className="h-3.5 w-3.5" />
-              )}
-              <span>Hoje ({lacos.totalVencendoHoje})</span>
-            </Botao>
-
-            {recursos.autoUpdate && (
-            <Botao
-                variante="suave"
-                onClick={atualizacao.verificarAgora}
-                disabled={atualizacao.verificando || atualizacao.instalando}
-                title={`Versão atual v${atualizacao.versaoAtual} · Clique para procurar nova release`}
-              >
-                <RefreshCw
-                  className={`h-3.5 w-3.5 ${atualizacao.verificando ? 'animate-spin' : ''}`}
-                />
-                <span>v{atualizacao.versaoAtual}</span>
-              </Botao>
-            )}
-
-            {recursos.widget && (
-            <Botao
-                variante="suave"
-                onClick={() => setModalAtalhoAberto(true)}
-                title="Escolher entre bolinha flutuante ou ícone na barra de ferramentas"
-              >
-                <SlidersHorizontal className="h-3.5 w-3.5" />
-                <span>{prefs.modoAtalho === 'barra' ? 'Na barra' : 'Flutuante'}</span>
-              </Botao>
-            )}
-
-            <Botao
-              variante="suave"
-              apenasIcone
-              onClick={prefs.alternarSom}
-              aria-label={prefs.somAtivo ? 'Silenciar som da fita' : 'Ativar som da fita'}
-              title={prefs.somAtivo ? 'Som da fita ligado' : 'Som da fita desligado'}
-            >
-              {prefs.somAtivo ? (
-                <Volume2 className="h-4 w-4" />
-              ) : (
-                <VolumeX className="h-4 w-4" />
-              )}
-            </Botao>
-
-            <Botao
-              variante="suave"
-              apenasIcone
-              onClick={prefs.alternarTema}
-              aria-label={
-                prefs.tema === 'claro' ? 'Mudar para tema escuro' : 'Mudar para tema claro'
-              }
-              title={prefs.tema === 'claro' ? 'Tema escuro' : 'Tema claro'}
-            >
-              {prefs.tema === 'claro' ? (
-                <Moon className="h-4 w-4" />
-              ) : (
-                <Sun className="h-4 w-4" />
-              )}
-            </Botao>
-            {controleConta}
-          </div>
-        </div>
-      </header>
+        </>
       )}
 
-      <main className={`mx-auto max-w-6xl px-4 py-6 space-y-6 ${celular ? 'pb-32' : ''}`}>
+      <main className={`mx-auto max-w-6xl px-4 py-6 space-y-6 ${celular ? 'pb-32 celular:px-3 celular:pt-1' : 'min-[900px]:ps-64 min-[900px]:pe-6 min-[900px]:max-w-none'}`}>
         {/* Faixa de aviso de quantos lembretes vencem hoje */}
-        {lacos.totalVencendoHoje > 0 && !faixaHojeDispensada && aba === 'ativo' && (
-          <div className="mx-auto flex max-w-2xl flex-wrap items-center justify-between gap-2 rounded-2xl border border-border-strong bg-elevated px-4 py-2.5">
-            <div className="flex items-center gap-2.5 text-xs">
-              <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-warning-bg text-warning-ink">
-                <BellRing className="h-3.5 w-3.5" />
-              </span>
-              <span className="text-ink font-medium">
-                {lacos.totalVencendoHoje === 1
-                  ? 'Você tem 1 lembrete que vence hoje.'
-                  : `Você tem ${lacos.totalVencendoHoje} lembretes que vencem hoje.`}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-1.5">
-              <Botao
-                variante={somenteHoje ? 'primario' : 'suave'}
-                onClick={() => setSomenteHoje(!somenteHoje)}
-              >
-                <Filter className="h-3.5 w-3.5" />
-                <span>{somenteHoje ? 'Mostrando só hoje' : 'Filtrar só hoje'}</span>
-              </Botao>
-              <Botao variante="suave" onClick={() => setModalHojeAberto(true)}>
-                <span>Ver lista</span>
-              </Botao>
-              <Botao
-                variante="fantasma"
-                apenasIcone
-                aria-label="Ocultar aviso de hoje"
-                onClick={() => setFaixaHojeDispensada(true)}
-              >
-                <X className="h-3.5 w-3.5" />
-              </Botao>
-            </div>
-          </div>
-        )}
-
         <div
           className={
             celular
@@ -467,6 +338,7 @@ export function App() {
         </div>
 
         <BarraTags
+          apenasPainel={{ aberto: gerenciarTagsAberto, aoFechar: () => setGerenciarTagsAberto(false) }}
           tags={lacos.tagsEmUso}
           tagAtiva={tagAtiva}
           aoEscolher={setTagAtiva}
@@ -474,6 +346,13 @@ export function App() {
           aoRenomear={lacos.renomearTag}
           aoApagar={lacos.apagarTag}
         />
+
+        {!celular && (
+          <div className="flex items-baseline gap-2 px-1">
+            <h2 className="text-base font-semibold text-ink">{tituloVisao}</h2>
+            <span className="text-[13px] text-ink-muted tabular-nums">{contagemVisao}</span>
+          </div>
+        )}
 
         {aba === 'ativo' ? (
           temAtivosNaVisao ? (

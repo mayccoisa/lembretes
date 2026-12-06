@@ -11,8 +11,9 @@ import { emAmbienteTauri } from './tauriBridge';
 
 const CHAVE_NOVIDADES_LOCAL = 'lembretes:pos-atualizacao:v1';
 
-export const NOTAS_VERSAO_ATUAL = `### Novo na v0.9.0
-* **Pastas:** separe os laços por lugar, como Casa ou Trabalho. Escolha a pasta no topo do mural e crie, renomeie ou apague em **Gerenciar pastas**. A pasta de um laço se escolhe na edição ou ao tirar da Entrada, e as pastas vão junto para a sua conta, no celular e no navegador.`;
+export const NOTAS_VERSAO_ATUAL = `### Novo na v0.10.0
+* **Mural mais limpo:** pastas, tags, Hoje e Desfeitos foram para uma lateral à esquerda. A barra de cima ficou só com a busca, o botão **N para hoje** e o menu de três pontos, onde estão a ordem, o atalho flutuante, o som e o tema.
+* **Cartões mais leves:** editar e fixar ficaram discretos, na cor da fita, e o fixado aparece com o pino preenchido.`;
 
 interface GithubReleasePayload {
   tag_name?: string;

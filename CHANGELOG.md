@@ -2,6 +2,23 @@
 
 Todas as mudanças relevantes para quem usa o **Lembretes** ficam registradas aqui.
 
+## [0.10.0] · 2026-12-06
+
+### Melhorado
+* **Mural do computador mais limpo:** pastas, tags, **Hoje** e **Desfeitos** foram para uma lateral à esquerda, com a conta no rodapé. A barra de cima ficou só com a busca, o botão **N para hoje** e o menu de três pontos, onde agora estão a ordem do mural, o atalho flutuante, o som e o tema. Em janelas estreitas a lateral vira uma gaveta aberta pelo botão de menu.
+* **Mural do celular:** um cabeçalho só, com a pasta como título, busca, sino de **Hoje** com a contagem e o menu. Logo abaixo, uma faixa que rola de lado reúne **Ativos**, **Desfeitos** e as tags. Os cartões aparecem em duas colunas.
+* **Tela de entrada:** no celular, os botões **Entrar** e **Criar conta** ficam embaixo, perto do polegar, e a tela mostra exemplos de laços em vez de um bloco vazio. No computador os mesmos exemplos aparecem ao lado.
+* **Cartões:** editar e fixar ficaram discretos, na cor da fita. Um laço fixado aparece com o pino preenchido.
+* **Campo de criar laço:** o texto ficou curto, **Amarrar um laço…**, e no celular ganhou o botão de ditar ao lado quando o microfone está disponível.
+
+### Corrigido
+* No celular, o cabeçalho do mural não pisca mais em branco ao abrir.
+* No celular, sumiram o lacinho repetido abaixo do cabeçalho e o ícone de tag solto no meio do mural.
+* No celular, a tela de entrada não se divide mais ao meio com um bloco rosa vazio.
+
+### Removido
+* O aviso "Você tem N lembretes que vencem hoje" acima do mural: a contagem agora fica no sino do celular, no botão **N para hoje** e no item **Hoje** da lateral, que filtra só os de hoje.
+
 ## [0.9.0] · 2026-12-04
 
 ### Novo

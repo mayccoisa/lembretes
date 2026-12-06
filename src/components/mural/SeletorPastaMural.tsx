@@ -25,7 +25,7 @@ interface SeletorPastaMuralProps {
   gerenciarAberto: boolean;
   aoMudarGerenciar: (aberto: boolean) => void;
   /** `fantasma`: gatilho do cabeçalho do celular ("Todos os laços ▾"). */
-  variante?: 'suave' | 'fantasma';
+  variante?: 'suave' | 'fantasma' | 'titulo';
 }
 
 /** Filtro de pasta do mural: Todas, Sem pasta, cada pasta e a ação Gerenciar pastas. */
@@ -52,7 +52,7 @@ export function SeletorPastaMural({ contarLacos, gerenciarAberto, aoMudarGerenci
         valor={paraValor(p.filtroPasta)}
         opcoes={opcoes}
         variante={variante}
-        conteudoGatilho={variante === 'fantasma' ? p.rotuloFiltro : undefined}
+        conteudoGatilho={variante !== 'suave' ? p.rotuloFiltro : undefined}
         title="Escolher a pasta mostrada no mural"
         aoEscolher={(valor) => {
           if (valor === GERENCIAR) aoMudarGerenciar(true);

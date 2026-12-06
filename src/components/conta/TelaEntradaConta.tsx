@@ -6,6 +6,7 @@ import { IconeLacinhoDiscreto } from '../arte/IconeLacinhoDiscreto';
 import { useTelaEstreita } from '../../hooks/useTelaEstreita';
 import { Botao } from '../ui/Botao';
 import { FormularioConta, textosFormulario } from './FormularioConta';
+import { VitrineEntrada } from './VitrineEntrada';
 
 interface Props {
   tela: Exclude<EstadoTela, 'mural'>;
@@ -36,8 +37,8 @@ export function TelaEntradaConta({ tela, dados, origem, tema, aoAlternarTema, ao
           aoVoltar();
         }
       }}
-      className="grid min-h-dvh bg-panel text-ink md:grid-cols-2">
-      <div className="flex flex-col gap-6 bg-brand-soft px-6 py-6 celular:gap-3 celular:px-4 celular:py-5 sm:px-12 md:justify-between md:gap-12 md:py-12">
+      className="grid min-h-dvh bg-panel text-ink md:grid-cols-2 celular:flex celular:flex-col">
+      <div className="flex flex-col gap-6 bg-brand-soft px-6 py-6 celular:hidden sm:px-12 md:justify-between md:gap-12 md:py-12">
         <div className="flex items-center gap-2 text-sm font-semibold">
           <span aria-hidden="true" className="grid h-8 w-8 place-items-center rounded-lg bg-panel">
             <IconeLacinhoDiscreto tamanho={20} corTracoCss="var(--text-primary)" />
@@ -45,20 +46,25 @@ export function TelaEntradaConta({ tela, dados, origem, tema, aoAlternarTema, ao
           Lembretes
         </div>
         <div className="max-w-sm space-y-4 md:my-auto">
-          <div aria-hidden="true" className="hidden h-20 w-20 place-items-center rounded-2xl bg-panel md:grid">
-            <IconeLacinhoDiscreto tamanho={32} corTracoCss="var(--text-primary)" />
-          </div>
-          <p className="text-2xl font-semibold leading-tight tracking-tight celular:text-xl md:text-4xl">Seus lembretes vão com você.</p>
+          <VitrineEntrada className="hidden bg-panel md:block" />
+          <p className="text-2xl font-semibold leading-tight tracking-tight md:text-4xl">Seus lembretes vão com você.</p>
           <p className="hidden text-sm leading-relaxed md:block">Reúna seus laços, listas e imagens em uma conta para acessar em qualquer aparelho.</p>
         </div>
       </div>
 
-      <div className="flex min-w-0 flex-col px-6 py-4 celular:px-4 sm:px-12 md:py-8">
+      <div className="flex min-w-0 flex-col px-6 py-4 celular:flex-1 celular:px-4 celular:pb-6 celular:pt-2 sm:px-12 md:py-8">
         <div className="flex min-h-8 items-center justify-between gap-2">
           {origem ? (
             <Botao variante="fantasma" onClick={aoVoltar}>
               <ArrowLeft aria-hidden="true" className="h-4 w-4" />{origem === 'mural' ? 'Voltar ao mural' : 'Voltar ao início'}
             </Botao>
+          ) : celular ? (
+            <div className="flex items-center gap-2.5 text-base font-semibold">
+              <span aria-hidden="true" className="grid h-9 w-9 place-items-center rounded-[10px] bg-brand-soft">
+                <IconeLacinhoDiscreto tamanho={20} corTracoCss="var(--brand-hover)" />
+              </span>
+              Lembretes
+            </div>
           ) : <span />}
           <Botao variante="fantasma" apenasIcone onClick={aoAlternarTema}
             aria-label={tema === 'claro' ? 'Mudar para tema escuro' : 'Mudar para tema claro'}>
@@ -66,13 +72,14 @@ export function TelaEntradaConta({ tela, dados, origem, tema, aoAlternarTema, ao
           </Botao>
         </div>
 
-        <div className="mx-auto my-auto w-full max-w-sm space-y-6 py-8">
+        <div className="mx-auto my-auto w-full max-w-sm space-y-6 py-8 celular:my-0 celular:flex celular:max-w-none celular:flex-1 celular:flex-col celular:gap-6 celular:space-y-0 celular:pb-0 celular:pt-4">
+          {celular && boasVindas && <VitrineEntrada className="bg-brand-soft" />}
           <div className="space-y-2">
-            <h1 ref={titulo} id="entrada-conta-titulo" tabIndex={-1} className="text-2xl font-semibold tracking-tight outline-none celular:text-xl sm:text-3xl">
-              {texto?.titulo ?? (aguardando ? 'Abrindo Lembretes…' : 'Boas-vindas')}
+            <h1 ref={titulo} id="entrada-conta-titulo" tabIndex={-1} className={`font-semibold tracking-tight outline-none sm:text-3xl ${celular && boasVindas ? 'text-[28px] leading-tight' : 'text-2xl celular:text-xl'}`}>
+              {texto?.titulo ?? (aguardando ? 'Abrindo Lembretes…' : (celular ? 'Seus lembretes vão com você.' : 'Boas-vindas'))}
             </h1>
             <p className="text-sm leading-relaxed text-ink-secondary celular:text-base">
-              {texto?.descricao ?? (aguardando ? 'Conferindo sua sessão.' : (aoContinuarLocalmente ? 'Entre para sincronizar seus lembretes ou comece neste aparelho.' : 'Entre na sua conta para ver seus lembretes.'))}
+              {texto?.descricao ?? (aguardando ? 'Conferindo sua sessão.' : celular ? 'Laços, listas e prints no PC e no celular, sempre na mesma conta.' : (aoContinuarLocalmente ? 'Entre para sincronizar seus lembretes ou comece neste aparelho.' : 'Entre na sua conta para ver seus lembretes.'))}
             </p>
           </div>
 
@@ -82,13 +89,13 @@ export function TelaEntradaConta({ tela, dados, origem, tema, aoAlternarTema, ao
               {!origem && aoContinuarLocalmente && <Botao variante="fantasma" onClick={aoContinuarLocalmente}>{rotuloLocal}</Botao>}
             </>
           ) : boasVindas ? (
-            <div className="space-y-3">
+            <div className="space-y-3 celular:mt-auto">
               <Botao variante="contraste" tamanho="amplo" className="w-full justify-center" onClick={() => aoEscolher('entrar')}>
                 Entrar <ArrowRight aria-hidden="true" className="h-4 w-4" />
               </Botao>
               <Botao tamanho="amplo" className="w-full justify-center" onClick={() => aoEscolher('criar')}>Criar conta</Botao>
               {aoContinuarLocalmente && (
-                <div className="border-t border-border-subtle pt-3">
+                <div className="border-t border-border-subtle pt-3 celular:border-0 celular:pt-0">
                   <Botao variante="fantasma" tamanho="amplo" className="w-full justify-center" onClick={aoContinuarLocalmente}>
                     {celular ? <Smartphone aria-hidden="true" className="h-4 w-4" /> : <Laptop aria-hidden="true" className="h-4 w-4" />} {rotuloLocal}
                   </Botao>

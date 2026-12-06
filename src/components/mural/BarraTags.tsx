@@ -13,11 +13,22 @@ interface BarraTagsProps {
   contarLacos: (tag: string) => number;
   aoRenomear: (de: string, para: string) => Promise<number>;
   aoApagar: (tag: string) => Promise<number>;
+  /**
+   * No celular os chips de tag moram no cabeçalho: aqui fica só o painel "Gerenciar tags",
+   * aberto pelo menu do cabeçalho.
+   */
+  apenasPainel?: { aberto: boolean; aoFechar: () => void };
 }
 
 /** Barra de filtro por tag (uma ativa por vez) com o popover "Gerenciar tags". */
-export function BarraTags({ tags, tagAtiva, aoEscolher, contarLacos, aoRenomear, aoApagar }: BarraTagsProps) {
-  const [aberto, setAberto] = useState(false);
+export function BarraTags({ tags, tagAtiva, aoEscolher, contarLacos, aoRenomear, aoApagar, apenasPainel }: BarraTagsProps) {
+  const [abertoLocal, setAbertoLocal] = useState(false);
+  const aberto = apenasPainel ? apenasPainel.aberto : abertoLocal;
+  const setAberto = (valor: boolean) => {
+    if (apenasPainel) {
+      if (!valor) apenasPainel.aoFechar();
+    } else setAbertoLocal(valor);
+  };
   const gatilho = useRef<HTMLSpanElement>(null);
   const painel = useRef<HTMLDivElement>(null);
 
@@ -37,6 +48,25 @@ export function BarraTags({ tags, tagAtiva, aoEscolher, contarLacos, aoRenomear,
     return () => document.removeEventListener('mousedown', aoClicarFora);
   }, [aberto]);
 
+
+  if (apenasPainel) {
+    if (!aberto) return null;
+    return (
+      <div ref={painel} className="relative">
+        <Suspense fallback={null}>
+          <PainelGerenciarTags
+            tags={tags}
+            tagAtiva={tagAtiva}
+            aoEscolher={aoEscolher}
+            contarLacos={contarLacos}
+            aoRenomear={aoRenomear}
+            aoApagar={aoApagar}
+            aoFechar={() => apenasPainel.aoFechar()}
+          />
+        </Suspense>
+      </div>
+    );
+  }
 
   return (
     <div className="relative mb-4 flex items-center gap-2">
