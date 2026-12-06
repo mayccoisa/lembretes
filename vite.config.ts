@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import react from '@vitejs/plugin-react';
 import tailwindcss from '@tailwindcss/vite';
 import type { Plugin } from 'vite';
@@ -13,7 +13,15 @@ const pwaNoHtml: Plugin = {
 };
 
 // mode web: mural do navegador em lembretes.maykcoisa.com.br/app (npm run web:build).
-export default defineConfig(({ mode }) => ({
+export default defineConfig(({ mode, command }) => {
+  // O build web usa as mesmas variáveis VITE_ do build de produção (.env.production*),
+  // que o modo web não leria sozinho. O dev web continua sem conta.
+  if (mode === 'web' && command === 'build') {
+    for (const [nome, valor] of Object.entries(loadEnv('production', process.cwd(), 'VITE_'))) {
+      process.env[nome] ??= valor;
+    }
+  }
+  return {
   ...(mode === 'web' ? {
     base: '/app/',
     define: { 'import.meta.env.VITE_ALVO': JSON.stringify('web') },
@@ -38,4 +46,5 @@ export default defineConfig(({ mode }) => ({
     // O transcritor tem a própria suíte (node:test), rodada dentro de transcritor/.
     exclude: ['**/node_modules/**', 'dist/**', 'dist-web/**', 'transcritor/**'],
   },
-}));
+  };
+});
