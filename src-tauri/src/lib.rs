@@ -52,12 +52,12 @@ fn normalizar_aparencia(aparencia: &str) -> String {
     }
 }
 
-/// Tamanho logico da janela do atalho: barrinha 212x48, circulo 52x52.
+/// Tamanho logico da janela do atalho: barrinha 228x48, circulo 52x52 (espelha tamanhoJanelaAtalho em src/contracts/pilulaBarrinha.ts).
 fn tamanho_widget(aparencia: &str) -> (f64, f64) {
     if aparencia == "circulo" {
         (52.0, 52.0)
     } else {
-        (212.0, 48.0)
+        (228.0, 48.0)
     }
 }
 

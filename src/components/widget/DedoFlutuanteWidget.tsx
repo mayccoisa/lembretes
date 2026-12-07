@@ -5,7 +5,7 @@ import { MS_CLIQUE_LONGO, proximoGesto, type EfeitoGesto, type EventoGesto, type
 import type { TomBotaoAtalho } from '../../hooks/usePreferencias';
 import { IconeLacinhoDiscreto } from '../arte/IconeLacinhoDiscreto';
 import { LogoLembretes } from '../arte/LogoLembretes';
-import { pilulaDaBarrinha, type AparenciaAtalho } from '../../contracts/pilulaBarrinha';
+import { LARGURA_BARRINHA, pilulaDaBarrinha, rotuloTotalBarrinha, type AparenciaAtalho } from '../../contracts/pilulaBarrinha';
 import { coresBolinhaVidro, type Rgb } from '../../theme/corAdaptativa';
 
 /** Voz sem abrir o mural (Fatia 4): o dedo grava no clique longo e mostra o estado. */
@@ -296,8 +296,8 @@ export function DedoFlutuanteWidget({
     const barrinha = (
       <div
         onContextMenu={aoClicarDireito}
-        className="flex h-11 w-[208px] items-center gap-1.5 rounded-[14px] border border-border-subtle bg-panel pl-1 pr-1.5 text-ink select-none"
-        style={{ boxShadow: 'var(--shadow-barrinha)' }}
+        className="flex h-11 items-center gap-1.5 rounded-[14px] border border-border-subtle bg-panel pl-1 pr-1.5 text-ink select-none"
+        style={{ width: LARGURA_BARRINHA, boxShadow: 'var(--shadow-barrinha)' }}
       >
         <span
           data-tauri-drag-region
@@ -349,17 +349,17 @@ export function DedoFlutuanteWidget({
               aria-label={rotuloPilula}
               title={rotuloPilula}
               style={estiloPilula}
-              className="inline-flex h-7 shrink-0 items-center gap-[5px] rounded-[9px] px-2.5 text-[13px] font-medium whitespace-nowrap transition-transform duration-150 active:scale-[0.96]"
+              className="inline-flex h-7 min-w-0 items-center gap-[5px] rounded-[9px] px-2.5 text-[13px] font-medium whitespace-nowrap transition-transform duration-150 active:scale-[0.96]"
             >
-              {pilula.numero !== null && <span className="font-semibold tabular-nums">{pilula.numero}</span>}
-              {pilula.texto}
+              {pilula.numero !== null && <span className="shrink-0 font-semibold tabular-nums">{pilula.numero}</span>}
+              <span className="truncate">{pilula.texto}</span>
             </button>
             <span
-              title={`${totalAtivos} ${totalAtivos === 1 ? 'laço ativo' : 'laços ativos'}`}
-              className="inline-flex min-w-0 items-center gap-[5px] overflow-hidden px-1.5 text-[13px] font-medium whitespace-nowrap text-ink-muted"
+              title={rotuloTotalBarrinha(totalAtivos)}
+              className="inline-flex shrink-0 items-center px-1.5 text-[13px] font-semibold tabular-nums whitespace-nowrap text-ink"
             >
-              <span className="font-semibold tabular-nums text-ink">{totalAtivos}</span>
-              {!pilula.totalSoNumero && pilula.textoTotal}
+              <span aria-hidden="true">{totalAtivos}</span>
+              <span className="sr-only">{rotuloTotalBarrinha(totalAtivos)}</span>
             </span>
           </>
         )}

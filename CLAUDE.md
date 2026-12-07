@@ -21,7 +21,7 @@ Valem aqui todas as regras do **Livro de Decisões Técnico** do Product Hub (`C
 | Primitivos de interface (32px no PC, 44 a 48px no celular) | `src/components/ui/` | Botão, campo de texto, seletor de cor, abas e insígnia reutilizáveis |
 | Arte vetorial e animação | `src/components/arte/` | Logo A (`LogoLembretes`, `MarcaLembretes`), lacinho discreto e animação física do laço se desfazendo |
 | Mural estilo Keep | `src/components/mural/` | Compositor, cartão do laço, modal de edição, lightbox e aviso de desfazer |
-| Atalho flutuante do Windows | `src/components/widget/` | Janela transparente sempre por cima (`?janela=widget`): barrinha 212×48 com alça, logo, pílula de hoje ou atrasados e total (padrão), ou o círculo de 52px; escolha em `aparenciaAtalho` (regra pura em `src/contracts/pilulaBarrinha.ts`) |
+| Atalho flutuante do Windows | `src/components/widget/` | Janela transparente sempre por cima (`?janela=widget`): barrinha 228×48 com alça, logo, pílula de hoje ou atrasados e total só em número (padrão), ou o círculo de 52px; escolha em `aparenciaAtalho` (regra pura em `src/contracts/pilulaBarrinha.ts`) |
 | Servidor MCP oficial | `mcp/` | Servidor `stdio` autoexplicativo sobre SQLite `WAL` com anti-duplicata (`chaveExterna`) e sincronia ao vivo |
 | Shell nativo e SQLite | `src-tauri/src/` | Tauri v2, `rusqlite` sem `SELECT *`, bandeja do sistema, atalho global `Ctrl+Alt+L`, auto-updater e janelas |
 

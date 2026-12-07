@@ -6,9 +6,6 @@ export interface PilulaBarrinha {
   /** Número em destaque; null quando não há número ("nada hoje"). */
   numero: number | null;
   texto: string;
-  /** Com atrasados o total mostra só o número, para caber na barra. */
-  totalSoNumero: boolean;
-  textoTotal: string;
 }
 
 function inteiroNaoNegativo(n: number): number {
@@ -19,11 +16,19 @@ export function pilulaDaBarrinha(hoje: number, atrasados: number): PilulaBarrinh
   const h = inteiroNaoNegativo(hoje);
   const a = inteiroNaoNegativo(atrasados);
   if (a > 0) {
-    return { tom: 'atrasados', numero: a, texto: a === 1 ? 'atrasado' : 'atrasados', totalSoNumero: true, textoTotal: '' };
+    return { tom: 'atrasados', numero: a, texto: a === 1 ? 'atrasado' : 'atrasados' };
   }
-  const textoTotal = 'no total';
-  if (h > 0) return { tom: 'hoje', numero: h, texto: 'hoje', totalSoNumero: false, textoTotal };
-  return { tom: 'nada', numero: null, texto: 'nada hoje', totalSoNumero: false, textoTotal };
+  if (h > 0) return { tom: 'hoje', numero: h, texto: 'hoje' };
+  return { tom: 'nada', numero: null, texto: 'nada hoje' };
+}
+
+/**
+ * O total da barrinha aparece só como número; o rótulo vai para o leitor de tela e para a dica.
+ * Por extenso ("40 no total") ele pedia 250px numa barra de 208 e era cortado.
+ */
+export function rotuloTotalBarrinha(total: number): string {
+  const t = inteiroNaoNegativo(total);
+  return `${t} ${t === 1 ? 'laço ativo' : 'laços ativos'}`;
 }
 
 export type AparenciaAtalho = 'barrinha' | 'circulo';
@@ -33,7 +38,14 @@ export function normalizarAparencia(valor: unknown): AparenciaAtalho {
   return valor === 'circulo' ? 'circulo' : 'barrinha';
 }
 
-/** Tamanho lógico da janela do atalho em cada aparência. */
+/**
+ * Tamanho lógico da janela do atalho em cada aparência. Espelhado em `tamanho_widget` (src-tauri/src/lib.rs)
+ * e na janela `widget` do tauri.conf.json; o teste do contrato confere os três.
+ * A barrinha mede 228: o pior caso medido no Windows ("99 atrasados" com total 999) pede 216px de conteúdo.
+ */
 export function tamanhoJanelaAtalho(aparencia: AparenciaAtalho): { largura: number; altura: number } {
-  return aparencia === 'circulo' ? { largura: 52, altura: 52 } : { largura: 212, altura: 48 };
+  return aparencia === 'circulo' ? { largura: 52, altura: 52 } : { largura: 228, altura: 48 };
 }
+
+/** Largura da barrinha desenhada: a janela menos 2px de folga de cada lado para a sombra. */
+export const LARGURA_BARRINHA = tamanhoJanelaAtalho('barrinha').largura - 4;
