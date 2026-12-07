@@ -9,11 +9,11 @@
   --text-primary: #211c18;
   --text-secondary: #5c5248;
   --fita-viva: #e0314b;
-  --logo-ladrilho: #e11d48;
-  --botao-bg: #b91f3b;
-  --botao-bg-hover: #b91933;
+  --logo-ladrilho: #ea580c;
+  --botao-bg: #c2410c;
+  --botao-bg-hover: #9a3412;
   --botao-texto: #ffffff;
-  --link: #b91933;
+  --link: #c2410c;
   --foco: #211c18;
   --shadow-card: 0 2px 8px rgba(33, 28, 24, 0.06), 0 1px 2px rgba(33, 28, 24, 0.05);
   --foto-fundo: #f3e6dc;
@@ -34,10 +34,10 @@
     --text-primary: #f6f1eb;
     --text-secondary: #c5b9ad;
     --fita-viva: #ff5c74;
-    --logo-ladrilho: #f43f5e;
-    --botao-bg: #b91f3b;
-    --botao-bg-hover: #b91933;
-    --link: #fda1ac;
+    --logo-ladrilho: #ea580c;
+    --botao-bg: #c2410c;
+    --botao-bg-hover: #9a3412;
+    --link: #fdba74;
     --foco: #f6f1eb;
     --shadow-card: 0 2px 8px rgba(0, 0, 0, 0.3);
     --foto-fundo: #332621;
@@ -128,7 +128,7 @@ a:hover { text-decoration-thickness: 2px; }
 }
 .topo nav .entrar:hover { background: var(--bg-canvas); border-color: var(--text-secondary); }
 
-/* Logo A: laço branco cheio no ladrilho carmim (espelha src/components/arte/LogoLembretes.tsx). */
+/* Logo A: laço branco cheio no ladrilho laranja (espelha src/components/arte/LogoLembretes.tsx). */
 .logo { flex: none; }
 .logo-ladrilho { fill: var(--logo-ladrilho); }
 .logo-laco { fill: #ffffff; }

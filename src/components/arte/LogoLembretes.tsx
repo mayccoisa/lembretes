@@ -1,5 +1,5 @@
 /**
- * Logo A do Lembretes: laço branco cheio num ladrilho carmim arredondado.
+ * Logo A do Lembretes: laço branco cheio num ladrilho laranja arredondado (--logo-ladrilho).
  * Até 20px as perninhas saem (variante simplificada) para o laço continuar legível.
  */
 interface LogoLembretesProps {

@@ -11,12 +11,11 @@ import { emAmbienteTauri } from './tauriBridge';
 
 const CHAVE_NOVIDADES_LOCAL = 'lembretes:pos-atualizacao:v1';
 
-export const NOTAS_VERSAO_ATUAL = `### Novo na v0.11.1
-* **Tela de entrada nova:** uma coluna só, com a logo, um título curto e **Entrar** na cor da marca.
-
-### Da v0.11.0
-* **Atalho em barrinha:** o atalho flutuante virou uma barrinha com alça para arrastar, a logo, os laços de hoje (ou os atrasados, em vermelho) e o total. Um clique abre o mural já em Hoje. O círculo antigo continua em **Formato do atalho**.
-* **Logo nova:** o laço cheio no ladrilho carmim, no app, no ícone do Windows e na bandeja.`;
+export const NOTAS_VERSAO_ATUAL = `### Novo na v0.12.0
+* **Arrastar laço para pasta:** arraste um cartão e solte numa pasta da lateral para mudar o laço de pasta, sem abrir a edição. No celular, segure o cartão para abrir **Mover para pasta**.
+* **Cada tag com a sua cor:** a tag ganha uma cor fixa, sempre a mesma para o mesmo nome, na lateral e no cartão.
+* **Marca em laranja:** logo, ícone do Windows e botões principais em laranja, e o item escolhido na lateral em laranja claro.
+* **Cartões mais suaves:** as cores de fundo ficaram mais claras e cansam menos a vista.`;
 
 interface GithubReleasePayload {
   tag_name?: string;

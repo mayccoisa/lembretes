@@ -216,7 +216,7 @@ export function CartaoLaco({
           )}
 
           {laco.tags.map((tag) => (
-            <Insignia key={tag} tom="fita" corFita={laco.corFita}>
+            <Insignia key={tag} tom="tag" tag={tag}>
               <span>#{tag}</span>
             </Insignia>
           ))}

@@ -2,6 +2,18 @@
 
 Todas as mudanças relevantes para quem usa o **Lembretes** ficam registradas aqui.
 
+## [0.12.0] · 2026-12-07
+
+### Novo
+* **Arrastar laço para pasta:** no computador, arraste um cartão do mural e solte numa pasta da lateral (ou em **Sem pasta**) para mudar o laço de pasta, sem abrir a edição. A pasta sob o cursor acende enquanto você arrasta. No celular, segure o cartão por meio segundo para abrir **Mover para pasta**.
+* **Cada tag com a sua cor:** a tag ganha uma cor fixa da paleta das fitas, sempre a mesma para o mesmo nome, na lateral, no celular, no campo de tags e no próprio cartão. Assim dá para reconhecer a tag de longe.
+
+### Melhorado
+* **Marca em laranja:** a cor da marca saiu do rosa e virou laranja, na logo, no ícone do Windows, na bandeja, no site e nos botões principais.
+* **Botões com cor:** o item escolhido na lateral fica em laranja claro, e passar o mouse em botões e ações acende um tom quente leve, em vez do cinza que sumia perto dos cartões.
+* **Cartões mais suaves:** as cores de fundo dos cartões ficaram mais claras e cansam menos a vista, sem perder a diferença entre elas.
+* **Ícone mais nítido na barra de tarefas:** o laço do ícone pequeno ficou maior e centrado.
+
 ## [0.11.1] · 2026-12-06
 
 ### Melhorado

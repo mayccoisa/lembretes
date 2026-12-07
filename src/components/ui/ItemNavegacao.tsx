@@ -6,24 +6,29 @@ interface ItemNavegacaoProps extends Omit<ButtonHTMLAttributes<HTMLButtonElement
   contagem?: number;
   /** Contagem na cor da marca (ex.: "Hoje" com lembretes vencendo). */
   contagemDestaque?: boolean;
+  /** Alvo aceso durante o arrasto de um laço (soltar aqui move para esta pasta). */
+  alvoAceso?: boolean;
   children: ReactNode;
 }
 
 /**
  * Item de navegação da lateral do PC, 32px como todo controle (T-05).
- * Selecionado: fundo sutil, texto primário e peso 500, sem barra colorida ao lado.
+ * Selecionado: fundo da marca claro, texto escuro da marca e peso 500, sem barra colorida ao lado.
  */
 export function ItemNavegacao({
   selecionado = false,
   icone,
   contagem,
   contagemDestaque = false,
+  alvoAceso = false,
   className = '',
   type = 'button',
   children,
   ...resto
 }: ItemNavegacaoProps) {
-  const tom = selecionado ? 'bg-subtle text-ink font-medium' : 'text-ink-secondary hover:bg-hover hover:text-ink';
+  const tom = selecionado || alvoAceso
+    ? 'bg-nav-selecionado text-ink-nav-selecionado font-medium'
+    : 'text-ink-secondary hover:bg-hover hover:text-ink';
   return (
     <button
       type={type}
@@ -34,7 +39,7 @@ export function ItemNavegacao({
       {icone && <span aria-hidden="true" className="grid h-4 w-4 shrink-0 place-items-center">{icone}</span>}
       <span className="min-w-0 flex-1 truncate">{children}</span>
       {contagem !== undefined && (
-        <span className={`shrink-0 text-xs tabular-nums ${contagemDestaque && contagem > 0 ? 'font-medium text-brand' : 'text-ink-muted'}`}>
+        <span className={`shrink-0 text-xs tabular-nums ${contagemDestaque && contagem > 0 ? 'font-medium text-brand-texto' : 'text-ink-muted'}`}>
           {contagem}
         </span>
       )}

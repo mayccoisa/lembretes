@@ -7,31 +7,32 @@
  */
 
 :root {
-  /* Rampa de accent BoardUI (11 passos · Pastel vivo · 600 = #e11d48, 100 = #ffe4ea) */
-  --color-accent-50: #fff1f3;
-  --color-accent-100: #ffe4ea;
-  --color-accent-200: #fecdd6;
-  --color-accent-300: #fda4b4;
-  --color-accent-400: #fb7189;
-  --color-accent-500: #f43f5e;
-  --color-accent-600: #e11d48;
-  --color-accent-700: #be123c;
-  --color-accent-800: #9f1239;
-  --color-accent-900: #881337;
-  --color-accent-950: #4c0519;
+  /* Rampa da marca: laranja (11 passos · 600 = #ea580c no ladrilho da logo, 700 = #c2410c no botão principal) */
+  --color-accent-50: #fff7ed;
+  --color-accent-100: #ffedd5;
+  --color-accent-200: #fed7aa;
+  --color-accent-300: #fdba74;
+  --color-accent-400: #fb923c;
+  --color-accent-500: #f97316;
+  --color-accent-600: #ea580c;
+  --color-accent-700: #c2410c;
+  --color-accent-800: #9a3412;
+  --color-accent-900: #7c2d12;
+  --color-accent-950: #431407;
 
   /* Superficies e fundos */
   --bg-canvas: #f7f7f9;
   --bg-panel: #ffffff;
   --bg-elevated: #ffffff;
   --bg-subtle: #efeff3;
-  --bg-hover: #e6e6ec;
+  /* Hover de botão e ação: tom quente leve da marca, não cinza. */
+  --bg-hover: var(--color-accent-50);
   --bg-overlay: rgba(28, 22, 18, 0.44);
 
   /* Bordas e aneis */
   --border-subtle: #e4e4ea;
   --border-strong: #d1d1da;
-  --ring-focus: rgba(225, 29, 72, 0.32);
+  --ring-focus: rgba(234, 88, 12, 0.32);
 
   /* Tipografia semantica */
   --text-primary: #1c1917;
@@ -40,9 +41,15 @@
   --text-on-accent: #ffffff;
 
   /* Estados semanticos */
-  --brand-primary: var(--color-accent-600);
-  --brand-hover: var(--color-accent-700);
+  /* Botão principal e texto da marca em 700: branco sobre 600 mede 3,6:1, sobre 700 mede 5,2:1. */
+  --brand-primary: var(--color-accent-700);
+  --brand-hover: var(--color-accent-800);
   --brand-soft: var(--color-accent-100);
+  /* Texto na cor da marca: 700 sobre branco 5,2:1, sobre o fundo claro da marca 4,5:1. */
+  --brand-texto: var(--color-accent-700);
+  /* Item selecionado da lateral: fundo da marca claro, texto escuro da marca, sem barra. */
+  --nav-selecionado-bg: var(--color-accent-100);
+  --nav-selecionado-texto: var(--color-accent-800);
   --state-danger: #c92a2a;
   --state-danger-soft: #ffe3e3;
   --state-warning-bg: #fff3bf;
@@ -54,7 +61,7 @@
   --shadow-widget: 0 10px 24px rgba(33, 28, 24, 0.22);
   /* Barrinha: a janela nativa tem só 2px de folga, então a sombra não passa de 2px. */
   --shadow-barrinha: 0 1px 1px rgba(33, 28, 24, 0.16);
-  /* Logo A e barrinha: ladrilho carmim e texto da pílula do dia. */
+  /* Logo A e barrinha: ladrilho laranja da marca e texto da pílula do dia. */
   --logo-ladrilho: var(--color-accent-600);
   --pilula-hoje-texto: var(--color-accent-800);
 
@@ -85,33 +92,33 @@
   --atalho-foco: #211c18;
 
   /* 6 Cores semanticas das fitas dos lacos (claro) */
-  --fita-carmim-bg: #ffdce3;
-  --fita-carmim-borda: #ffc2ce;
+  --fita-carmim-bg: #ffeef1;
+  --fita-carmim-borda: #ffe1e7;
   --fita-carmim-viva: #e0314b;
   --fita-carmim-no: #be123c;
 
-  --fita-ambar-bg: #ffefb3;
-  --fita-ambar-borda: #fde08a;
+  --fita-ambar-bg: #fff7d9;
+  --fita-ambar-borda: #fef0c5;
   --fita-ambar-viva: #c27803;
   --fita-ambar-no: #a16207;
 
-  --fita-salvia-bg: #d3f2dc;
-  --fita-salvia-borda: #b4e6c2;
+  --fita-salvia-bg: #e9f9ee;
+  --fita-salvia-borda: #daf3e1;
   --fita-salvia-viva: #2b9358;
   --fita-salvia-no: #15803d;
 
-  --fita-ceu-bg: #d4e8ff;
-  --fita-ceu-borda: #b5d6ff;
+  --fita-ceu-bg: #eaf4ff;
+  --fita-ceu-borda: #daebff;
   --fita-ceu-viva: #1f7ae0;
   --fita-ceu-no: #1d4ed8;
 
-  --fita-lavanda-bg: #e5dcff;
-  --fita-lavanda-borda: #d2c4ff;
+  --fita-lavanda-bg: #f2eeff;
+  --fita-lavanda-borda: #e9e2ff;
   --fita-lavanda-viva: #7c4dff;
   --fita-lavanda-no: #6d28d9;
 
-  --fita-pessego-bg: #ffdfcc;
-  --fita-pessego-borda: #ffc9a8;
+  --fita-pessego-bg: #ffefe6;
+  --fita-pessego-borda: #ffe4d4;
   --fita-pessego-viva: #e2501f;
   --fita-pessego-no: #c2410c;
 
@@ -124,21 +131,25 @@
   --bg-panel: #1b1b20;
   --bg-elevated: #222227;
   --bg-subtle: #222227;
-  --bg-hover: #2b2b31;
+  --bg-hover: rgba(251, 146, 60, 0.12);
   --bg-overlay: rgba(8, 6, 5, 0.68);
 
   --border-subtle: #2b2b31;
   --border-strong: #424247;
-  --ring-focus: rgba(251, 113, 137, 0.4);
+  --ring-focus: rgba(251, 146, 60, 0.4);
 
   --text-primary: #f5f5f4;
   --text-secondary: #d6d3d1;
   --text-muted: #a8a29e;
   --text-on-accent: #ffffff;
 
-  --brand-primary: var(--color-accent-600);
-  --brand-hover: var(--color-accent-700);
-  --brand-soft: rgba(225, 29, 72, 0.2);
+  --brand-primary: var(--color-accent-700);
+  --brand-hover: var(--color-accent-800);
+  --brand-soft: rgba(234, 88, 12, 0.2);
+  /* No escuro o 700 mede 3,3:1 no painel; o texto da marca sobe para 400 (7,6:1). */
+  --brand-texto: var(--color-accent-400);
+  --nav-selecionado-bg: rgba(234, 88, 12, 0.2);
+  --nav-selecionado-texto: var(--color-accent-200);
   --state-danger: #ff6b6b;
   --state-danger-soft: rgba(255, 107, 107, 0.16);
   --state-warning-bg: rgba(230, 138, 0, 0.2);
@@ -148,7 +159,7 @@
   --shadow-elevated: 0 16px 38px rgba(0, 0, 0, 0.56);
   --shadow-widget: 0 10px 26px rgba(0, 0, 0, 0.55);
   --shadow-barrinha: 0 1px 1px rgba(0, 0, 0, 0.5);
-  --logo-ladrilho: var(--color-accent-500);
+  --logo-ladrilho: var(--color-accent-600);
   --pilula-hoje-texto: var(--color-accent-200);
 
   --dedo-pele: #eeb892;
@@ -175,33 +186,33 @@
   --atalho-foco: #f6f1eb;
 
   /* 6 Cores semanticas das fitas dos lacos (escuro) */
-  --fita-carmim-bg: #3d2024;
-  --fita-carmim-borda: #67333a;
+  --fita-carmim-bg: #2f1e22;
+  --fita-carmim-borda: #492930;
   --fita-carmim-viva: #fe7b90;
   --fita-carmim-no: #ffa6b1;
 
-  --fita-ambar-bg: #34280d;
-  --fita-ambar-borda: #574109;
+  --fita-ambar-bg: #2a2315;
+  --fita-ambar-borda: #3f3212;
   --fita-ambar-viva: #d9a100;
   --fita-ambar-no: #e5bf6d;
 
-  --fita-salvia-bg: #19301e;
-  --fita-salvia-borda: #23502f;
+  --fita-salvia-bg: #1a281f;
+  --fita-salvia-borda: #203b29;
   --fita-salvia-viva: #51c672;
   --fita-salvia-no: #8fd89e;
 
-  --fita-ceu-bg: #1a2b40;
-  --fita-ceu-borda: #28466c;
+  --fita-ceu-bg: #1a2533;
+  --fita-ceu-borda: #23354e;
   --fita-ceu-viva: #5fadff;
   --fita-ceu-no: #93c7ff;
 
-  --fita-lavanda-bg: #2c253e;
-  --fita-lavanda-borda: #483c69;
+  --fita-lavanda-bg: #252132;
+  --fita-lavanda-borda: #362f4c;
   --fita-lavanda-viva: #b394ff;
   --fita-lavanda-no: #c9b6ff;
 
-  --fita-pessego-bg: #3d2317;
-  --fita-pessego-borda: #663721;
+  --fita-pessego-bg: #2f201b;
+  --fita-pessego-borda: #482c21;
   --fita-pessego-viva: #fb864d;
   --fita-pessego-no: #ffad88;
 
@@ -230,6 +241,9 @@
   --color-brand: var(--brand-primary);
   --color-brand-hover: var(--brand-hover);
   --color-brand-soft: var(--brand-soft);
+  --color-brand-texto: var(--brand-texto);
+  --color-nav-selecionado: var(--nav-selecionado-bg);
+  --color-ink-nav-selecionado: var(--nav-selecionado-texto);
   --color-danger: var(--state-danger);
   --color-danger-soft: var(--state-danger-soft);
   --color-warning-bg: var(--state-warning-bg);

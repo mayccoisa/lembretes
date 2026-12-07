@@ -180,7 +180,7 @@ export default function CabecalhoCelular<T extends string, O extends string>(p: 
               {p.tags.map((tag) => {
                 const ativa = p.tagAtiva !== null && mesmaTag(p.tagAtiva, tag);
                 return (
-                  <Chip key={tag} selecionado={ativa} onClick={() => p.aoEscolherTag(ativa ? null : tag)}>
+                  <Chip key={tag} tag={tag} selecionado={ativa} onClick={() => p.aoEscolherTag(ativa ? null : tag)}>
                     #{tag}
                   </Chip>
                 );

@@ -324,7 +324,7 @@ export function ModalEditarLaco({
           <CampoTags tags={tags} previa={previaTags} existentes={tagsExistentes} aoMudar={setTags} />
 
           <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border-subtle bg-panel/75 px-3 py-2">
-            <Bell className="h-3.5 w-3.5 text-brand" />
+            <Bell className="h-3.5 w-3.5 text-brand-texto" />
             <span className="text-xs font-medium text-ink-secondary">Lembrar em:</span>
             <input
               type="datetime-local"

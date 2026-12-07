@@ -571,7 +571,7 @@ export function CompositorLaco({
 
             {mostrarCampoData && (
               <div className="flex flex-wrap items-center gap-2 rounded-xl border border-border-subtle bg-panel/80 px-3 py-2">
-                <Bell className="h-3.5 w-3.5 text-brand" />
+                <Bell className="h-3.5 w-3.5 text-brand-texto" />
                 <span className="text-xs font-medium text-ink-secondary">Avisar em:</span>
                 <input
                   type="datetime-local"

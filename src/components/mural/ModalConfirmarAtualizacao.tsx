@@ -46,7 +46,7 @@ export function ModalConfirmarAtualizacao({
 
         <div className="p-5 space-y-4">
           <div className="flex items-start gap-3">
-            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-texto">
               {instalando ? (
                 <RefreshCw className="h-5 w-5 animate-spin" />
               ) : (

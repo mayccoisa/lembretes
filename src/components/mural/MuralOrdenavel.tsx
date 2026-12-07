@@ -1,10 +1,16 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Laco } from '../../contracts/laco';
+import { decidirSoltura } from '../../contracts/pastas';
+
+const MenuMoverPasta = lazy(() => import('./MenuMoverPasta').then((m) => ({ default: m.MenuMoverPasta })));
 
 /** Limiar que separa clique de arrasto (O-6). */
 const LIMIAR_ARRASTO_PX = 6;
 const MARGEM_ROLAGEM_PX = 64;
 const PASSO_ROLAGEM_PX = 14;
+/** Segurar o cartão no celular por este tempo abre "Mover para pasta". */
+const TOQUE_LONGO_MS = 450;
+const TOLERANCIA_TOQUE_PX = 10;
 const GRADE = 'grid grid-cols-1 gap-4 celular:grid-cols-2 celular:gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 items-start';
 const SELETOR_INTERATIVO = 'button, a, input, textarea, select, label, [role="checkbox"], [contenteditable="true"]';
 
@@ -23,6 +29,27 @@ interface MuralOrdenavelProps {
   renderizarCartao: (laco: Laco) => ReactNode;
   aoMover: (id: string, destinoFixado: boolean, indice: number) => Promise<void>;
   aoMoverUmaPosicao: (id: string, direcao: -1 | 1) => Promise<{ posicao: number; total: number } | null>;
+  /** Pastas vivas: com elas o cartão arrasta para a lateral no PC e abre o menu no toque longo do celular. */
+  pastas?: ReadonlyArray<{ id: string; nome: string }>;
+  aoMoverParaPasta?: (id: string, pastaId: string | null) => Promise<void>;
+  /** Pasta da lateral sob o cursor durante o arrasto (data-pasta-alvo), ou null. */
+  aoMudarAlvoPasta?: (alvo: string | null) => void;
+}
+
+/** Pasta da lateral sob o ponto: itens marcados com data-pasta-alvo. */
+function pastaSobPonto(x: number, y: number): string | null {
+  const el = document.elementFromPoint(x, y);
+  return el?.closest<HTMLElement>('[data-pasta-alvo]')?.dataset.pastaAlvo ?? null;
+}
+
+/** O clique sintético que vem depois de arrasto ou toque longo não pode abrir a edição. */
+function engolirProximoClique() {
+  const engolir = (c: Event) => {
+    c.stopPropagation();
+    c.preventDefault();
+  };
+  window.addEventListener('click', engolir, { capture: true, once: true });
+  window.setTimeout(() => window.removeEventListener('click', engolir, { capture: true }), 400);
 }
 
 function acharRolavel(el: HTMLElement | null): HTMLElement | null {
@@ -51,7 +78,12 @@ export function MuralOrdenavel({
   renderizarCartao,
   aoMover,
   aoMoverUmaPosicao,
+  pastas,
+  aoMoverParaPasta,
+  aoMudarAlvoPasta,
 }: MuralOrdenavelProps) {
+  const [menuPastaDe, setMenuPastaDe] = useState<Laco | null>(null);
+  const moveDePasta = Boolean(pastas && pastas.length > 0 && aoMoverParaPasta);
   const raiz = useRef<HTMLDivElement>(null);
   const [arrastadoId, setArrastadoId] = useState<string | null>(null);
   const [deslocamento, setDeslocamento] = useState({ x: 0, y: 0 });
@@ -94,8 +126,12 @@ export function MuralOrdenavel({
   };
 
   const iniciarPonteiro = (ev: React.PointerEvent<HTMLDivElement>, laco: Laco) => {
-    if (!ordenavel || ev.button !== 0 || ev.pointerType === 'touch') return;
     if ((ev.target as HTMLElement).closest(SELETOR_INTERATIVO)) return;
+    if (ev.pointerType === 'touch') {
+      iniciarToqueLongo(ev, laco);
+      return;
+    }
+    if (ev.button !== 0 || (!ordenavel && !moveDePasta)) return;
     const origemX = ev.clientX;
     const origemY = ev.clientY;
     const cartao = ev.currentTarget;
@@ -103,6 +139,7 @@ export function MuralOrdenavel({
     let arrastando = false;
     let ultimoY = origemY;
     let destinoAtual: Destino | null = null;
+    let alvoPasta: string | null = null;
     let rolagemBase = rolavel ? rolavel.scrollTop : window.scrollY;
     let timer: number | undefined;
 
@@ -131,7 +168,12 @@ export function MuralOrdenavel({
         timer = window.setInterval(rolarPerto, 16);
       }
       setDeslocamento({ x: e.clientX - origemX, y: e.clientY - origemY + (rolagemAtual() - rolagemBase) });
-      destinoAtual = calcularDestino(e.clientX, e.clientY, laco.id);
+      const alvo = moveDePasta ? pastaSobPonto(e.clientX, e.clientY) : null;
+      if (alvo !== alvoPasta) {
+        alvoPasta = alvo;
+        aoMudarAlvoPasta?.(alvo);
+      }
+      destinoAtual = !alvo && ordenavel ? calcularDestino(e.clientX, e.clientY, laco.id) : null;
       setDestino(destinoAtual);
     };
 
@@ -143,17 +185,18 @@ export function MuralOrdenavel({
       if (!arrastando) return;
       document.body.style.userSelect = '';
       window.getSelection()?.removeAllRanges();
-      // O clique que vem logo depois do arrasto não pode abrir a edição.
-      const engolirClique = (c: MouseEvent) => {
-        c.stopPropagation();
-        c.preventDefault();
-      };
-      window.addEventListener('click', engolirClique, { capture: true, once: true });
-      window.setTimeout(() => window.removeEventListener('click', engolirClique, { capture: true }), 0);
+      engolirProximoClique();
       setArrastadoId(null);
       setDeslocamento({ x: 0, y: 0 });
       setDestino(null);
-      if (soltou && destinoAtual) {
+      if (alvoPasta !== null) aoMudarAlvoPasta?.(null);
+      if (!soltou) return;
+      const resultado = decidirSoltura(alvoPasta, laco.pastaId, destinoAtual !== null);
+      if (resultado.acao === 'mover-pasta') {
+        const nome = resultado.pastaId ? pastas?.find((p) => p.id === resultado.pastaId)?.nome : null;
+        setAnuncio(nome ? `Movido para a pasta ${nome}` : 'Movido para Sem pasta');
+        void aoMoverParaPasta?.(laco.id, resultado.pastaId);
+      } else if (resultado.acao === 'reordenar' && destinoAtual) {
         const grupo = destinoAtual.fixado ? fixados : outros;
         void aoMover(laco.id, destinoAtual.fixado, indiceDoDestino(grupo, laco.id, destinoAtual));
       }
@@ -164,6 +207,31 @@ export function MuralOrdenavel({
     window.addEventListener('pointermove', mover);
     window.addEventListener('pointerup', aoSoltar);
     window.addEventListener('pointercancel', aoCancelar);
+  };
+
+  /** Celular: segurar o cartão abre "Mover para pasta". O reordenar não usa toque, então não há conflito. */
+  const iniciarToqueLongo = (ev: React.PointerEvent<HTMLDivElement>, laco: Laco) => {
+    if (!moveDePasta) return;
+    const origemX = ev.clientX;
+    const origemY = ev.clientY;
+    const limpar = () => {
+      window.clearTimeout(timer);
+      window.removeEventListener('pointermove', mover);
+      window.removeEventListener('pointerup', limpar);
+      window.removeEventListener('pointercancel', limpar);
+    };
+    const mover = (e: PointerEvent) => {
+      if (Math.hypot(e.clientX - origemX, e.clientY - origemY) > TOLERANCIA_TOQUE_PX) limpar();
+    };
+    const timer = window.setTimeout(() => {
+      limpar();
+      engolirProximoClique();
+      navigator.vibrate?.(10);
+      setMenuPastaDe(laco);
+    }, TOQUE_LONGO_MS);
+    window.addEventListener('pointermove', mover);
+    window.addEventListener('pointerup', limpar);
+    window.addEventListener('pointercancel', limpar);
   };
 
   const aoTeclar = async (ev: React.KeyboardEvent<HTMLDivElement>, laco: Laco) => {
@@ -195,8 +263,9 @@ export function MuralOrdenavel({
           aria-keyshortcuts={ordenavel ? 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight' : undefined}
           onPointerDown={(ev) => iniciarPonteiro(ev, laco)}
           onKeyDown={(ev) => void aoTeclar(ev, laco)}
+          onContextMenu={moveDePasta ? (ev) => ev.preventDefault() : undefined}
           className={`relative rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-brand ${
-            ehArrastado ? 'z-30 cursor-grabbing opacity-90 shadow-lg' : ''
+            ehArrastado ? 'pointer-events-none z-30 cursor-grabbing opacity-90 shadow-lg' : ''
           }`}
           style={ehArrastado ? { transform: `translate(${deslocamento.x}px, ${deslocamento.y}px)` } : undefined}
         >
@@ -208,7 +277,7 @@ export function MuralOrdenavel({
     });
 
   const arrastando = arrastadoId !== null;
-  const zonaFixarVisivel = arrastando && fixados.length === 0;
+  const zonaFixarVisivel = arrastando && ordenavel && fixados.length === 0;
 
   return (
     <div ref={raiz} className="space-y-7">
@@ -238,6 +307,24 @@ export function MuralOrdenavel({
           )}
           <div className={GRADE}>{renderizarGrupo(outros, 'outros')}</div>
         </section>
+      )}
+      {menuPastaDe && pastas && aoMoverParaPasta && (
+        <Suspense fallback={null}>
+          <MenuMoverPasta
+            pastas={pastas}
+            pastaAtual={menuPastaDe.pastaId ?? null}
+            aoEscolher={(pastaId) => {
+              const id = menuPastaDe.id;
+              setMenuPastaDe(null);
+              focarDepois.current = id;
+              if (pastaId !== (menuPastaDe.pastaId ?? null)) void aoMoverParaPasta(id, pastaId);
+            }}
+            aoFechar={() => {
+              focarDepois.current = menuPastaDe.id;
+              setMenuPastaDe(null);
+            }}
+          />
+        </Suspense>
       )}
     </div>
   );

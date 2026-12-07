@@ -324,11 +324,11 @@ export function DedoFlutuanteWidget({
           {gravando ? (
             <Mic aria-hidden="true" className="h-4 w-4" style={{ color: 'var(--text-on-accent)' }} />
           ) : ocupadoVoz ? (
-            <LoaderCircle aria-hidden="true" className="h-4 w-4 text-brand motion-safe:animate-spin" />
+            <LoaderCircle aria-hidden="true" className="h-4 w-4 text-brand-texto motion-safe:animate-spin" />
           ) : etapaVoz === 'pronto' ? (
-            <Check aria-hidden="true" className="h-4 w-4 text-brand" />
+            <Check aria-hidden="true" className="h-4 w-4 text-brand-texto" />
           ) : voz?.aviso || etapaVoz === 'erro' ? (
-            <CircleAlert aria-hidden="true" className="h-4 w-4 text-brand" />
+            <CircleAlert aria-hidden="true" className="h-4 w-4 text-brand-texto" />
           ) : (
             <LogoLembretes tamanho={28} />
           )}

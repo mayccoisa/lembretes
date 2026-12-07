@@ -53,7 +53,7 @@ export function ModalNotificacoesHoje({
       >
         <div className="flex items-center justify-between border-b border-border-subtle px-5 py-3.5">
           <div className="flex items-center gap-2.5">
-            <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-brand-soft text-brand">
+            <span className="inline-flex h-8 w-8 items-center justify-center rounded-xl bg-brand-soft text-brand-texto">
               <BellRing className="h-4 w-4" />
             </span>
             <div>

@@ -112,3 +112,27 @@ export function filtrarPorPasta<T extends { pastaId?: string | null }>(
   if (filtro.tipo === 'todas') return lacos;
   return lacos.filter((laco) => lacoPassaFiltroPasta(laco, filtro, idsVivos));
 }
+
+/** Valor do alvo "Sem pasta" na lateral, durante o arrasto de um laço. */
+export const ALVO_SEM_PASTA = 'sem-pasta';
+
+export type ResultadoSoltura =
+  | { acao: 'mover-pasta'; pastaId: string | null }
+  | { acao: 'reordenar' }
+  | { acao: 'nada' };
+
+/**
+ * O que acontece ao soltar um laço arrastado no PC. Sobre uma pasta da lateral, move de pasta
+ * (soltar na pasta em que ele já está não faz nada); fora dela, reordena quando a ordem é manual.
+ */
+export function decidirSoltura(
+  alvoPasta: string | null | undefined,
+  pastaAtual: string | null | undefined,
+  podeReordenar: boolean,
+): ResultadoSoltura {
+  if (alvoPasta) {
+    const pastaId = alvoPasta === ALVO_SEM_PASTA ? null : alvoPasta;
+    return pastaId === normalizarPastaId(pastaAtual) ? { acao: 'nada' } : { acao: 'mover-pasta', pastaId };
+  }
+  return podeReordenar ? { acao: 'reordenar' } : { acao: 'nada' };
+}

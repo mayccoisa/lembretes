@@ -97,6 +97,7 @@ export function App() {
   const prefs = usePreferencias();
   const [tagAtiva, setTagAtiva] = useState<string | null>(null);
   const pastas = usePastas();
+  const [pastaAlvoArrasto, setPastaAlvoArrasto] = useState<string | null>(null);
   const [gerenciarPastasAberto, setGerenciarPastasAberto] = useState(false);
   const [gerenciarTagsAberto, setGerenciarTagsAberto] = useState(false);
   // A Entrada mostra tudo o que chegou: o filtro de pasta vale para as outras abas.
@@ -283,6 +284,7 @@ export function App() {
               pastas.definirFiltroPasta(filtro);
             }}
             contarLacosNaPasta={lacos.contarLacosNaPasta}
+            pastaAlvoArrasto={pastaAlvoArrasto}
             gerenciarPastasAberto={gerenciarPastasAberto}
             aoMudarGerenciarPastas={setGerenciarPastasAberto}
             aoCriarPasta={pastas.criarPasta}
@@ -377,6 +379,11 @@ export function App() {
               ordenavel={prefs.modoOrdem === 'manual'}
               aoMover={lacos.mover}
               aoMoverUmaPosicao={lacos.moverUmaPosicao}
+              pastas={pastas.pastas}
+              aoMoverParaPasta={async (id, pastaId) => {
+                await lacos.atualizar({ id, pastaId });
+              }}
+              aoMudarAlvoPasta={setPastaAlvoArrasto}
               renderizarCartao={(laco) => (
                 <CartaoLaco
                   laco={laco}

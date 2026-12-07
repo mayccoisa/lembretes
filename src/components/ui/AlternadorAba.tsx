@@ -49,7 +49,7 @@ export function AlternadorAba<T extends string>({
             {op.contador !== undefined && (
               <span aria-hidden="true"
                 className={`inline-flex h-4 min-w-4 items-center justify-center rounded-full px-1 text-[10px] font-semibold celular:h-5 celular:min-w-5 celular:text-xs ${
-                  selecionado ? 'bg-brand-soft text-brand celular:bg-panel celular:text-ink' : 'bg-hover text-ink-muted'
+                  selecionado ? 'bg-brand-soft text-brand-texto celular:bg-panel celular:text-ink' : 'bg-hover text-ink-muted'
                 }`}
               >
                 {op.contador}

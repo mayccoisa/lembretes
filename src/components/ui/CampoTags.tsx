@@ -1,5 +1,6 @@
 import { useId, useState, type KeyboardEvent } from 'react';
 import { Tag, X } from 'lucide-react';
+import { estiloDaTag } from '../../contracts/corTag';
 import { MAXIMO_TAGS, normalizarListaTags, normalizarTag, sugerirTags, temTag } from '../../contracts/tags';
 
 interface CampoTagsProps {
@@ -82,14 +83,15 @@ export function CampoTags({
         {tags.map((tag) => (
           <span
             key={tag}
-            className="inline-flex h-6 shrink-0 items-center gap-0.5 rounded-full border border-border-subtle bg-subtle pl-2 pr-0.5 text-[11px] font-medium text-ink-secondary celular:h-8 celular:pl-3 celular:text-sm"
+            style={estiloDaTag(tag)}
+            className="inline-flex h-6 shrink-0 items-center gap-0.5 rounded-full border pl-2 pr-0.5 text-[11px] font-medium celular:h-8 celular:pl-3 celular:text-sm"
           >
             <span>#{tag}</span>
             <button
               type="button"
               onClick={() => remover(tag)}
               aria-label={`Tirar a tag ${tag}`}
-              className="inline-flex h-5 w-5 items-center justify-center rounded-full text-ink-muted celular:h-7 celular:w-7 hover:bg-hover hover:text-ink active:scale-[0.96] transition-[background-color,color,transform]"
+              className="inline-flex h-5 w-5 items-center justify-center rounded-full text-current opacity-70 celular:h-7 celular:w-7 hover:bg-panel/60 hover:opacity-100 active:scale-[0.96] transition-[background-color,color,transform]"
             >
               <X className="h-3 w-3" />
             </button>

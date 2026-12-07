@@ -4,7 +4,7 @@ import { MarcaLembretes } from '../arte/LogoLembretes';
 import { Chip } from '../ui/Chip';
 import { ItemNavegacao } from '../ui/ItemNavegacao';
 import type { OpcaoAba } from '../ui/AlternadorAba';
-import type { FiltroPasta, Pasta } from '../../contracts/pastas';
+import { ALVO_SEM_PASTA, type FiltroPasta, type Pasta } from '../../contracts/pastas';
 
 const PainelGerenciarPastas = lazy(() =>
   import('./PainelGerenciarPastas').then((m) => ({ default: m.PainelGerenciarPastas })),
@@ -24,6 +24,8 @@ interface LateralMuralProps {
   filtroPasta: FiltroPasta;
   aoFiltrarPasta: (filtro: FiltroPasta) => void;
   contarLacosNaPasta: (pastaId: string) => number;
+  /** Pasta sob o cursor enquanto um laço é arrastado do mural (acende o item). */
+  pastaAlvoArrasto?: string | null;
   gerenciarPastasAberto: boolean;
   aoMudarGerenciarPastas: (aberto: boolean) => void;
   aoCriarPasta: (nome: string) => Promise<unknown>;
@@ -93,6 +95,8 @@ export default function LateralMural(p: LateralMuralProps) {
               key={pasta.id}
               icone={<Folder className="h-4 w-4" />}
               contagem={p.contarLacosNaPasta(pasta.id)}
+              data-pasta-alvo={pasta.id}
+              alvoAceso={p.pastaAlvoArrasto === pasta.id}
               selecionado={pastaSelecionada(pasta.id)}
               onClick={() =>
                 p.aoFiltrarPasta(pastaSelecionada(pasta.id) ? { tipo: 'todas' } : { tipo: 'pasta', id: pasta.id })
@@ -105,6 +109,8 @@ export default function LateralMural(p: LateralMuralProps) {
             <ItemNavegacao
               icone={<Folder className="h-4 w-4" />}
               selecionado={p.filtroPasta.tipo === 'sem-pasta'}
+              data-pasta-alvo={ALVO_SEM_PASTA}
+              alvoAceso={p.pastaAlvoArrasto === ALVO_SEM_PASTA}
               onClick={() => p.aoFiltrarPasta(p.filtroPasta.tipo === 'sem-pasta' ? { tipo: 'todas' } : { tipo: 'sem-pasta' })}
             >
               Sem pasta
@@ -124,7 +130,7 @@ export default function LateralMural(p: LateralMuralProps) {
             <h2 className={TITULO_SECAO}>Tags</h2>
             <div role="group" aria-label="Filtrar por tag" className="flex flex-wrap gap-1.5 px-1.5">
               {p.tags.map((tag) => (
-                <Chip key={tag} selecionado={p.tagAtiva === tag} onClick={() => p.aoEscolherTag(p.tagAtiva === tag ? null : tag)}>
+                <Chip key={tag} tag={tag} selecionado={p.tagAtiva === tag} onClick={() => p.aoEscolherTag(p.tagAtiva === tag ? null : tag)}>
                   #{tag}
                 </Chip>
               ))}

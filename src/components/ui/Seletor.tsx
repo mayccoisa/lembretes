@@ -183,7 +183,7 @@ export function Seletor<V extends string>({
                 onMouseMove={() => indice !== ativo && setAtivo(indice)}
                 className={`flex h-8 shrink-0 cursor-pointer items-center gap-2 rounded-lg px-2.5 text-xs outline-none celular:h-11 celular:text-sm ${
                   opcao.separadaAntes ? 'mt-1 border-t border-border-subtle pt-0' : ''
-                } ${marcada ? 'bg-brand-soft text-brand font-medium' : 'text-ink'} ${
+                } ${marcada ? 'bg-brand-soft text-brand-texto font-medium' : 'text-ink'} ${
                   indice === ativo && !marcada ? 'bg-hover' : ''
                 } focus-visible:outline-2 focus-visible:outline-brand`}
               >

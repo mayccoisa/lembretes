@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Gera os ícones oficiais do Lembretes a partir da logo A (supersampling 4x4):
- * ladrilho carmim arredondado com o laço branco cheio. Até 20px as perninhas saem (variante simplificada).
+ * ladrilho laranja arredondado com o laço branco cheio. Até 20px as perninhas saem (variante simplificada).
  * Saídas: icon.ico (16/24/32/48/64/256), icon.png, 32x32, 128x128, 128x128@2x, tray-icon.png/.rgba,
  * favicon.png e os ícones da PWA. Este script fica fora das pastas vigiadas pela régua visual.
  */
@@ -30,7 +30,8 @@ function pngChunk(tipo, dados) {
 }
 
 
-const CARMIM = [0xe1, 0x1d, 0x48];
+/** Laranja da marca (--color-accent-600, #ea580c). */
+const LARANJA = [0xea, 0x58, 0x0c];
 const BRANCO = [0xff, 0xff, 0xff];
 
 function cubica(p0, p1, p2, p3, passos, saida) {
@@ -75,19 +76,24 @@ function distSegmento(px, py, ax, ay, bx, by) {
 }
 
 /** Cor da logo no ponto (u, v) do viewBox 64, ou null fora do ladrilho. */
-function corNoPonto(u, v, simplificada) {
-  if (!dentroRetArredondado(u, v, 0, 0, 64, 64, 18)) return null;
+function corNoPonto(uTela, vTela, simplificada, escala = 1) {
+  if (!dentroRetArredondado(uTela, vTela, 0, 0, 64, 64, 18)) return null;
+  // No ícone pequeno o laço cresce em volta do próprio centro, para não virar mancha na barra de tarefas.
+  const centroV = simplificada ? 31 : 34;
+  const u = 32 + (uTela - 32) / escala;
+  const v = centroV + (vTela - centroV) / escala;
   // Nó: contorno de 2,5 na cor do ladrilho em volta do retângulo branco.
   if (dentroRetArredondado(u, v, 27.5 + 1.25, 27 + 1.25, 9 - 2.5, 10 - 2.5, 4 - 1.25)) return BRANCO;
-  if (dentroRetArredondado(u, v, 27.5 - 1.25, 27 - 1.25, 9 + 2.5, 10 + 2.5, 4 + 1.25)) return CARMIM;
+  if (dentroRetArredondado(u, v, 27.5 - 1.25, 27 - 1.25, 9 + 2.5, 10 + 2.5, 4 + 1.25)) return LARANJA;
   if (dentroPoligono(u, v, lacoEsquerdo) || dentroPoligono(u, v, lacoDireito)) return BRANCO;
   if (!simplificada && (distSegmento(u, v, 29.5, 36, 23.5, 48) <= 2.25 || distSegmento(u, v, 34.5, 36, 40.5, 48) <= 2.25)) {
     return BRANCO;
   }
-  return CARMIM;
+  return LARANJA;
 }
 
 function renderizarPng(tamanho, simplificada = tamanho <= 20) {
+  const escala = tamanho <= 20 ? 1.2 : tamanho <= 32 ? 1.1 : 1;
   const dados = Buffer.alloc((tamanho * 4 + 1) * tamanho);
   const n = 4;
   for (let y = 0; y < tamanho; y++) {
@@ -102,7 +108,7 @@ function renderizarPng(tamanho, simplificada = tamanho <= 20) {
         for (let sx = 0; sx < n; sx++) {
           const u = ((x + (sx + 0.5) / n) / tamanho) * 64;
           const v = ((y + (sy + 0.5) / n) / tamanho) * 64;
-          const cor = corNoPonto(u, v, simplificada);
+          const cor = corNoPonto(u, v, simplificada, escala);
           if (!cor) continue;
           r += cor[0];
           g += cor[1];

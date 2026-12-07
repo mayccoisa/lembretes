@@ -26,7 +26,7 @@ export function ModalMelhoriasVersao({ novidades, aoFechar }: ModalMelhoriasVers
 
         <div className="p-5 space-y-4">
           <div className="flex items-center gap-3">
-            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand">
+            <span className="inline-flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-brand-soft text-brand-texto">
               <Sparkles className="h-5 w-5" />
             </span>
             <div>
@@ -51,7 +51,7 @@ export function ModalMelhoriasVersao({ novidades, aoFechar }: ModalMelhoriasVers
                       key={itemIdx}
                       className="flex items-start gap-2 text-xs text-ink-secondary leading-relaxed"
                     >
-                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand" />
+                      <CheckCircle2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-brand-texto" />
                       <span>{item}</span>
                     </li>
                   ))}
