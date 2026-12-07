@@ -24,7 +24,7 @@ import { useAtualizacao } from './hooks/useAtualizacao';
 import { useCorFundoWidget } from './hooks/useCorFundoWidget';
 import { useLacos } from './hooks/useLacos';
 import { usePastas } from './hooks/usePastas';
-import { FILTRO_TODAS } from './contracts/pastas';
+import { FILTRO_TODAS, pastaDoLacoNovo } from './contracts/pastas';
 const SeletorPastaMural = lazy(() =>
   import('./components/mural/SeletorPastaMural').then((m) => ({ default: m.SeletorPastaMural })),
 );
@@ -111,6 +111,8 @@ export function App() {
     filtroPastaAplicado,
     pastas.idsPastasVivas,
   );
+  // Laço criado com uma pasta aberta nasce nela; a janela do atalho não olha pasta nenhuma.
+  const pastaNova = modoJanelaWidget ? null : pastaDoLacoNovo(filtroPastaAplicado, pastas.idsPastasVivas);
   // Tag que saiu de uso (apagada ou renomeada por outro canal) deixa de filtrar.
   useEffect(() => {
     if (tagAtiva && !lacos.tagsEmUso.some((tag) => mesmaTag(tag, tagAtiva))) setTagAtiva(null);
@@ -129,6 +131,7 @@ export function App() {
       lembrarEm: fala.lembrarEm,
       tags: fala.tags,
       canalOrigem: CANAL_ORIGEM_TRANSCRITO,
+      pastaId: pastaNova,
     }, prefs.somAtivo);
   }, { escopoPendencia: modoJanelaWidget ? 'dedo' : undefined });
   // Voz sem abrir o mural (Fatia 4): só a janela do dedo registra o atalho e grava.
@@ -344,7 +347,7 @@ export function App() {
           <CompositorLaco
             gatilhoFocoNovo={lacos.gatilhoFocoNovo}
             aoCriar={async (input) => {
-              await lacos.criar(input, prefs.somAtivo);
+              await lacos.criar({ ...input, pastaId: pastaNova }, prefs.somAtivo);
             }}
             aoImportarImagem={lacos.importarImagem}
             aoSalvarRascunho={lacos.salvarRascunho}

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   lacoPassaFiltroPasta,
+  pastaDoLacoNovo,
   normalizarNomePasta,
   normalizarPastaId,
   ordenarPastas,
@@ -53,5 +54,19 @@ describe('contrato de pastas', () => {
     expect(normalizarPastaId(' p1 ')).toBe('p1');
     expect(rotuloFiltroPasta({ tipo: 'pasta', id: 'p1' }, [{ id: 'p1', nome: 'Casa' }])).toBe('Casa');
     expect(rotuloFiltroPasta({ tipo: 'todas' }, [])).toBe('Todos os laços');
+  });
+});
+
+describe('pastaDoLacoNovo', () => {
+  const vivas = new Set(['p1']);
+  it('laço criado com uma pasta selecionada nasce nela', () => {
+    expect(pastaDoLacoNovo({ tipo: 'pasta', id: 'p1' }, vivas)).toBe('p1');
+  });
+  it('em Todas ou em Sem pasta nasce sem pasta', () => {
+    expect(pastaDoLacoNovo({ tipo: 'todas' }, vivas)).toBeNull();
+    expect(pastaDoLacoNovo({ tipo: 'sem-pasta' }, vivas)).toBeNull();
+  });
+  it('pasta que não existe mais não recebe laço novo', () => {
+    expect(pastaDoLacoNovo({ tipo: 'pasta', id: 'apagada' }, vivas)).toBeNull();
   });
 });

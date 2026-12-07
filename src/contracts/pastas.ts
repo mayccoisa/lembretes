@@ -84,6 +84,15 @@ export function normalizarPastaId(valor: unknown): string | null {
   return typeof valor === 'string' && valor.trim() ? valor.trim() : null;
 }
 
+/**
+ * Pasta de um laço criado no mural: quem está olhando uma pasta cria dentro dela.
+ * Em Todas, em Sem pasta ou numa pasta que não existe mais, nasce sem pasta.
+ */
+export function pastaDoLacoNovo(filtro: FiltroPasta, idsVivos?: ReadonlySet<string>): string | null {
+  if (filtro.tipo !== 'pasta') return null;
+  return !idsVivos || idsVivos.has(filtro.id) ? filtro.id : null;
+}
+
 /** Aplica o filtro de pasta. Laço com pasta que não existe mais conta como "Sem pasta". */
 export function lacoPassaFiltroPasta(
   laco: { pastaId?: string | null },
