@@ -2,6 +2,19 @@
 
 Todas as mudanças relevantes para quem usa o **Lembretes** ficam registradas aqui.
 
+## [0.13.0] · 2026-12-07
+
+### Novo
+* **Ditar um laço:** no compositor, **Ditar** grava até 2 minutos e transcreve. Enquanto grava, o painel mostra o tempo, a onda da sua voz e quanto falta; nos últimos 15 segundos o tempo fica âmbar. **Parar e transcrever** já manda para o texto, e **Cancelar** (Esc) descarta sem gastar gravação. Na barrinha, o mesmo vale pelo Ctrl + Alt + M.
+* **Amarrar sem esperar o texto:** com o áudio na fila ou sendo transcrito, **Amarrar laço** já funciona. O cartão mostra **Texto a caminho** e o texto transcrito entra nele quando chegar, sem apagar o que você escreveu.
+* **Planos de voz:** o plano gratuito tem 10 gravações transcritas por mês, com a contagem no rodapé do compositor. Quando acabam, o **Ditar** fica desativado e a linha avisa quando voltam. O plano ilimitado não tem limite.
+
+### Melhorado
+* **Entrada no computador:** volta às duas colunas, com laços de exemplo num painel laranja clarinho à esquerda e **Entrar** na cor da marca.
+* **Cartões desfeitos:** o selo de data e os botões seguem a cor da fita, em vez do vermelho sobre o rosa.
+* **Barrinha:** o total aparece só em número e nada fica cortado.
+* **Laço na pasta aberta:** com uma pasta aberta, o laço novo já nasce nela.
+
 ## [0.12.0] · 2026-12-07
 
 ### Novo

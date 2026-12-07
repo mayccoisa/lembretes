@@ -11,11 +11,11 @@ import { emAmbienteTauri } from './tauriBridge';
 
 const CHAVE_NOVIDADES_LOCAL = 'lembretes:pos-atualizacao:v1';
 
-export const NOTAS_VERSAO_ATUAL = `### Novo na v0.12.0
-* **Arrastar laço para pasta:** arraste um cartão e solte numa pasta da lateral para mudar o laço de pasta, sem abrir a edição. No celular, segure o cartão para abrir **Mover para pasta**.
-* **Cada tag com a sua cor:** a tag ganha uma cor fixa, sempre a mesma para o mesmo nome, na lateral e no cartão.
-* **Marca em laranja:** logo, ícone do Windows e botões principais em laranja, e o item escolhido na lateral em laranja claro.
-* **Cartões mais suaves:** as cores de fundo ficaram mais claras e cansam menos a vista.`;
+export const NOTAS_VERSAO_ATUAL = `### Novo na v0.13.0
+* **Ditar um laço:** grave até 2 minutos e o texto cai no laço. O painel mostra o tempo e a onda da sua voz.
+* **Amarrar sem esperar:** com o áudio na fila, amarre o laço; o texto entra nele quando chegar.
+* **Planos de voz:** 10 gravações transcritas por mês no gratuito, sem limite no ilimitado.
+* **Entrada nova no computador:** duas colunas, com laços de exemplo em laranja clarinho.`;
 
 interface GithubReleasePayload {
   tag_name?: string;
