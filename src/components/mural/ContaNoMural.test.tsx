@@ -139,13 +139,15 @@ describe('conta no mural', () => {
     expect(sessao.ativar).not.toHaveBeenCalled();
   });
 
-  it('mostra a conta conectada no cabeçalho e separa autenticação de erro na sincronização', async () => {
+  it('mostra a conta conectada numa linha só e separa autenticação de erro na sincronização', async () => {
     sessao.conectada = true;
     renderizar();
     const controle = botao('Conta conectada:');
-    expect(controle.textContent).toContain('Conectado');
-    expect(controle.textContent).not.toContain('@');
-    expect(controle.getAttribute('aria-label')).toContain('em dia');
+    expect(controle.textContent).toContain('pessoa@exemplo.test');
+    expect(controle.querySelectorAll('[data-gatilho-conta]')).toHaveLength(0);
+    expect(area.querySelectorAll('[data-gatilho-conta]')).toHaveLength(1);
+    expect(controle.textContent).toContain('em dia');
+    expect(selo()?.dataset.seloSincronizacao).toBe('neutro');
     act(() => controle.click());
     expect(area.querySelector('h2')?.textContent).toBe('Conta conectada');
     expect(area.querySelector('#conta-descricao')?.textContent).toBe('pessoa@exemplo.test');
@@ -154,7 +156,9 @@ describe('conta no mural', () => {
     renderizar();
     expect(area.querySelector('h2')?.textContent).toBe('Conta conectada');
     expect(botao('Tentar novamente')).toBeTruthy();
-    expect(controle.getAttribute('aria-label')).toContain('precisa de atenção');
+    expect(controle.textContent).toContain('precisa de atenção');
+    expect(selo()?.dataset.seloSincronizacao).toBe('atencao');
+    expect(controle.title).toContain('precisa de atenção');
     expect(sessao.ativar).not.toHaveBeenCalled();
     sessao.fase = 'desligada';
     renderizar();
@@ -171,12 +175,14 @@ describe('conta no mural', () => {
     sessao.ultimaEmDia = Date.now() - 2 * 60_000;
     renderizar();
     const controle = botao('Conta conectada');
-    expect(controle.getAttribute('aria-label')).toContain('pessoa@exemplo.test');
+    expect(controle.textContent).toContain('pessoa@exemplo.test');
     expect(controle.title).toContain('pessoa@exemplo.test');
-    expect(controle.contains(selo())).toBe(false);
-    expect(selo()?.textContent).toBe('Sincronizado há 2 min');
+    expect(controle.title).toContain('Sincronizado há 2 min');
+    expect(controle.contains(selo())).toBe(true);
+    expect(selo()?.getAttribute('aria-hidden')).toBe('true');
+    expect(selo()?.dataset.curto).toBe('Sincronizado há 2 min');
     expect(selo()?.dataset.seloSincronizacao).toBe('neutro');
-    expect(selo()?.className).toContain('bg-subtle');
+    expect(selo()?.className).toContain('text-ink-muted');
     act(() => controle.click());
     expect(area.querySelector('[role="status"]')?.textContent).toContain('Sincronizado há 2 min');
   });
@@ -185,9 +191,10 @@ describe('conta no mural', () => {
     sessao.conectada = true;
     sessao.fase = 'sincronizando';
     renderizar();
-    expect(selo()?.textContent).toBe('Sincronizando');
+    expect(selo()?.dataset.curto).toBe('Sincronizando');
     expect(selo()?.dataset.seloSincronizacao).toBe('andamento');
     expect(selo()?.className).not.toContain('warning');
+    expect(selo()?.querySelector('svg')?.getAttribute('class')).toContain('animate-spin');
   });
 
   it('sem conexão avisa que tudo ficou salvo neste aparelho e não oferece tentar de novo', () => {
@@ -195,9 +202,9 @@ describe('conta no mural', () => {
     sessao.fase = 'erro';
     sessao.online = false;
     renderizar();
-    expect(selo()?.textContent).toBe('Sem conexão');
-    expect(selo()?.className).toContain('bg-warning-bg');
-    expect(botao('Conta conectada').textContent).toContain('Conectado');
+    expect(selo()?.dataset.curto).toBe('Sem conexão');
+    expect(selo()?.className).toContain('text-warning-ink');
+    expect(botao('Conta conectada').textContent).toContain('Sem conexão');
     act(() => botao('Conta conectada').click());
     const status = area.querySelector('[role="status"]')?.textContent;
     expect(status).toContain('Sem conexão, tudo salvo neste aparelho.');

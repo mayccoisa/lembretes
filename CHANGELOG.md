@@ -2,6 +2,15 @@
 
 Todas as mudanças relevantes para quem usa o **Lembretes** ficam registradas aqui.
 
+## [0.14.0] · 2026-12-07
+
+### Novo
+* **Página de tags:** **Gerenciar tags** (na lateral do computador e no menu do celular) abre uma página própria para criar tags, escolher um ícone numa grade com busca, renomear (juntando com outra tag de mesmo nome) e apagar com confirmação. A cor continua fixa pelo nome, e o ícone aparece nos filtros e no cartão. As tags e os ícones vão junto com a sua conta.
+
+### Melhorado
+* **Ordenar na barra:** a ordem dos laços saiu do menu ⋮ e virou o botão **Ordenar** ao lado da busca, com o nome da ordem atual e a lista com check. No celular, a ordem virou uma lista com check em vez das abas apertadas.
+* **Conta numa linha só:** o pé da lateral mostra a conta em uma linha, com as iniciais, o e-mail e um ícone de sincronização (em dia, sincronizando, com problema ou sem conexão). A frase aparece ao parar o mouse, e o clique abre a conta.
+
 ## [0.13.0] · 2026-12-07
 
 ### Novo

@@ -11,11 +11,10 @@ import { emAmbienteTauri } from './tauriBridge';
 
 const CHAVE_NOVIDADES_LOCAL = 'lembretes:pos-atualizacao:v1';
 
-export const NOTAS_VERSAO_ATUAL = `### Novo na v0.13.0
-* **Ditar um laço:** grave até 2 minutos e o texto cai no laço. O painel mostra o tempo e a onda da sua voz.
-* **Amarrar sem esperar:** com o áudio na fila, amarre o laço; o texto entra nele quando chegar.
-* **Planos de voz:** 10 gravações transcritas por mês no gratuito, sem limite no ilimitado.
-* **Entrada nova no computador:** duas colunas, com laços de exemplo em laranja clarinho.`;
+export const NOTAS_VERSAO_ATUAL = `### Novo na v0.14.0
+* **Página de tags:** crie tags, escolha um ícone para cada uma, renomeie e apague. O ícone aparece nos filtros e no cartão.
+* **Ordenar na barra:** o botão Ordenar fica ao lado da busca, com a ordem atual à vista.
+* **Conta numa linha só:** o pé da lateral mostra a conta e um ícone de sincronização.`;
 
 interface GithubReleasePayload {
   tag_name?: string;

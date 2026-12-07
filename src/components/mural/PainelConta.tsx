@@ -13,6 +13,8 @@ interface PainelContaProps {
   fase: Sincronizacao['fase'] | null;
   resumo: ResumoSincronizacao | null;
   aoFechar: () => void;
+  /** Web: escrita na conta que falhou, com a ação de tentar de novo. */
+  falhaWeb?: { resumo: ResumoSincronizacao; tentarDeNovo: () => void };
 }
 
 const estados = {
@@ -75,7 +77,7 @@ function StatusSincronizacao({ fase, resumo, sincronizacao }: {
   );
 }
 
-export function PainelConta({ dados, sincronizacao, fase, resumo, aoFechar }: PainelContaProps) {
+export function PainelConta({ dados, sincronizacao, fase, resumo, aoFechar, falhaWeb }: PainelContaProps) {
   const janela = useRef<HTMLDialogElement>(null);
   const titulo = useRef<HTMLHeadingElement>(null);
 
@@ -115,6 +117,12 @@ export function PainelConta({ dados, sincronizacao, fase, resumo, aoFechar }: Pa
         </div>
         <div className="space-y-4">
           {fase && <StatusSincronizacao fase={fase} resumo={resumo} sincronizacao={sincronizacao} />}
+          {falhaWeb && (
+            <div className="space-y-3 rounded-xl bg-warning-bg p-4">
+              <p role="status" className="text-sm leading-relaxed text-warning-ink">{falhaWeb.resumo.detalhe}</p>
+              <Botao variante="suave" onClick={falhaWeb.tentarDeNovo}>Tentar de novo</Botao>
+            </div>
+          )}
           {dados.erro && <p role="alert" className="text-xs text-danger">{dados.erro}</p>}
           <Botao variante="fantasma" disabled={dados.ocupado} onClick={() => void dados.sair()}>
             <LogOut aria-hidden="true" className="h-4 w-4" />{dados.ocupado ? 'Saindo…' : 'Sair da conta'}

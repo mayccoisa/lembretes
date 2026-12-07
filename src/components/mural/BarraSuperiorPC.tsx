@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
-import { BellRing, Menu, MoreVertical, Search, X } from 'lucide-react';
+import { ArrowDownUp, BellRing, ChevronDown, Menu, MoreVertical, Search, X } from 'lucide-react';
 import type { OpcaoAba } from '../ui/AlternadorAba';
 import { Botao } from '../ui/Botao';
 import { CampoTexto } from '../ui/CampoTexto';
@@ -26,8 +26,20 @@ interface BarraSuperiorPCProps<O extends string> {
 }
 
 const MenuOpcoesMural = lazy(() => import('./MenuOpcoesMural'));
+const BotaoOrdenar = lazy(() => import('./BotaoOrdenar'));
 
-/** Barra de 60px do mural no PC: busca à esquerda; "para hoje" e o menu de opções à direita. */
+/** Desenho igual ao gatilho do Seletor enquanto o BotaoOrdenar carrega, para a barra não pular. */
+function GatilhoOrdenarProvisorio({ rotulo }: { rotulo: string }) {
+  return (
+    <span aria-hidden="true" className="inline-flex h-8 min-w-0 shrink-0 items-center gap-1.5 rounded-lg border border-border-subtle bg-subtle px-3 text-xs font-medium text-ink">
+      <ArrowDownUp className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+      <span className="truncate">{rotulo}</span>
+      <ChevronDown className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
+    </span>
+  );
+}
+
+/** Barra de 60px do mural no PC: busca e o botão Ordenar à esquerda; "para hoje" e o menu de opções à direita. */
 export default function BarraSuperiorPC<O extends string>(p: BarraSuperiorPCProps<O>) {
   const [menuAberto, setMenuAberto] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
@@ -71,6 +83,9 @@ export default function BarraSuperiorPC<O extends string>(p: BarraSuperiorPCProp
           }
         />
       </div>
+      <Suspense fallback={<GatilhoOrdenarProvisorio rotulo={p.opcoesOrdem.find((opcao) => opcao.id === p.modoOrdem)?.rotulo ?? 'Ordenar'} />}>
+        <BotaoOrdenar modoOrdem={p.modoOrdem} opcoesOrdem={p.opcoesOrdem} aoMudarOrdem={p.aoMudarOrdem as (modo: string) => void} />
+      </Suspense>
       <div className="ms-auto flex items-center gap-2">
         {p.totalHoje > 0 && (
           <button
@@ -86,7 +101,7 @@ export default function BarraSuperiorPC<O extends string>(p: BarraSuperiorPCProp
           <Botao
             variante="fantasma"
             apenasIcone
-            aria-label="Mais opções: ordem, atalho, som e tema"
+            aria-label="Mais opções: atalho, som e tema"
             aria-haspopup="true"
             aria-expanded={menuAberto}
             aria-controls="menu-mural-pc"
@@ -100,9 +115,6 @@ export default function BarraSuperiorPC<O extends string>(p: BarraSuperiorPCProp
               <Suspense fallback={null}>
                 <MenuOpcoesMural
                   id="menu-mural-pc"
-                  modoOrdem={p.modoOrdem}
-                  opcoesOrdem={p.opcoesOrdem}
-                  aoMudarOrdem={p.aoMudarOrdem as (modo: string) => void}
                   somAtivo={p.somAtivo}
                   tema={p.tema}
                   fechar={fechar}

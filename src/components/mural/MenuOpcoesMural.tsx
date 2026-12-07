@@ -1,14 +1,15 @@
 import type { ReactNode } from 'react';
-import { FolderCog, Moon, SlidersHorizontal, Sun, Tags, Volume2, VolumeX } from 'lucide-react';
-import { AlternadorAba, type OpcaoAba } from '../ui/AlternadorAba';
+import { Check, FolderCog, Moon, SlidersHorizontal, Sun, Tags, Volume2, VolumeX } from 'lucide-react';
+import type { OpcaoAba } from '../ui/AlternadorAba';
 
 interface MenuOpcoesMuralProps<O extends string> {
   /** PC: itens de 32px. Celular: itens de 48px na régua de toque. */
   celular?: boolean;
   id: string;
-  modoOrdem: O;
-  opcoesOrdem: ReadonlyArray<OpcaoAba<O>>;
-  aoMudarOrdem: (modo: O) => void;
+  /** Só no celular: no PC a ordem mora no botão Ordenar da barra. */
+  modoOrdem?: O;
+  opcoesOrdem?: ReadonlyArray<OpcaoAba<O>>;
+  aoMudarOrdem?: (modo: O) => void;
   somAtivo: boolean;
   tema: 'claro' | 'escuro';
   /** Fecha o menu e então roda a ação. */
@@ -25,7 +26,7 @@ interface MenuOpcoesMuralProps<O extends string> {
 
 /**
  * Corpo do menu de três pontos do mural, no PC e no celular. Carrega sob demanda no
- * primeiro clique: o alternador de ordem e os ícones do menu ficam fora do boot.
+ * primeiro clique: a lista de ordem e os ícones do menu ficam fora do boot.
  */
 export default function MenuOpcoesMural<O extends string>(p: MenuOpcoesMuralProps<O>) {
   const item = p.celular
@@ -37,7 +38,7 @@ export default function MenuOpcoesMural<O extends string>(p: MenuOpcoesMuralProp
       id={p.id}
       role="group"
       aria-label="Opções do mural"
-      className={`absolute z-50 flex flex-col gap-1 rounded-xl border border-border-subtle bg-elevated p-2 shadow-[var(--shadow-elevated)] ${p.celular ? 'right-1 top-12 w-72' : 'right-0 top-10 w-90'}`}
+      className={`absolute z-50 flex flex-col gap-1 rounded-xl border border-border-subtle bg-elevated p-2 shadow-[var(--shadow-elevated)] ${p.celular ? 'right-1 top-12 w-72' : 'right-0 top-10 w-64'}`}
     >
       {p.aoGerenciarPastas && (
         <button type="button" className={item} onClick={() => p.fechar(p.aoGerenciarPastas)}>
@@ -49,9 +50,22 @@ export default function MenuOpcoesMural<O extends string>(p: MenuOpcoesMuralProp
           <Tags aria-hidden="true" className={icone} /> Gerenciar tags
         </button>
       )}
-      <div className="px-1 py-1">
-        <AlternadorAba rotulo="Ordem dos laços" valor={p.modoOrdem} aoMudar={p.aoMudarOrdem} opcoes={p.opcoesOrdem} quebrarLinha />
-      </div>
+      {p.opcoesOrdem && p.aoMudarOrdem && (
+        <div role="radiogroup" aria-labelledby={`${p.id}-ordem`} className="flex flex-col gap-1 border-y border-border-subtle py-1">
+          <p id={`${p.id}-ordem`} className="px-3 pt-1 text-xs font-medium text-ink-muted">Ordem dos laços</p>
+          {p.opcoesOrdem.map((opcao) => {
+            const marcada = opcao.id === p.modoOrdem;
+            return (
+              <button key={opcao.id} type="button" role="radio" aria-checked={marcada}
+                className={`${item} ${marcada ? 'bg-brand-soft font-medium text-brand-hover' : ''}`}
+                onClick={() => p.fechar(() => p.aoMudarOrdem?.(opcao.id))}>
+                <span className="min-w-0 flex-1 truncate">{opcao.rotulo}</span>
+                {marcada && <Check aria-hidden="true" className={icone} />}
+              </button>
+            );
+          })}
+        </div>
+      )}
       {p.aoConfigurarAtalho && (
         <button type="button" className={item} onClick={() => p.fechar(p.aoConfigurarAtalho)}>
           <SlidersHorizontal aria-hidden="true" className={icone} /> Atalho: {p.rotuloAtalho}

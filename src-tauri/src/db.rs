@@ -355,6 +355,20 @@ fn migrar(conn: &Connection) -> Result<(), String> {
         tx.commit().map_err(|e| format!("Falha ao gravar a migracao 008: {e}"))?;
     }
 
+    // Garantia: outra frente em desenvolvimento também numerou uma migração como 008. Um banco que
+    // passou por ela já está na versão 8 sem o cadastro de tags, então a tabela nasce aqui se faltar.
+    conn.execute_batch(
+        "CREATE TABLE IF NOT EXISTS tags_cadastro (
+            chave TEXT PRIMARY KEY NOT NULL,
+            nome TEXT NOT NULL,
+            icone TEXT,
+            created_at TEXT NOT NULL,
+            updated_at TEXT NOT NULL,
+            deleted_at TEXT
+         );",
+    )
+    .map_err(|e| format!("Falha ao garantir o cadastro de tags: {e}"))?;
+
     Ok(())
 }
 

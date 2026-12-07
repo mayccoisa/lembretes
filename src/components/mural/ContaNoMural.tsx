@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ChevronDown, CircleCheck, CloudAlert, CloudOff, LoaderCircle, LogIn } from 'lucide-react';
+import { CircleCheck, CloudAlert, CloudOff, LoaderCircle, LogIn } from 'lucide-react';
 import { resumirSincronizacao, type ResumoSincronizacao } from '../../contracts/statusSincronizacao';
 import type { useConta } from '../../hooks/useConta';
 import { useEstadoFonteWeb } from '../../hooks/useEstadoFonteWeb';
@@ -13,6 +13,11 @@ interface Props {
   aoEntrar: (gatilho: HTMLButtonElement) => void;
 }
 
+/**
+ * Linha única da conta no pé da lateral (e no fim do menu do celular): iniciais, e-mail encurtado
+ * e, à direita, o ícone do estado da sincronização. A frase do estado vai na dica e no texto de
+ * leitor de tela; o clique abre o painel da conta, onde mora a ação de tentar de novo.
+ */
 export default function ContaNoMural({ dadosConta, sincronizacaoDisponivel, aoEntrar }: Props) {
   const [aberto, setAberto] = useState(false);
   const gatilho = useRef<HTMLButtonElement | null>(null);
@@ -26,8 +31,8 @@ export default function ContaNoMural({ dadosConta, sincronizacaoDisponivel, aoEn
   }) : null;
   const estadoWeb = useEstadoFonteWeb();
   const resumoWeb = !sincronizacaoDisponivel ? resumirFalhaWeb(estadoWeb) : null;
-  const resumoSincronizacao = (resumoWeb ?? resumo)?.detalhe ?? '';
-  const rotulo = dadosConta.iniciando ? 'Conta' : 'Entrar';
+  const resumoAtual = conta ? resumoWeb ?? resumo : null;
+  const rotulo = dadosConta.iniciando ? 'Conta' : 'Entrar na conta';
 
   useEffect(() => {
     if (!aberto || !conta) {
@@ -43,64 +48,61 @@ export default function ContaNoMural({ dadosConta, sincronizacaoDisponivel, aoEn
 
   return (
     <>
-      {conta && resumo && <SeloSincronizacao resumo={resumo} />}
-      {conta && resumoWeb && (
-        <>
-          <SeloSincronizacao resumo={resumoWeb} />
-          <Botao variante="fantasma" onClick={estadoWeb.tentarDeNovo}>Tentar de novo</Botao>
-        </>
-      )}
       <Botao
         data-gatilho-conta
-        variante={conta ? 'suave' : 'fantasma'}
+        variante="fantasma"
         aria-haspopup={conta ? 'dialog' : undefined}
-        aria-label={conta ? [`Conta conectada: ${conta.email ?? 'sem e-mail'}.`, resumoSincronizacao, 'Abrir opções da conta'].filter(Boolean).join(' ')
-          : dadosConta.iniciando ? 'Abrir conta' : 'Entrar na conta'}
-        title={conta ? [conta.email, resumoSincronizacao].filter(Boolean).join(' · ') || 'Opções da conta' : 'Entrar na conta'}
+        aria-label={conta ? undefined : dadosConta.iniciando ? 'Abrir conta' : 'Entrar na conta'}
+        title={conta ? [conta.email, resumoAtual?.detalhe].filter(Boolean).join(' · ') || 'Opções da conta' : 'Entrar na conta'}
         onClick={(evento) => {
           if (conta) {
             gatilho.current = evento.currentTarget;
             setAberto(true);
           } else aoEntrar(evento.currentTarget);
         }}
-        className={conta ? 'ps-1.5' : undefined}
+        className="w-full min-w-0 ps-1.5 pe-2 text-start text-ink"
       >
         {conta ? (
           <>
-            <span aria-hidden="true" className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand-soft text-xs font-semibold text-ink">{iniciais}</span>
-            <span>Conectado</span>
-            <ChevronDown aria-hidden="true" className="h-3.5 w-3.5 text-ink-secondary" />
+            <span aria-hidden="true" className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-brand-soft text-[10px] font-semibold text-ink">{iniciais}</span>
+            <span className="sr-only">Conta conectada: </span>
+            <span className="min-w-0 flex-1 truncate">{conta.email ?? 'Conta sem e-mail'}</span>
+            {resumoAtual && <span className="sr-only">. {resumoAtual.detalhe}</span>}
+            <span className="sr-only">. Abrir opções da conta</span>
+            {resumoAtual && <IconeSincronizacao resumo={resumoAtual} />}
           </>
         ) : (
-          <><LogIn aria-hidden="true" className="h-4 w-4" /><span>{rotulo}</span></>
+          <><LogIn aria-hidden="true" className="h-4 w-4 shrink-0" /><span className="min-w-0 flex-1 truncate">{rotulo}</span></>
         )}
       </Botao>
-      {aberto && conta && <PainelConta dados={dadosConta} sincronizacao={sincronizacao} fase={fase} resumo={resumo} aoFechar={fechar} />}
+      {aberto && conta && (
+        <PainelConta dados={dadosConta} sincronizacao={sincronizacao} fase={fase} resumo={resumo} aoFechar={fechar}
+          falhaWeb={resumoWeb ? { resumo: resumoWeb, tentarDeNovo: estadoWeb.tentarDeNovo } : undefined} />
+      )}
     </>
   );
 }
 
 const tons: Record<ResumoSincronizacao['tom'], string> = {
-  neutro: 'bg-subtle text-ink-secondary',
-  andamento: 'bg-subtle text-ink-secondary',
-  atencao: 'bg-warning-bg text-warning-ink',
+  neutro: 'text-ink-muted',
+  andamento: 'text-ink-muted',
+  atencao: 'text-warning-ink',
 };
 
-/** Estado da sincronização, separado do botão da conta: conta conectada não quer dizer dados em dia. */
-function SeloSincronizacao({ resumo }: { resumo: ResumoSincronizacao }) {
+/** Ícone de 14px à direita da linha: conta conectada não quer dizer dados em dia. */
+function IconeSincronizacao({ resumo }: { resumo: ResumoSincronizacao }) {
   const Icone = resumo.tom === 'andamento' ? LoaderCircle
     : resumo.curto === 'Sem conexão' ? CloudOff
       : resumo.tom === 'atencao' ? CloudAlert : CircleCheck;
   return (
-    <span data-selo-sincronizacao={resumo.tom}
-      className={`hidden h-6 shrink-0 items-center gap-1.5 rounded-md px-2 text-xs font-medium sm:inline-flex ${tons[resumo.tom]}`}>
-      <Icone aria-hidden="true" className={`h-3.5 w-3.5 ${resumo.tom === 'andamento' ? 'motion-safe:animate-spin' : ''}`} />
-      <span>{resumo.curto}</span>
+    <span data-selo-sincronizacao={resumo.tom} data-curto={resumo.curto} aria-hidden="true"
+      className={`grid h-4 w-4 shrink-0 place-items-center ${tons[resumo.tom]}`}>
+      <Icone className={`h-3.5 w-3.5 ${resumo.tom === 'andamento' ? 'motion-safe:animate-spin' : ''}`} />
     </span>
   );
 }
 
-/** Na web não há fila de sincronização: o selo só aparece quando uma escrita na conta falhou. */
+/** Na web não há fila de sincronização: o ícone só aparece quando uma escrita na conta falhou. */
 function resumirFalhaWeb(estado: ReturnType<typeof useEstadoFonteWeb>): ResumoSincronizacao | null {
   if (estado.imagensComFalha.size > 0) {
     return { curto: 'Imagem não salva', detalhe: 'Não foi possível salvar a imagem. O texto do laço já está salvo.', tom: 'atencao' };
