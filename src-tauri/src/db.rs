@@ -6,11 +6,15 @@ use uuid::Uuid;
 
 mod pastas;
 mod sincronizacao;
+mod tags;
 
 pub use pastas::{apagar_pasta, criar_pasta, listar_pastas, renomear_pasta, Pasta};
+pub use tags::{
+    apagar_tag_cadastro, listar_tags_cadastro, renomear_tag_cadastro, salvar_tag_cadastro, TagCadastrada,
+};
 pub use sincronizacao::{
-    aplicar_laco_remoto, aplicar_pasta_remota, aplicar_vinculo_remoto, conta_sincronizada,
-    listar_pastas_para_sincronizar, listar_para_sincronizar, vincular_conta_com_backup,
+    aplicar_laco_remoto, aplicar_pasta_remota, aplicar_tag_remota, aplicar_vinculo_remoto, conta_sincronizada,
+    listar_pastas_para_sincronizar, listar_tags_para_sincronizar, listar_para_sincronizar, vincular_conta_com_backup,
     PastasParaSincronizar,
 };
 
@@ -329,6 +333,26 @@ fn migrar(conn: &Connection) -> Result<(), String> {
         )
         .map_err(|e| format!("Falha na migracao 007 (data do vinculo): {e}"))?;
         tx.commit().map_err(|e| format!("Falha ao gravar a migracao 007: {e}"))?;
+    }
+
+    if versao < 8 {
+        // Cadastro das tags: ícone e tags sem laço. A chave é o nome sem acento, vinda do contrato.
+        let tx = conn
+            .unchecked_transaction()
+            .map_err(|e| format!("Falha ao abrir a migracao 008: {e}"))?;
+        tx.execute_batch(
+            "CREATE TABLE IF NOT EXISTS tags_cadastro (
+                chave TEXT PRIMARY KEY NOT NULL,
+                nome TEXT NOT NULL,
+                icone TEXT,
+                created_at TEXT NOT NULL,
+                updated_at TEXT NOT NULL,
+                deleted_at TEXT
+             );
+             PRAGMA user_version = 8;",
+        )
+        .map_err(|e| format!("Falha na migracao 008 (cadastro de tags): {e}"))?;
+        tx.commit().map_err(|e| format!("Falha ao gravar a migracao 008: {e}"))?;
     }
 
     Ok(())

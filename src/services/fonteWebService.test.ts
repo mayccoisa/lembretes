@@ -50,6 +50,14 @@ vi.mock('./pastasContaService', () => ({
   tentarPastasPendentes: () => {},
 }));
 
+vi.mock('./tagsContaService', () => ({
+  iniciarTagsConta: async () => {},
+  encerrarTagsConta: () => {},
+  estadoTagsConta: () => ({ pendentes: 0, falhou: false }),
+  tentarTagsPendentes: () => {},
+}));
+vi.mock('./cadastroTagsService', () => ({ lerCadastroLocal: () => [] }));
+
 import { lerEstadoFonteWeb, tentarSalvarDeNovo } from './estadoFonteWeb';
 import { chavePendentesWeb, encerrarFonteWeb, iniciarFonteWeb } from './fonteWebService';
 

@@ -1,6 +1,7 @@
 import { lazy, Suspense, type ReactNode } from 'react';
 import { BellRing, Folder, FolderPlus, Inbox, Layers, RotateCcw, CalendarClock, Settings2 } from 'lucide-react';
 import { MarcaLembretes } from '../arte/LogoLembretes';
+import { IconeDaTag } from '../tags/IconeDaTag';
 import { Chip } from '../ui/Chip';
 import { ItemNavegacao } from '../ui/ItemNavegacao';
 import type { OpcaoAba } from '../ui/AlternadorAba';
@@ -35,6 +36,8 @@ interface LateralMuralProps {
   tagAtiva: string | null;
   aoEscolherTag: (tag: string | null) => void;
   aoGerenciarTags?: () => void;
+  /** A página de tags está aberta: só "Gerenciar tags" fica selecionado. */
+  naPaginaTags?: boolean;
   controleConta?: ReactNode;
 }
 
@@ -66,7 +69,7 @@ export default function LateralMural(p: LateralMuralProps) {
               <ItemNavegacao
                 icone={ICONE_ABA[opcao.id]}
                 contagem={opcao.contador}
-                selecionado={p.aba === opcao.id && !(opcao.id === 'ativo' && p.somenteHoje)}
+                selecionado={!p.naPaginaTags && p.aba === opcao.id && !(opcao.id === 'ativo' && p.somenteHoje)}
                 onClick={() => p.aoIrPara(opcao.id, false)}
               >
                 {opcao.id === 'ativo' ? 'Todos os laços' : opcao.rotulo}
@@ -76,7 +79,7 @@ export default function LateralMural(p: LateralMuralProps) {
                   icone={<BellRing className="h-4 w-4" />}
                   contagem={p.totalHoje}
                   contagemDestaque
-                  selecionado={p.aba === 'ativo' && p.somenteHoje}
+                  selecionado={!p.naPaginaTags && p.aba === 'ativo' && p.somenteHoje}
                   onClick={() => p.aoIrPara('ativo', true)}
                 >
                   Hoje
@@ -97,7 +100,7 @@ export default function LateralMural(p: LateralMuralProps) {
               contagem={p.contarLacosNaPasta(pasta.id)}
               data-pasta-alvo={pasta.id}
               alvoAceso={p.pastaAlvoArrasto === pasta.id}
-              selecionado={pastaSelecionada(pasta.id)}
+              selecionado={!p.naPaginaTags && pastaSelecionada(pasta.id)}
               onClick={() =>
                 p.aoFiltrarPasta(pastaSelecionada(pasta.id) ? { tipo: 'todas' } : { tipo: 'pasta', id: pasta.id })
               }
@@ -108,7 +111,7 @@ export default function LateralMural(p: LateralMuralProps) {
           {p.pastas.length > 0 && (
             <ItemNavegacao
               icone={<Folder className="h-4 w-4" />}
-              selecionado={p.filtroPasta.tipo === 'sem-pasta'}
+              selecionado={!p.naPaginaTags && p.filtroPasta.tipo === 'sem-pasta'}
               data-pasta-alvo={ALVO_SEM_PASTA}
               alvoAceso={p.pastaAlvoArrasto === ALVO_SEM_PASTA}
               onClick={() => p.aoFiltrarPasta(p.filtroPasta.tipo === 'sem-pasta' ? { tipo: 'todas' } : { tipo: 'sem-pasta' })}
@@ -125,18 +128,19 @@ export default function LateralMural(p: LateralMuralProps) {
           </ItemNavegacao>
         </div>
 
-        {p.tags.length > 0 && (
+        {(p.tags.length > 0 || p.aoGerenciarTags) && (
           <div className="flex flex-col gap-1.5">
             <h2 className={TITULO_SECAO}>Tags</h2>
-            <div role="group" aria-label="Filtrar por tag" className="flex flex-wrap gap-1.5 px-1.5">
+            {p.tags.length > 0 && <div role="group" aria-label="Filtrar por tag" className="flex flex-wrap gap-1.5 px-1.5">
               {p.tags.map((tag) => (
                 <Chip key={tag} tag={tag} selecionado={p.tagAtiva === tag} onClick={() => p.aoEscolherTag(p.tagAtiva === tag ? null : tag)}>
+                  <IconeDaTag nome={tag} />
                   #{tag}
                 </Chip>
               ))}
-            </div>
+            </div>}
             {p.aoGerenciarTags && (
-              <ItemNavegacao icone={<Settings2 className="h-4 w-4" />} onClick={p.aoGerenciarTags}>
+              <ItemNavegacao icone={<Settings2 className="h-4 w-4" />} selecionado={p.naPaginaTags} onClick={p.aoGerenciarTags}>
                 Gerenciar tags
               </ItemNavegacao>
             )}

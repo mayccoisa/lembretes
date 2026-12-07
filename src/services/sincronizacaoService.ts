@@ -7,6 +7,8 @@ import { normalizarListaTags } from '../contracts/tags';
 import type { EstadoLaco, Laco } from '../contracts/laco';
 import { obterAppDaConta, usarEmulador } from './contaService';
 import type { Pasta } from '../contracts/pastas';
+import { tagMaisNova, type TagCadastrada } from '../contracts/cadastroTags';
+import { tagDeRemoto, tagParaRemoto, tagRemotaSchema } from './tagsContaService';
 import {
   pastaDeRemoto, pastaParaRemoto, pastaRemotaSchema, vinculoMaisNovo, vinculoRemotoSchema,
   type VinculoRemoto,
@@ -181,7 +183,12 @@ export async function sincronizarLembretes(uid: string, signal: AbortSignal) {
   }
   // Pastas e vínculos depois dos laços: o vínculo da conta só entra em laço que já existe no PC.
   const pastas = await sincronizarPastas(uid, signal);
-  return { precisaRepetir: precisaRepetir || pastas.precisaRepetir, falhas: falhas + pastas.falhas };
+  // Cadastro de tags por último: não depende dos laços nem das pastas.
+  const tags = await sincronizarTags(uid, signal);
+  return {
+    precisaRepetir: precisaRepetir || pastas.precisaRepetir || tags.precisaRepetir,
+    falhas: falhas + pastas.falhas + tags.falhas,
+  };
 }
 
 /** O que sobe e o que desce de pasta: mais novo vence, empate fica com o que já está aplicado. */
@@ -231,6 +238,19 @@ function lerColecao<T>(docs: { id: string; data: () => unknown }[], ler: (id: st
   return saida;
 }
 
+/** Só grava se o documento da conta não ficou mais novo entre a leitura e a escrita. */
+function gravarNaContaSeMaisNovo(
+  banco: ReturnType<typeof recursos>['banco'], referencia: ReturnType<typeof doc>, updatedAt: string, dados: object,
+) {
+  return runTransaction(banco, async (transacao) => {
+    const atual = await transacao.get(referencia);
+    const dataAtual = atual.data()?.updatedAt;
+    if (typeof dataAtual === 'string' && !vinculoMaisNovo({ updatedAt }, { updatedAt: dataAtual })) return false;
+    transacao.set(referencia, dados);
+    return true;
+  });
+}
+
 async function sincronizarPastas(uid: string, signal: AbortSignal) {
   const { banco } = recursos(uid);
   const colecaoPastas = collection(banco, 'usuarios', uid, 'pastas');
@@ -255,15 +275,8 @@ async function sincronizarPastas(uid: string, signal: AbortSignal) {
       console.warn('Não foi possível sincronizar uma pasta', erro);
     }
   };
-  // Só grava se o documento da conta não ficou mais novo entre a leitura e a escrita.
   const gravarSeMaisNovo = (referencia: ReturnType<typeof doc>, updatedAt: string, dados: object) =>
-    runTransaction(banco, async (transacao) => {
-      const atual = await transacao.get(referencia);
-      const dataAtual = atual.data()?.updatedAt;
-      if (typeof dataAtual === 'string' && !vinculoMaisNovo({ updatedAt }, { updatedAt: dataAtual })) return false;
-      transacao.set(referencia, dados);
-      return true;
-    });
+    gravarNaContaSeMaisNovo(banco, referencia, updatedAt, dados);
   for (const pasta of planoPastas.aplicar) await tentar(async () => {
     await tauriAplicarPastaRemota(uid, pasta);
     return true;
@@ -278,6 +291,65 @@ async function sincronizarPastas(uid: string, signal: AbortSignal) {
   for (const { lacoId, pastaId, atualizadoEm } of planoVinculos.enviar) {
     const dados = vinculoRemotoSchema.parse({ pastaId, updatedAt: atualizadoEm, deletedAt: null });
     await tentar(() => gravarSeMaisNovo(doc(colecaoVinculos, lacoId), atualizadoEm, dados));
+  }
+  return { precisaRepetir, falhas };
+}
+
+/** O que sobe e o que desce do cadastro de tags: mais novo por updatedAt vence, empate fica com o aplicado. */
+export function planejarTags(locais: TagCadastrada[], remotas: Map<string, TagCadastrada>) {
+  const porChave = new Map(locais.map((tag) => [tag.chave, tag]));
+  const enviar: TagCadastrada[] = [];
+  const aplicar: TagCadastrada[] = [];
+  for (const chave of new Set([...porChave.keys(), ...remotas.keys()])) {
+    const local = porChave.get(chave);
+    const remota = remotas.get(chave);
+    if (local && tagMaisNova(local, remota)) enviar.push(local);
+    else if (remota && tagMaisNova(remota, local)) aplicar.push(remota);
+  }
+  return { enviar, aplicar };
+}
+
+/** Ponte dos comandos de tag da sincronia, fora do tauriBridge para não pesar no boot. */
+async function invocarTauri<T>(comando: string, args: Record<string, unknown>): Promise<T> {
+  const { invoke } = await import('@tauri-apps/api/core');
+  return invoke<T>(comando, args);
+}
+
+async function sincronizarTags(uid: string, signal: AbortSignal) {
+  const { banco } = recursos(uid);
+  const colecao = collection(banco, 'usuarios', uid, 'tags');
+  const [locais, docs] = await Promise.all([
+    invocarTauri<TagCadastrada[]>('listar_tags_para_sincronizar', { uid }), getDocsFromServer(colecao),
+  ]);
+  const remotas = new Map<string, TagCadastrada>();
+  for (const item of docs.docs) {
+    const lido = tagRemotaSchema.safeParse(item.data());
+    const tag = lido.success ? tagDeRemoto(item.id, lido.data) : null;
+    if (tag) remotas.set(item.id, tag);
+    else console.warn('Documento de tag inválido na conta', item.id);
+  }
+  // Linha local fora da forma da conta (data vazia, nome longo) fica no PC e não trava o resto.
+  const validas = locais.filter((tag) => tagRemotaSchema.safeParse(tag).success);
+  const plano = planejarTags(validas, remotas);
+  let precisaRepetir = false;
+  let falhas = 0;
+  const tentar = async (passo: () => Promise<boolean>) => {
+    signal.throwIfAborted();
+    obterAppDaConta(uid);
+    try {
+      precisaRepetir = !(await passo()) || precisaRepetir;
+    } catch (erro) {
+      signal.throwIfAborted();
+      falhas++;
+      console.warn('Não foi possível sincronizar uma tag', erro);
+    }
+  };
+  for (const tag of plano.aplicar) await tentar(async () => {
+    await invocarTauri<boolean>('aplicar_tag_remota', { uid, tag });
+    return true;
+  });
+  for (const tag of plano.enviar) {
+    await tentar(() => gravarNaContaSeMaisNovo(banco, doc(colecao, tag.chave), tag.updatedAt, tagParaRemoto(tag)));
   }
   return { precisaRepetir, falhas };
 }

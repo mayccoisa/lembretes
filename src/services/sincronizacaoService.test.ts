@@ -4,12 +4,20 @@ import type { Laco } from '../contracts/laco';
 import { criarConta, entrarNaConta, observarConta, sairDaConta } from './contaService';
 import { z } from 'zod';
 import {
-  deRemoto, paraRemoto, planejarPastas, planejarVinculos, remotoSchema, sincronizarLembretes, vinculoDaConta,
+  deRemoto, paraRemoto, planejarPastas, planejarTags, planejarVinculos, remotoSchema, sincronizarLembretes, vinculoDaConta,
 } from './sincronizacaoService';
 
 const dispositivos = vi.hoisted(() => ({
   atual: [] as Laco[],
   arquivos: new Map<string, string>(),
+}));
+
+// Comandos de tag da sincronia vão direto ao invoke (fora do tauriBridge, que pesa no boot).
+vi.mock('@tauri-apps/api/core', () => ({
+  // Uma tag local faz o teste com emulador gravar na coleção tags e passar pelas regras.
+  invoke: async (comando: string) => (comando === 'listar_tags_para_sincronizar'
+    ? [{ chave: 'mercado', nome: 'mercado', icone: 'carrinho', createdAt: '2026-12-01T10:00:00.000Z', updatedAt: '2026-12-01T10:00:00.000Z', deletedAt: null }]
+    : true),
 }));
 
 vi.mock('./tauriBridge', () => ({
@@ -131,6 +139,22 @@ describe('pastas e vínculos entre o PC e a conta', () => {
     expect(plano.enviar.map(({ id }) => id)).toEqual(['pc']);
     expect(plano.aplicar.map(({ id }) => id).sort()).toEqual(['conta', 'velha']);
     expect(plano.aplicar.find(({ id }) => id === 'velha')?.deletedAt).toBe('2026-12-03T10:00:00.000Z');
+  });
+
+  it('tag: sobe a mais nova do PC, desce a mais nova da conta, inclusive apagada, e ignora o empate', () => {
+    const tag = (chave: string, updatedAt: string, deletedAt: string | null = null) => ({
+      chave, nome: chave, icone: null, createdAt: '2026-12-01T10:00:00Z', updatedAt, deletedAt,
+    });
+    const locais = [tag('pc', '2026-12-02T10:00:00+00:00'), tag('igual', '2026-12-02T10:00:00+00:00'), tag('velha', '2026-12-01T10:00:00Z')];
+    const remotas = new Map([
+      ['igual', tag('igual', '2026-12-02T10:00:00.000Z')],
+      ['velha', tag('velha', '2026-12-03T10:00:00.000Z', '2026-12-03T10:00:00.000Z')],
+      ['conta', tag('conta', '2026-12-03T10:00:00.000Z')],
+    ]);
+    const plano = planejarTags(locais, remotas);
+    expect(plano.enviar.map(({ chave }) => chave)).toEqual(['pc']);
+    expect(plano.aplicar.map(({ chave }) => chave).sort()).toEqual(['conta', 'velha']);
+    expect(plano.aplicar.find(({ chave }) => chave === 'velha')?.deletedAt).toBe('2026-12-03T10:00:00.000Z');
   });
 
   it('vínculo usa a própria data: o mais novo vence e Sem pasta sem documento não sobe', () => {

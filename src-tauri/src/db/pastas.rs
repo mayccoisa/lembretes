@@ -153,7 +153,7 @@ mod tests {
     fn migracao_cria_pastas_e_coluna_no_laco() {
         let conn = abrir_banco_em_memoria_para_teste();
         let versao: i64 = conn.query_row("PRAGMA user_version", [], |row| row.get(0)).unwrap();
-        assert_eq!(versao, 7);
+        assert_eq!(versao, 8);
         let colunas: i64 = conn
             .query_row(
                 "SELECT COUNT(name) FROM pragma_table_info('lacos') WHERE name = 'pasta_id'",

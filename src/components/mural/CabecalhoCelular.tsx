@@ -1,7 +1,8 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { Bell, ChevronDown, Moon, MoreVertical, Search, Sun, Tags, Volume2, VolumeX, X, FolderCog } from 'lucide-react';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { Bell, ChevronDown, MoreVertical, Search, X } from 'lucide-react';
 import { mesmaTag } from '../../contracts/tags';
-import { AlternadorAba, type OpcaoAba } from '../ui/AlternadorAba';
+import { IconeDaTag } from '../tags/IconeDaTag';
+import type { OpcaoAba } from '../ui/AlternadorAba';
 import { CampoTexto } from '../ui/CampoTexto';
 import { Chip } from '../ui/Chip';
 
@@ -31,8 +32,7 @@ interface Props<T extends string, O extends string> {
   aoGerenciarTags?: () => void;
 }
 
-const ITEM_MENU =
-  'flex h-12 w-full items-center gap-3 rounded-lg px-3 text-left text-base text-ink hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand cursor-pointer';
+const MenuOpcoesMural = lazy(() => import('./MenuOpcoesMural'));
 const ICONE =
   'inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-secondary hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand cursor-pointer';
 
@@ -128,35 +128,23 @@ export default function CabecalhoCelular<T extends string, O extends string>(p: 
           {menuAberto && (
             <>
               <div aria-hidden="true" className="fixed inset-0 z-40" onClick={() => fecharMenu()} />
-              <div
-                id="menu-mural-celular"
-                role="group"
-                aria-label="Opções do mural"
-                className="absolute right-1 top-12 z-50 flex w-72 flex-col gap-1 rounded-xl border border-border-subtle bg-elevated p-2 shadow-[var(--shadow-elevated)]"
-              >
-                {p.aoGerenciarPastas && (
-                  <button type="button" className={ITEM_MENU} onClick={() => fecharMenu(p.aoGerenciarPastas)}>
-                    <FolderCog aria-hidden="true" className="h-5 w-5" /> Gerenciar pastas
-                  </button>
-                )}
-                {p.aoGerenciarTags && (
-                  <button type="button" className={ITEM_MENU} onClick={() => fecharMenu(p.aoGerenciarTags)}>
-                    <Tags aria-hidden="true" className="h-5 w-5" /> Gerenciar tags
-                  </button>
-                )}
-                <div className="px-1 py-1">
-                  <AlternadorAba rotulo="Ordem dos laços" valor={p.modoOrdem} aoMudar={p.aoMudarOrdem} opcoes={p.opcoesOrdem} quebrarLinha />
-                </div>
-                <button type="button" className={ITEM_MENU} onClick={() => fecharMenu(p.aoAlternarSom)}>
-                  {p.somAtivo ? <VolumeX aria-hidden="true" className="h-5 w-5" /> : <Volume2 aria-hidden="true" className="h-5 w-5" />}
-                  {p.somAtivo ? 'Silenciar som da fita' : 'Ativar som da fita'}
-                </button>
-                <button type="button" className={ITEM_MENU} onClick={() => fecharMenu(p.aoAlternarTema)}>
-                  {p.tema === 'claro' ? <Moon aria-hidden="true" className="h-5 w-5" /> : <Sun aria-hidden="true" className="h-5 w-5" />}
-                  {p.tema === 'claro' ? 'Mudar para tema escuro' : 'Mudar para tema claro'}
-                </button>
-                {p.controleConta && <div className="border-t border-border-subtle px-1 pt-2">{p.controleConta}</div>}
-              </div>
+              <Suspense fallback={null}>
+                <MenuOpcoesMural
+                  celular
+                  id="menu-mural-celular"
+                  modoOrdem={p.modoOrdem}
+                  opcoesOrdem={p.opcoesOrdem}
+                  aoMudarOrdem={p.aoMudarOrdem as (modo: string) => void}
+                  somAtivo={p.somAtivo}
+                  tema={p.tema}
+                  fechar={fecharMenu}
+                  aoAlternarSom={p.aoAlternarSom}
+                  aoAlternarTema={p.aoAlternarTema}
+                  aoGerenciarPastas={p.aoGerenciarPastas}
+                  aoGerenciarTags={p.aoGerenciarTags}
+                  rodape={p.controleConta && <div className="border-t border-border-subtle px-1 pt-2">{p.controleConta}</div>}
+                />
+              </Suspense>
             </>
           )}
         </div>
@@ -181,6 +169,7 @@ export default function CabecalhoCelular<T extends string, O extends string>(p: 
                 const ativa = p.tagAtiva !== null && mesmaTag(p.tagAtiva, tag);
                 return (
                   <Chip key={tag} tag={tag} selecionado={ativa} onClick={() => p.aoEscolherTag(ativa ? null : tag)}>
+                    <IconeDaTag nome={tag} />
                     #{tag}
                   </Chip>
                 );

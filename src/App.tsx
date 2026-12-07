@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { assinarPedidoVisaoHoje, pedirVisaoHoje } from './services/lacosService';
 import {
   CalendarClock,
@@ -22,17 +22,17 @@ import { useTelaEstreita } from './hooks/useTelaEstreita';
 import { useAtualizacao } from './hooks/useAtualizacao';
 import { useCorFundoWidget } from './hooks/useCorFundoWidget';
 import { useLacos } from './hooks/useLacos';
+import { useCadastroTags } from './hooks/useCadastroTags';
 import { usePastas } from './hooks/usePastas';
 import { FILTRO_TODAS, pastaDoLacoNovo } from './contracts/pastas';
 const SeletorPastaMural = lazy(() =>
   import('./components/mural/SeletorPastaMural').then((m) => ({ default: m.SeletorPastaMural })),
 );
-import { BarraTags } from './components/mural/BarraTags';
 // O cabeçalho do celular entra no boot: carregado sob demanda, ele piscava em branco ao abrir o mural.
 import CabecalhoCelular from './components/mural/CabecalhoCelular';
 import LateralMural from './components/mural/LateralMural';
 import BarraSuperiorPC from './components/mural/BarraSuperiorPC';
-import { mesmaTag } from './contracts/tags';
+import { mesmaTag, temTag } from './contracts/tags';
 import { usePreferencias } from './hooks/usePreferencias';
 import { recursosDaPlataforma } from './services/plataforma';
 
@@ -55,6 +55,7 @@ const OuvinteTextoACaminho = lazy(() => import('./components/mural/OuvinteTextoA
 // O aviso de desfazer só aparece depois de desfazer um laço: fica fora do boot.
 const BarraDesfazerToast = lazy(() => import('./components/mural/BarraDesfazerToast').then((m) => ({ default: m.BarraDesfazerToast })));
 const DedoFlutuanteWidget = lazy(() => import('./components/widget/DedoFlutuanteWidget').then((m) => ({ default: m.DedoFlutuanteWidget })));
+const PaginaTags = lazy(() => import('./components/tags/PaginaTags'));
 const ListaEntrada = lazy(() => import('./components/mural/ListaEntrada'));
 const FluxoConta = lazy(() => import('./components/conta/FluxoConta'));
 const contaDisponivel = Boolean(import.meta.env.VITE_FIREBASE_PROJECT_ID && import.meta.env.VITE_FIREBASE_API_KEY)
@@ -102,7 +103,8 @@ export function App() {
   const pastas = usePastas();
   const [pastaAlvoArrasto, setPastaAlvoArrasto] = useState<string | null>(null);
   const [gerenciarPastasAberto, setGerenciarPastasAberto] = useState(false);
-  const [gerenciarTagsAberto, setGerenciarTagsAberto] = useState(false);
+  const [tela, setTela] = useState<'mural' | 'tags'>('mural');
+  const cadastroTags = useCadastroTags();
   // A Entrada mostra tudo o que chegou: o filtro de pasta vale para as outras abas.
   const filtroPastaAplicado = aba === 'entrada' ? FILTRO_TODAS : pastas.filtroPasta;
   const filtroPastaAtivo = filtroPastaAplicado.tipo !== 'todas';
@@ -120,6 +122,11 @@ export function App() {
   useEffect(() => {
     if (tagAtiva && !lacos.tagsEmUso.some((tag) => mesmaTag(tag, tagAtiva))) setTagAtiva(null);
   }, [tagAtiva, lacos.tagsEmUso]);
+  /** Sugestões do campo de tags: as em uso primeiro, depois as cadastradas sem laço. */
+  const tagsSugeridas = useMemo(
+    () => [...lacos.tagsEmUso, ...cadastroTags.nomesVivos.filter((nome) => !temTag(lacos.tagsEmUso, nome))],
+    [lacos.tagsEmUso, cadastroTags.nomesVivos]
+  );
   // Compositor fechado quando o texto volta: vira laço novo, marcado como transcrito.
   // A fala é interpretada (data, tag, lista) sem chips: o laço já nasce preenchido (A-9).
   const transcricao = useTranscricao(async (texto) => {
@@ -232,7 +239,7 @@ export function App() {
 
       {/* Barra superior fixa estilo Google Keep */}
       {celular ? (
-          <CabecalhoCelular
+          tela === 'tags' ? null : <CabecalhoCelular
             busca={busca}
             aoBuscar={setBusca}
             aba={aba}
@@ -251,7 +258,7 @@ export function App() {
             tags={lacos.tagsEmUso}
             tagAtiva={tagAtiva}
             aoEscolherTag={setTagAtiva}
-            aoGerenciarTags={lacos.tagsEmUso.length > 0 ? () => setGerenciarTagsAberto(true) : undefined}
+            aoGerenciarTags={() => setTela('tags')}
             seletorPasta={
               aba !== 'entrada' ? (
                 <Suspense fallback={<span className="flex h-11 items-center px-1 text-lg font-semibold text-ink">{pastas.rotuloFiltro}</span>}>
@@ -284,10 +291,12 @@ export function App() {
               setAba(nova);
               setSomenteHoje(nova === 'ativo' && Boolean(hoje));
               setLateralAberta(false);
+              setTela('mural');
             }}
             pastas={pastas.pastas}
             filtroPasta={pastas.filtroPasta}
             aoFiltrarPasta={(filtro) => {
+              setTela('mural');
               if (aba === 'entrada') setAba('ativo');
               pastas.definirFiltroPasta(filtro);
             }}
@@ -300,11 +309,18 @@ export function App() {
             aoApagarPasta={pastas.apagarPasta}
             tags={lacos.tagsEmUso}
             tagAtiva={tagAtiva}
-            aoEscolherTag={setTagAtiva}
-            aoGerenciarTags={() => setGerenciarTagsAberto(true)}
+            aoEscolherTag={(tag) => {
+              setTagAtiva(tag);
+              setTela('mural');
+            }}
+            naPaginaTags={tela === 'tags'}
+            aoGerenciarTags={() => {
+              setTela('tags');
+              setLateralAberta(false);
+            }}
             controleConta={controleConta}
           />
-            <BarraSuperiorPC
+            {tela !== 'tags' && <BarraSuperiorPC
               busca={busca}
               aoBuscar={setBusca}
               aoAbrirLateral={() => setLateralAberta(true)}
@@ -332,11 +348,25 @@ export function App() {
                   </button>
                 ) : undefined
               }
-            />
+            />}
         </>
       )}
 
       <main className={`mx-auto max-w-6xl px-4 py-6 space-y-6 ${celular ? 'pb-32 celular:px-3 celular:pt-1' : 'min-[900px]:ps-64 min-[900px]:pe-6 min-[900px]:max-w-none'}`}>
+        {tela === 'tags' ? (
+          <Suspense fallback={null}>
+            <PaginaTags
+              lacos={lacos.todosLacos}
+              tagAtiva={tagAtiva}
+              aoEscolherTag={setTagAtiva}
+              aoRenomear={lacos.renomearTag}
+              aoApagar={lacos.apagarTag}
+              aoVoltar={() => setTela('mural')}
+              celular={celular}
+            />
+          </Suspense>
+        ) : (
+        <>
         {/* Faixa de aviso de quantos lembretes vencem hoje */}
         <div
           className={
@@ -364,19 +394,9 @@ export function App() {
             aoSalvarRascunho={lacos.salvarRascunho}
             aoLimparRascunho={lacos.limparRascunho}
             transcricao={transcricao}
-            tagsExistentes={lacos.tagsEmUso}
+            tagsExistentes={tagsSugeridas}
           />
         </div>
-
-        <BarraTags
-          apenasPainel={{ aberto: gerenciarTagsAberto, aoFechar: () => setGerenciarTagsAberto(false) }}
-          tags={lacos.tagsEmUso}
-          tagAtiva={tagAtiva}
-          aoEscolher={setTagAtiva}
-          contarLacos={lacos.contarLacosComTag}
-          aoRenomear={lacos.renomearTag}
-          aoApagar={lacos.apagarTag}
-        />
 
         {!celular && (
           <div className="flex items-baseline gap-2 px-1">
@@ -558,6 +578,8 @@ export function App() {
             </p>
           </div>
         )}
+        </>
+        )}
       </main>
 
       <Suspense fallback={null}>
@@ -601,7 +623,7 @@ export function App() {
           aoImportarImagem={lacos.importarImagem}
           aoFechar={() => setLacoEditando(null)}
           transcricao={transcricao}
-          tagsExistentes={lacos.tagsEmUso}
+          tagsExistentes={tagsSugeridas}
           pastas={pastas.pastas.length > 0 ? pastas.pastas : undefined}
         />
       )}

@@ -1,4 +1,4 @@
-use super::{mapear_linha, Laco, Pasta};
+use super::{mapear_linha, Laco, Pasta, TagCadastrada};
 use serde::Serialize;
 use rusqlite::{params, Connection, OptionalExtension};
 use std::path::Path;
@@ -219,6 +219,27 @@ pub fn aplicar_pasta_remota(conn: &Connection, uid: &str, pasta: Pasta) -> Resul
     Ok(true)
 }
 
+/// Cadastro de tags do PC para a sincronia, inclusive as apagadas (soft delete).
+pub fn listar_tags_para_sincronizar(conn: &Connection, uid: &str) -> Result<Vec<TagCadastrada>, String> {
+    validar_conta(conn, uid)?;
+    super::tags::listar_tags_com_apagadas(conn)
+}
+
+/// Aplica a tag da conta só quando ela é mais nova que a linha local; empate fica com a local.
+pub fn aplicar_tag_remota(conn: &Connection, uid: &str, tag: TagCadastrada) -> Result<bool, String> {
+    validar_conta(conn, uid)?;
+    let nome = tag.nome.split_whitespace().collect::<Vec<_>>().join(" ");
+    if tag.chave.trim().is_empty() || nome.is_empty() {
+        return Err("Tag remota inválida.".into());
+    }
+    let local = super::tags::data_da_tag(conn, &tag.chave)?;
+    if !mais_novo(&tag.updated_at, local.as_deref()) {
+        return Ok(false);
+    }
+    super::tags::gravar_tag_da_conta(conn, &TagCadastrada { nome, ..tag })?;
+    Ok(true)
+}
+
 /// Aplica o vínculo da conta quando ele é mais novo que a data do vínculo local. Pasta que
 /// já está apagada no PC vira Sem pasta. Não mexe em updated_at nem em sync_version do laço.
 pub fn aplicar_vinculo_remoto(
@@ -414,7 +435,7 @@ mod tests {
         let conn = Connection::open_in_memory().unwrap();
         migrar(&conn).unwrap();
         let versao: i64 = conn.query_row("PRAGMA user_version", [], |row| row.get(0)).unwrap();
-        assert_eq!(versao, 7);
+        assert_eq!(versao, 8);
         let casa = crate::db::criar_pasta(&conn, "Casa").unwrap();
         let sem = criar_laco(&conn, serde_json::from_value(serde_json::json!({"titulo": "Sem"})).unwrap()).unwrap();
         assert_eq!(data_do_vinculo(&conn, &sem.id), None);
@@ -491,5 +512,49 @@ mod tests {
         // Vínculo que aponta para a pasta já apagada no PC vira Sem pasta.
         assert!(aplicar_vinculo_remoto(&conn, "dona", &laco.id, Some("p1".into()), "2026-12-04T10:00:00Z").unwrap());
         assert_eq!(crate::db::listar_lacos(&conn).unwrap()[0].pasta_id, None);
+    }
+
+    fn tag_remota(chave: &str, nome: &str, icone: Option<&str>, atualizada: &str, apagada: Option<&str>) -> TagCadastrada {
+        TagCadastrada {
+            chave: chave.into(),
+            nome: nome.into(),
+            icone: icone.map(String::from),
+            created_at: "2026-12-01T10:00:00.000Z".into(),
+            updated_at: atualizada.into(),
+            deleted_at: apagada.map(String::from),
+        }
+    }
+
+    #[test]
+    fn tag_da_conta_so_entra_quando_e_mais_nova_e_a_lista_inclui_apagadas() {
+        let conn = Connection::open_in_memory().unwrap();
+        migrar(&conn).unwrap();
+        vincular_conta(&conn, "dona").unwrap();
+        let t2 = "2026-12-02T10:00:00.000Z";
+        assert!(aplicar_tag_remota(&conn, "dona", tag_remota("saude", " saúde ", Some("coracao"), t2, None)).unwrap());
+        // Empate e mais velha ficam com a linha local.
+        assert!(!aplicar_tag_remota(&conn, "dona", tag_remota("saude", "saúde", None, t2, None)).unwrap());
+        assert!(!aplicar_tag_remota(&conn, "dona", tag_remota("saude", "saúde", None, "2026-12-01T10:00:00.000Z", None)).unwrap());
+        let vivas = crate::db::listar_tags_cadastro(&conn).unwrap();
+        assert_eq!(vivas[0].nome, "saúde");
+        assert_eq!(vivas[0].icone.as_deref(), Some("coracao"));
+        let t3 = "2026-12-03T10:00:00.000Z";
+        assert!(aplicar_tag_remota(&conn, "dona", tag_remota("saude", "saúde", Some("coracao"), t3, Some(t3))).unwrap());
+        assert!(crate::db::listar_tags_cadastro(&conn).unwrap().is_empty());
+        let todas = listar_tags_para_sincronizar(&conn, "dona").unwrap();
+        assert_eq!(todas.len(), 1);
+        assert_eq!(todas[0].deleted_at.as_deref(), Some(t3));
+    }
+
+    #[test]
+    fn tag_da_conta_recusa_outra_conta_e_registro_vazio() {
+        let conn = Connection::open_in_memory().unwrap();
+        migrar(&conn).unwrap();
+        vincular_conta(&conn, "dona").unwrap();
+        let t = "2026-12-02T10:00:00.000Z";
+        assert!(aplicar_tag_remota(&conn, "outra", tag_remota("casa", "casa", None, t, None)).is_err());
+        assert!(listar_tags_para_sincronizar(&conn, "outra").is_err());
+        assert!(aplicar_tag_remota(&conn, "dona", tag_remota("", "casa", None, t, None)).is_err());
+        assert!(aplicar_tag_remota(&conn, "dona", tag_remota("casa", "  ", None, t, None)).is_err());
     }
 }

@@ -243,6 +243,30 @@ async fn aplicar_pasta_remota(app: AppHandle, uid: String, pasta: db::Pasta) -> 
 }
 
 #[tauri::command]
+async fn listar_tags_para_sincronizar(app: AppHandle, uid: String) -> Result<Vec<db::TagCadastrada>, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let state = app.state::<AppState>();
+        let conn = state.db.lock().map_err(|_| "Banco ocupado".to_string())?;
+        db::listar_tags_para_sincronizar(&conn, &uid)
+    }).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
+async fn aplicar_tag_remota(app: AppHandle, uid: String, tag: db::TagCadastrada) -> Result<bool, String> {
+    tauri::async_runtime::spawn_blocking(move || {
+        let alterado = {
+            let state = app.state::<AppState>();
+            let conn = state.db.lock().map_err(|_| "Banco ocupado".to_string())?;
+            db::aplicar_tag_remota(&conn, &uid, tag)?
+        };
+        if alterado {
+            let _ = app.emit("lacos:mudou", ());
+        }
+        Ok(alterado)
+    }).await.map_err(|e| e.to_string())?
+}
+
+#[tauri::command]
 async fn aplicar_vinculo_remoto(
     app: AppHandle,
     uid: String,
@@ -336,6 +360,40 @@ fn reamarrar_laco(
     };
     let _ = app.emit("lacos:mudou", ());
     Ok(laco)
+}
+
+#[tauri::command]
+fn listar_tags_cadastro(state: State<'_, AppState>) -> Result<Vec<db::TagCadastrada>, String> {
+    let conn = state.db.lock().map_err(|_| "Banco ocupado".to_string())?;
+    db::listar_tags_cadastro(&conn)
+}
+
+#[tauri::command]
+fn salvar_tag_cadastro(
+    state: State<'_, AppState>,
+    chave: String,
+    nome: String,
+    icone: Option<String>,
+) -> Result<db::TagCadastrada, String> {
+    let conn = state.db.lock().map_err(|_| "Banco ocupado".to_string())?;
+    db::salvar_tag_cadastro(&conn, &chave, &nome, icone.as_deref())
+}
+
+#[tauri::command]
+fn renomear_tag_cadastro(
+    state: State<'_, AppState>,
+    de_chave: String,
+    para_chave: String,
+    para_nome: String,
+) -> Result<(), String> {
+    let conn = state.db.lock().map_err(|_| "Banco ocupado".to_string())?;
+    db::renomear_tag_cadastro(&conn, &de_chave, &para_chave, &para_nome)
+}
+
+#[tauri::command]
+fn apagar_tag_cadastro(state: State<'_, AppState>, chave: String) -> Result<(), String> {
+    let conn = state.db.lock().map_err(|_| "Banco ocupado".to_string())?;
+    db::apagar_tag_cadastro(&conn, &chave)
 }
 
 #[tauri::command]
@@ -802,6 +860,10 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             listar_lacos,
             listar_pastas,
+            listar_tags_cadastro,
+            salvar_tag_cadastro,
+            renomear_tag_cadastro,
+            apagar_tag_cadastro,
             criar_pasta,
             renomear_pasta,
             apagar_pasta,
@@ -813,6 +875,8 @@ pub fn run() {
             aplicar_laco_remoto,
             listar_pastas_para_sincronizar,
             aplicar_pasta_remota,
+            listar_tags_para_sincronizar,
+            aplicar_tag_remota,
             aplicar_vinculo_remoto,
             ler_imagem_sincronizacao,
             criar_laco,

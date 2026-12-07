@@ -1,0 +1,53 @@
+/**
+ * Mapa id do catálogo (src/contracts/iconesTag.ts) para o componente Lucide.
+ * Só entra por import dinâmico: o boot nunca carrega os 40 ícones.
+ */
+import {
+  Apple, Baby, Bed, Bike, BookOpen, Brain, Briefcase, Calendar, Camera, Car, Coffee, CookingPot,
+  CreditCard, Dog, Dumbbell, Film, Gamepad2, Gift, GraduationCap, Heart, House, KeyRound, Laptop,
+  Mail, Music, PartyPopper, Pencil, Phone, PiggyBank, Pill, Plane, Receipt, ShoppingBag,
+  ShoppingCart, Sofa, Sprout, Stethoscope, Users, Wallet, WashingMachine, type LucideIcon,
+} from 'lucide-react';
+
+export const MAPA_ICONES_TAG: Readonly<Record<string, LucideIcon>> = {
+  casa: House,
+  cama: Bed,
+  sofa: Sofa,
+  cozinha: CookingPot,
+  cafe: Coffee,
+  lavar: WashingMachine,
+  planta: Sprout,
+  chave: KeyRound,
+  carrinho: ShoppingCart,
+  sacola: ShoppingBag,
+  carteira: Wallet,
+  cartao: CreditCard,
+  recibo: Receipt,
+  cofrinho: PiggyBank,
+  presente: Gift,
+  carro: Car,
+  maleta: Briefcase,
+  notebook: Laptop,
+  livro: BookOpen,
+  formatura: GraduationCap,
+  lapis: Pencil,
+  calendario: Calendar,
+  email: Mail,
+  telefone: Phone,
+  coracao: Heart,
+  remedio: Pill,
+  medico: Stethoscope,
+  academia: Dumbbell,
+  fruta: Apple,
+  mente: Brain,
+  bicicleta: Bike,
+  musica: Music,
+  filme: Film,
+  jogo: Gamepad2,
+  viagem: Plane,
+  pessoas: Users,
+  bebe: Baby,
+  cachorro: Dog,
+  festa: PartyPopper,
+  camera: Camera,
+};

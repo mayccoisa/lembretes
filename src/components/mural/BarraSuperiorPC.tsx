@@ -1,6 +1,6 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
-import { BellRing, Menu, Moon, MoreVertical, Search, SlidersHorizontal, Sun, Volume2, VolumeX, X } from 'lucide-react';
-import { AlternadorAba, type OpcaoAba } from '../ui/AlternadorAba';
+import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
+import { BellRing, Menu, MoreVertical, Search, X } from 'lucide-react';
+import type { OpcaoAba } from '../ui/AlternadorAba';
 import { Botao } from '../ui/Botao';
 import { CampoTexto } from '../ui/CampoTexto';
 
@@ -25,8 +25,7 @@ interface BarraSuperiorPCProps<O extends string> {
   itemExtra?: ReactNode;
 }
 
-const ITEM_MENU =
-  'flex h-8 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] text-ink hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand cursor-pointer';
+const MenuOpcoesMural = lazy(() => import('./MenuOpcoesMural'));
 
 /** Barra de 60px do mural no PC: busca à esquerda; "para hoje" e o menu de opções à direita. */
 export default function BarraSuperiorPC<O extends string>(p: BarraSuperiorPCProps<O>) {
@@ -98,30 +97,22 @@ export default function BarraSuperiorPC<O extends string>(p: BarraSuperiorPCProp
           {menuAberto && (
             <>
               <div aria-hidden="true" className="fixed inset-0 z-40" onClick={() => fechar()} />
-              <div
-                id="menu-mural-pc"
-                role="group"
-                aria-label="Opções do mural"
-                className="absolute right-0 top-10 z-50 flex w-90 flex-col gap-1 rounded-xl border border-border-subtle bg-elevated p-2 shadow-[var(--shadow-elevated)]"
-              >
-                <div className="px-1 py-1">
-                  <AlternadorAba rotulo="Ordem dos laços" valor={p.modoOrdem} aoMudar={p.aoMudarOrdem} opcoes={p.opcoesOrdem} quebrarLinha />
-                </div>
-                {p.aoConfigurarAtalho && (
-                  <button type="button" className={ITEM_MENU} onClick={() => fechar(p.aoConfigurarAtalho)}>
-                    <SlidersHorizontal aria-hidden="true" className="h-4 w-4" /> Atalho: {p.rotuloAtalho}
-                  </button>
-                )}
-                <button type="button" className={ITEM_MENU} onClick={() => fechar(p.aoAlternarSom)}>
-                  {p.somAtivo ? <VolumeX aria-hidden="true" className="h-4 w-4" /> : <Volume2 aria-hidden="true" className="h-4 w-4" />}
-                  {p.somAtivo ? 'Silenciar som da fita' : 'Ativar som da fita'}
-                </button>
-                <button type="button" className={ITEM_MENU} onClick={() => fechar(p.aoAlternarTema)}>
-                  {p.tema === 'claro' ? <Moon aria-hidden="true" className="h-4 w-4" /> : <Sun aria-hidden="true" className="h-4 w-4" />}
-                  {p.tema === 'claro' ? 'Mudar para tema escuro' : 'Mudar para tema claro'}
-                </button>
-                {p.itemExtra && <div onClick={() => setMenuAberto(false)}>{p.itemExtra}</div>}
-              </div>
+              <Suspense fallback={null}>
+                <MenuOpcoesMural
+                  id="menu-mural-pc"
+                  modoOrdem={p.modoOrdem}
+                  opcoesOrdem={p.opcoesOrdem}
+                  aoMudarOrdem={p.aoMudarOrdem as (modo: string) => void}
+                  somAtivo={p.somAtivo}
+                  tema={p.tema}
+                  fechar={fechar}
+                  aoAlternarSom={p.aoAlternarSom}
+                  aoAlternarTema={p.aoAlternarTema}
+                  rotuloAtalho={p.rotuloAtalho}
+                  aoConfigurarAtalho={p.aoConfigurarAtalho}
+                  rodape={p.itemExtra && <div onClick={() => setMenuAberto(false)}>{p.itemExtra}</div>}
+                />
+              </Suspense>
             </>
           )}
         </div>

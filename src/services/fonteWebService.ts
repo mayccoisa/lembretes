@@ -7,6 +7,8 @@ import {
   encerrarPastasConta, estadoPastasConta, gravarVinculoSeMudou, iniciarPastasConta, pastaIdDoLaco, tentarPastasPendentes,
 } from './pastasContaService';
 import { gravarTagsEmUso } from './tagsEmUsoService';
+import { encerrarTagsConta, estadoTagsConta, iniciarTagsConta, tentarTagsPendentes } from './tagsContaService';
+import { lerCadastroLocal } from './cadastroTagsService';
 import { normalizarListaTags } from '../contracts/tags';
 import { deRemoto, paraRemoto, recursos, remotoSchema, tiposImagem, type ImagemRemota } from './sincronizacaoService';
 
@@ -154,10 +156,11 @@ function publicar(ativa: FonteAtiva): void {
   if (fonte !== ativa) return;
   for (const espera of [...esperasEnvio]) espera();
   const pastas = estadoPastasConta();
+  const tags = estadoTagsConta();
   publicarEstadoFonteWeb({
-    pendentes: ativa.pendentes.size + pastas.pendentes,
+    pendentes: ativa.pendentes.size + pastas.pendentes + tags.pendentes,
     imagensComFalha: new Set(ativa.imagensComFalha),
-    gravacaoFalhou: ativa.gravacoesComFalha.size > 0 || pastas.falhou,
+    gravacaoFalhou: ativa.gravacoesComFalha.size > 0 || pastas.falhou || tags.falhou,
   });
 }
 
@@ -283,6 +286,7 @@ export function iniciarFonteWeb(uid: string): Promise<void> {
     if (fonte !== ativa) return;
     tentarPendentes(ativa);
     tentarPastasPendentes();
+    tentarTagsPendentes();
   });
   void iniciarPastasConta(uid, {
     aoMudar: () => {
@@ -302,6 +306,14 @@ export function iniciarFonteWeb(uid: string): Promise<void> {
       avisar();
     },
   }).catch((erro: unknown) => console.warn('Falha ao abrir as pastas da conta', erro));
+  // Cadastro de tags: a loja useCadastroTags relê pelo avisar() da fonte web.
+  void iniciarTagsConta(uid, {
+    aoMudar: () => {
+      if (fonte !== ativa) return;
+      publicar(ativa);
+      avisar();
+    },
+  }, lerCadastroLocal).catch((erro: unknown) => console.warn('Falha ao abrir as tags da conta', erro));
   publicar(ativa);
   tentarPendentes(ativa);
 
@@ -341,6 +353,7 @@ export function encerrarFonteWeb(): void {
   if (!fonte) return;
   fonte.cancelar();
   encerrarPastasConta();
+  encerrarTagsConta();
   for (const anexo of fonte.anexos.values()) {
     if (anexo.url.startsWith('blob:')) URL.revokeObjectURL(anexo.url);
   }

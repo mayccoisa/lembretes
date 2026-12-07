@@ -6,6 +6,7 @@ import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
 import { gerarChaveEntre } from '../src/contracts/ordem';
 import { lerTagsJson, normalizarListaTags } from '../src/contracts/tags';
+import { chaveTag } from '../src/contracts/cadastroTags';
 import {
   MENSAGEM_ERRO_NOME_PASTA,
   chaveNomePasta,
@@ -909,6 +910,51 @@ export function mcpExcluirLaco(id: string): { excluido: boolean } {
     ).run(agora, agora, id);
     notificarJanelaAberta();
     return { excluido: true };
+  } finally {
+    db.close();
+  }
+}
+
+// Tags: as em uso nos lacos unidas ao cadastro (tabela tags_cadastro, que guarda o icone e as
+// tags sem laco). Banco anterior ao cadastro ainda nao tem a tabela: devolve so as em uso.
+export interface TagMcp {
+  nome: string;
+  icone: string | null;
+  lacosAtivos: number;
+}
+
+function temTabela(db: DatabaseSync, nome: string): boolean {
+  const row = db.prepare(`SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?`).get(nome);
+  return row !== undefined;
+}
+
+export function mcpListarTags(): { total: number; tags: TagMcp[] } {
+  const db = abrirBanco();
+  try {
+    const porChave = new Map<string, TagMcp>();
+    const lacos = db
+      .prepare(`SELECT tags_json, estado FROM lacos WHERE deleted_at IS NULL`)
+      .all() as unknown as Array<{ tags_json: string | null; estado: string }>;
+    for (const laco of lacos) {
+      for (const nome of lerTagsJson(laco.tags_json)) {
+        const chave = chaveTag(nome);
+        if (!chave) continue;
+        const atual = porChave.get(chave) ?? { nome, icone: null, lacosAtivos: 0 };
+        if (laco.estado === 'ativo') atual.lacosAtivos += 1;
+        porChave.set(chave, atual);
+      }
+    }
+    if (temTabela(db, 'tags_cadastro')) {
+      const cadastro = db
+        .prepare(`SELECT chave, nome, icone FROM tags_cadastro WHERE deleted_at IS NULL`)
+        .all() as unknown as Array<{ chave: string; nome: string; icone: string | null }>;
+      for (const tag of cadastro) {
+        const atual = porChave.get(tag.chave);
+        porChave.set(tag.chave, { nome: tag.nome, icone: tag.icone ?? null, lacosAtivos: atual?.lacosAtivos ?? 0 });
+      }
+    }
+    const tags = [...porChave.values()].sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'));
+    return { total: tags.length, tags };
   } finally {
     db.close();
   }

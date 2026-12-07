@@ -6,6 +6,7 @@ import {
   lacoEstaOcultoAteProximoCiclo,
   lacoVenceHoje,
 } from '../src/contracts/laco';
+import { mcpListarTags } from './banco';
 import {
   mcpApagarPasta,
   mcpAtualizarLaco,
@@ -45,7 +46,7 @@ Como operar bem como agente de IA:
    * lavanda: ideia, estrategia ou discovery
    * pessego: retorno pendente com pessoa ou stakeholder
 4. Para acompanhamentos continuos de demandas ocultas, defina recorrencia ("diaria", "dias-uteis", "semanal", "mensal", "intervalo-horas" ou "intervalo-dias") e lembrarEm em ISO 8601. Quando o usuario desfaz um laco recorrente hoje, o sistema o oculta hoje e reagenda automaticamente para o proximo ciclo.
-5. Use tags para agrupar lacos por assunto (ex.: "mercado", "produto", "casa"): ate 5 por laco, minusculas, sem espaco, ate 24 caracteres; acento e caixa nao diferenciam ("Mercado" e "mercado" sao a mesma tag). Antes de criar uma tag nova, veja as que ja existem em listar_lacos e reuse. Para listar so um assunto, passe tag em listar_lacos. Tag e assunto; a cor da fita continua sendo urgencia.
+5. Use tags para agrupar lacos por assunto (ex.: "mercado", "produto", "casa"): ate 5 por laco, minusculas, sem espaco, ate 24 caracteres; acento e caixa nao diferenciam ("Mercado" e "mercado" sao a mesma tag). Antes de criar uma tag nova, veja as que ja existem em listar_tags (inclui as cadastradas sem laco, com icone) e reuse. Para listar so um assunto, passe tag em listar_lacos. Tag e assunto; a cor da fita continua sendo urgencia.
 6. Pasta e o LUGAR do laco (tag e assunto): cada laco fica em no maximo uma pasta ou em "Sem pasta". Veja as pastas em listar_pastas antes de criar outra; pasta se informa por nome (caixa e acento nao diferenciam) ou id. Para guardar um laco existente use mover_laco_para_pasta; para criar ja dentro de uma pasta passe pasta em criar_ou_atualizar_laco. Apagar uma pasta nunca apaga laco: os lacos dela voltam para Sem pasta.`;
 
 const itemSchema = z.object({
@@ -395,6 +396,18 @@ export function criarServidorMcp() {
     z.object({ excluido: z.boolean() }),
     (args) => mcpExcluirLaco(args.id),
     true
+  );
+
+  // Tags (cadastro de tags): bloco proprio, so leitura.
+  registrar(
+    'listar_tags',
+    'Lista as tags que ja existem: as usadas nos lacos e as cadastradas no app sem laco, cada uma com o icone escolhido (id ou null) e quantos lacos ativos a usam. Consulte antes de criar tag nova para reusar a existente.',
+    z.strictObject({}),
+    z.object({
+      total: z.number(),
+      tags: z.array(z.object({ nome: z.string(), icone: z.string().nullable(), lacosAtivos: z.number() })),
+    }),
+    () => mcpListarTags()
   );
 
   registrar(

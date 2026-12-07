@@ -338,6 +338,8 @@ export function useLacos(
     totalVencendoHoje: vencendoHoje.length,
     totalPendentesAgora: idsPendentesAgora.size,
     tagsEmUso,
+    /** Todos os laços carregados, para a página de tags contar uso por tag. */
+    todosLacos: estado.lacos,
     contarLacosComTag: (tag: string) => estado.lacos.filter((l) => temTag(l.tags, tag)).length,
     contarLacosNaPasta: (pastaId: string) => estado.lacos.filter((l) => l.pastaId === pastaId).length,
     renomearTag,

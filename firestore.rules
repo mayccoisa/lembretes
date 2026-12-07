@@ -28,6 +28,22 @@ service cloud.firestore {
         && (!('deletedAt' in request.resource.data) || dataOuNulo(request.resource.data.deletedAt));
     }
 
+    // Cadastro de tags: o id do documento é a chave (nome sem acento); apagar é deletedAt.
+    match /usuarios/{uid}/tags/{chave} {
+      allow read, delete: if dono(uid);
+      allow create, update: if dono(uid)
+        && request.resource.data.keys().hasOnly(['nome', 'icone', 'createdAt', 'updatedAt', 'deletedAt'])
+        && request.resource.data.keys().hasAll(['nome', 'createdAt', 'updatedAt'])
+        && request.resource.data.nome is string
+        && request.resource.data.nome.size() > 0
+        && request.resource.data.nome.size() <= 24
+        && (!('icone' in request.resource.data) || request.resource.data.icone == null
+          || (request.resource.data.icone is string && request.resource.data.icone.size() <= 40))
+        && request.resource.data.createdAt is string
+        && request.resource.data.updatedAt is string
+        && (!('deletedAt' in request.resource.data) || dataOuNulo(request.resource.data.deletedAt));
+    }
+
     match /usuarios/{uid}/lembretes_pasta/{lacoId} {
       allow read, delete: if dono(uid);
       allow create, update: if dono(uid)

@@ -1,0 +1,71 @@
+import type { ReactNode } from 'react';
+import { FolderCog, Moon, SlidersHorizontal, Sun, Tags, Volume2, VolumeX } from 'lucide-react';
+import { AlternadorAba, type OpcaoAba } from '../ui/AlternadorAba';
+
+interface MenuOpcoesMuralProps<O extends string> {
+  /** PC: itens de 32px. Celular: itens de 48px na régua de toque. */
+  celular?: boolean;
+  id: string;
+  modoOrdem: O;
+  opcoesOrdem: ReadonlyArray<OpcaoAba<O>>;
+  aoMudarOrdem: (modo: O) => void;
+  somAtivo: boolean;
+  tema: 'claro' | 'escuro';
+  /** Fecha o menu e então roda a ação. */
+  fechar: (acao?: () => void) => void;
+  aoAlternarSom: () => void;
+  aoAlternarTema: () => void;
+  aoGerenciarPastas?: () => void;
+  aoGerenciarTags?: () => void;
+  rotuloAtalho?: string;
+  aoConfigurarAtalho?: () => void;
+  /** Item extra no fim (procurar atualização no PC, conta no celular). */
+  rodape?: ReactNode;
+}
+
+/**
+ * Corpo do menu de três pontos do mural, no PC e no celular. Carrega sob demanda no
+ * primeiro clique: o alternador de ordem e os ícones do menu ficam fora do boot.
+ */
+export default function MenuOpcoesMural<O extends string>(p: MenuOpcoesMuralProps<O>) {
+  const item = p.celular
+    ? 'flex h-12 w-full items-center gap-3 rounded-lg px-3 text-left text-base text-ink hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand cursor-pointer'
+    : 'flex h-8 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] text-ink hover:bg-hover focus-visible:outline-2 focus-visible:outline-brand cursor-pointer';
+  const icone = p.celular ? 'h-5 w-5' : 'h-4 w-4';
+  return (
+    <div
+      id={p.id}
+      role="group"
+      aria-label="Opções do mural"
+      className={`absolute z-50 flex flex-col gap-1 rounded-xl border border-border-subtle bg-elevated p-2 shadow-[var(--shadow-elevated)] ${p.celular ? 'right-1 top-12 w-72' : 'right-0 top-10 w-90'}`}
+    >
+      {p.aoGerenciarPastas && (
+        <button type="button" className={item} onClick={() => p.fechar(p.aoGerenciarPastas)}>
+          <FolderCog aria-hidden="true" className={icone} /> Gerenciar pastas
+        </button>
+      )}
+      {p.aoGerenciarTags && (
+        <button type="button" className={item} onClick={() => p.fechar(p.aoGerenciarTags)}>
+          <Tags aria-hidden="true" className={icone} /> Gerenciar tags
+        </button>
+      )}
+      <div className="px-1 py-1">
+        <AlternadorAba rotulo="Ordem dos laços" valor={p.modoOrdem} aoMudar={p.aoMudarOrdem} opcoes={p.opcoesOrdem} quebrarLinha />
+      </div>
+      {p.aoConfigurarAtalho && (
+        <button type="button" className={item} onClick={() => p.fechar(p.aoConfigurarAtalho)}>
+          <SlidersHorizontal aria-hidden="true" className={icone} /> Atalho: {p.rotuloAtalho}
+        </button>
+      )}
+      <button type="button" className={item} onClick={() => p.fechar(p.aoAlternarSom)}>
+        {p.somAtivo ? <VolumeX aria-hidden="true" className={icone} /> : <Volume2 aria-hidden="true" className={icone} />}
+        {p.somAtivo ? 'Silenciar som da fita' : 'Ativar som da fita'}
+      </button>
+      <button type="button" className={item} onClick={() => p.fechar(p.aoAlternarTema)}>
+        {p.tema === 'claro' ? <Moon aria-hidden="true" className={icone} /> : <Sun aria-hidden="true" className={icone} />}
+        {p.tema === 'claro' ? 'Mudar para tema escuro' : 'Mudar para tema claro'}
+      </button>
+      {p.rodape}
+    </div>
+  );
+}

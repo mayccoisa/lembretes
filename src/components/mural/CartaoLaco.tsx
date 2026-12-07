@@ -21,6 +21,7 @@ import { AnimacaoLacoCard } from '../arte/AnimacaoLacoCard';
 import { useEstadoFonteWeb } from '../../hooks/useEstadoFonteWeb';
 import { Botao } from '../ui/Botao';
 import { Insignia } from '../ui/Insignia';
+import { IconeDaTag } from '../tags/IconeDaTag';
 
 const MoverParaPasta = lazy(() => import('./MoverParaPasta'));
 const AvisoTextoACaminho = lazy(() => import('./AvisoTextoACaminho').then((m) => ({ default: m.AvisoTextoACaminho })));
@@ -228,6 +229,7 @@ export function CartaoLaco({
 
           {laco.tags.map((tag) => (
             <Insignia key={tag} tom="tag" tag={tag}>
+              <IconeDaTag nome={tag} className="h-3 w-3" />
               <span>#{tag}</span>
             </Insignia>
           ))}
