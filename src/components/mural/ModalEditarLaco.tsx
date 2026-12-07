@@ -399,8 +399,11 @@ export function ModalEditarLaco({
           {microfone && (
             <StatusTranscricao
               etapa={microfone.etapa}
+              nivel={microfone.nivel}
+              aoParar={microfone.parar}
               aoTentarDeNovo={microfone.tentarDeNovo}
               aoDispensar={microfone.dispensar}
+              cota={microfone.cota}
             />
           )}
 
@@ -431,6 +434,7 @@ export function ModalEditarLaco({
                 <BotaoMicrofone
                   etapa={microfone.etapa}
                   nivel={microfone.nivel}
+                  cota={microfone.cota}
                   aoGravar={microfone.gravar}
                   aoParar={microfone.parar}
                   aoCancelar={microfone.cancelar}

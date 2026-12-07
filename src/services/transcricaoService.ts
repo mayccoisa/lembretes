@@ -1,8 +1,15 @@
 import { collection, deleteDoc, doc, getDoc, onSnapshot, serverTimestamp, setDoc } from 'firebase/firestore';
 import { deleteObject, ref, uploadBytes } from 'firebase/storage';
 import {
+  calcularCota,
+  COLECAO_ASSINATURAS,
+  COLECAO_USO_VOZ,
+  mesReferencia,
+  planoDe,
+  type CotaVoz,
+} from '../contracts/planoVoz';
+import {
   COLECAO_TRANSCRICOES,
-  DOCUMENTO_CONFIG_TRANSCRICAO,
   type EntradaFila,
   type ExtensaoAudio,
   type StatusFila,
@@ -15,16 +22,19 @@ import { recursos } from './sincronizacaoService';
  * depois de usar o texto. O áudio nunca fica guardado: quem apaga é o transcritor.
  */
 
-/** Só quem está na lista de liberados consegue ler config/transcricao. */
-export async function contaLiberada(uid: string): Promise<boolean> {
-  try {
-    const { banco } = recursos(uid);
-    const [colecao, id] = DOCUMENTO_CONFIG_TRANSCRICAO.split('/');
-    await getDoc(doc(banco, colecao, id));
-    return true;
-  } catch {
-    return false;
-  }
+/**
+ * Plano e uso de voz da conta no mês corrente (UTC). Só leitura: quem escreve é o transcritor e o
+ * script de plano. Sem documento de plano a conta é gratuita; sem documento de uso, zero.
+ */
+export async function obterCotaVoz(uid: string, agora: Date = new Date()): Promise<CotaVoz> {
+  const { banco } = recursos(uid);
+  const [assinatura, uso] = await Promise.all([
+    getDoc(doc(banco, COLECAO_ASSINATURAS, uid)),
+    getDoc(doc(banco, COLECAO_USO_VOZ, uid)),
+  ]);
+  const meses: unknown = uso.exists() ? uso.data().meses : null;
+  const usadas = meses && typeof meses === 'object' ? (meses as Record<string, unknown>)[mesReferencia(agora)] : 0;
+  return calcularCota(planoDe(assinatura.exists() ? assinatura.data().plano : null), typeof usadas === 'number' ? usadas : 0);
 }
 
 export async function enviarAudio(

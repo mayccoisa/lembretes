@@ -45,6 +45,12 @@
   --brand-primary: var(--color-accent-700);
   --brand-hover: var(--color-accent-800);
   --brand-soft: var(--color-accent-100);
+  /* Voz: trilho dos 2 minutos, onda congelada e realce do texto que acabou de cair. */
+  --voz-trilho: #ffd9cc;
+  --voz-onda-inativa: #d6d3d1;
+  --voz-realce: #ffedd5;
+  /* Check do laço amarrado na barrinha. */
+  --voz-ok: #15803d;
   /* Texto na cor da marca: 700 sobre branco 5,2:1, sobre o fundo claro da marca 4,5:1. */
   --brand-texto: var(--color-accent-700);
   /* Item selecionado da lateral: fundo da marca claro, texto escuro da marca, sem barra. */
@@ -126,6 +132,19 @@
   --selo-sobre-fita: rgb(255 255 255 / 0.62);
   /* Hover do botão de vidro sobre a fita (Reamarrar no cartão desfeito). */
   --selo-sobre-fita-hover: rgb(255 255 255 / 0.9);
+
+  /* Entrada no PC: painel da esquerda em laranja clarinho e as notas de exemplo,
+     um tom acima das fitas para não sumirem sobre o painel. */
+  --entrada-painel-bg: var(--color-accent-50);
+  --vitrine-ambar-bg: #ffefb3;
+  --vitrine-ambar-borda: #fde08a;
+  --vitrine-salvia-bg: #d3f2dc;
+  --vitrine-salvia-borda: #b4e6c2;
+  --vitrine-ceu-bg: #d4e8ff;
+  --vitrine-ceu-borda: #b5d6ff;
+  --vitrine-lavanda-bg: #e5dcff;
+  --vitrine-lavanda-borda: #d2c4ff;
+  --vitrine-sombra: 0 2px 8px rgba(33, 28, 24, 0.06);
 }
 
 .dark {
@@ -148,6 +167,10 @@
   --brand-primary: var(--color-accent-700);
   --brand-hover: var(--color-accent-800);
   --brand-soft: rgba(234, 88, 12, 0.2);
+  --voz-trilho: rgba(234, 88, 12, 0.28);
+  --voz-onda-inativa: #57534e;
+  --voz-realce: rgba(234, 88, 12, 0.24);
+  --voz-ok: #4ade80;
   /* No escuro o 700 mede 3,3:1 no painel; o texto da marca sobe para 400 (7,6:1). */
   --brand-texto: var(--color-accent-400);
   --nav-selecionado-bg: rgba(234, 88, 12, 0.2);
@@ -220,6 +243,17 @@
 
   --selo-sobre-fita: rgb(255 255 255 / 0.08);
   --selo-sobre-fita-hover: rgb(255 255 255 / 0.16);
+
+  --entrada-painel-bg: #1f1813;
+  --vitrine-ambar-bg: var(--fita-ambar-bg);
+  --vitrine-ambar-borda: var(--fita-ambar-borda);
+  --vitrine-salvia-bg: var(--fita-salvia-bg);
+  --vitrine-salvia-borda: var(--fita-salvia-borda);
+  --vitrine-ceu-bg: var(--fita-ceu-bg);
+  --vitrine-ceu-borda: var(--fita-ceu-borda);
+  --vitrine-lavanda-bg: var(--fita-lavanda-bg);
+  --vitrine-lavanda-borda: var(--fita-lavanda-borda);
+  --vitrine-sombra: 0 2px 8px rgba(0, 0, 0, 0.3);
 }
 
 /*

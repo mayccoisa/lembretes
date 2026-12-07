@@ -10,7 +10,8 @@
     "start": "node src/index.mjs",
     "test": "node --test test/*.teste.mjs",
     "prova": "node scripts/com-emuladores.mjs \"node scripts/prova-emulador.mjs\"",
-    "regras": "node scripts/com-emuladores.mjs \"node ../scripts/verificar-regras-transcricao.mjs\""
+    "regras": "node scripts/com-emuladores.mjs \"node ../scripts/verificar-regras-transcricao.mjs\"",
+    "plano": "node scripts/definir-plano.mjs"
   },
   "dependencies": {
     "firebase-admin": "13.4.0"

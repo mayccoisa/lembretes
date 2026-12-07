@@ -34,11 +34,20 @@ describe('transcricaoService', () => {
     localStorage.clear();
   });
 
-  it('libera o microfone só quando config/transcricao pode ser lido', async () => {
-    fs.getDoc.mockResolvedValueOnce({});
-    expect(await servico.contaLiberada('u1')).toBe(true);
-    fs.getDoc.mockRejectedValueOnce(Object.assign(new Error('negado'), { code: 'permission-denied' }));
-    expect(await servico.contaLiberada('u1')).toBe(false);
+  it('lê plano e uso do mês corrente em UTC; sem documentos é gratuito com zero', async () => {
+    const foto = (dados: Record<string, unknown> | null) => ({ exists: () => dados !== null, data: () => dados });
+    fs.getDoc.mockImplementation(async (ref: { caminho: string }) =>
+      ref.caminho === 'assinaturas/u1' ? foto({ plano: 'ilimitado' }) : foto({ meses: { '2026-12': 12, '2026-11': 3 } }),
+    );
+    expect(await servico.obterCotaVoz('u1', new Date('2026-12-07T12:00:00Z'))).toMatchObject({ plano: 'ilimitado', usadas: 12, limite: null });
+    fs.getDoc.mockImplementation(async (ref: { caminho: string }) =>
+      ref.caminho === 'assinaturas/u1' ? foto(null) : foto({ meses: { '2026-11': 3 } }),
+    );
+    expect(await servico.obterCotaVoz('u1', new Date('2026-12-07T12:00:00Z'))).toEqual({
+      plano: 'gratuito', usadas: 0, limite: 10, restantes: 10, esgotada: false,
+    });
+    fs.getDoc.mockImplementation(async () => foto(null));
+    expect(await servico.obterCotaVoz('u1', new Date('2026-11-30T23:00:00Z'))).toMatchObject({ usadas: 0, esgotada: false });
   });
 
   it('sobe o áudio e cria a entrada com exatamente os seis campos do contrato', async () => {

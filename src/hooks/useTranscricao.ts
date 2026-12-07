@@ -7,6 +7,7 @@ import {
   type EtapaTranscricao,
   type ExtensaoAudio,
 } from '../contracts/transcricao';
+import { MENSAGEM_COTA_ESGOTADA, type CotaVoz } from '../contracts/planoVoz';
 
 // Gravação e fila só carregam quando preciso: o boot não paga por elas.
 const carregarServico = () => import('../services/transcricaoService');
@@ -21,8 +22,16 @@ interface AudioEmMaos {
   extensao: ExtensaoAudio;
 }
 
+/** Na fila com a duração do áudio enviado, para o painel e a barrinha mostrarem quanto foi gravado. */
+function etapaNaFila(audio: AudioEmMaos | null): EtapaTranscricao {
+  return audio ? { etapa: 'na_fila', segundos: audio.segundos } : { etapa: 'na_fila' };
+}
+
 export interface UseTranscricao {
+  /** Conta logada: o microfone aparece. Se pode gravar agora, diz a cota. */
   disponivel: boolean;
+  /** Plano e uso do mês; null enquanto carrega ou se a leitura falhou (as regras seguem valendo). */
+  cota: CotaVoz | null;
   etapa: EtapaTranscricao;
   /** Nível da voz de 0 a 1 enquanto grava (A-1); 0 fora da gravação. */
   nivel: number;
@@ -33,6 +42,13 @@ export interface UseTranscricao {
   enviarArquivo: (arquivo: File) => void;
   tentarDeNovo: () => void;
   dispensar: () => void;
+  /**
+   * Áudio já na fila (enviado, esperando ou transcrevendo): o laço pode ser amarrado antes e o
+   * texto entra nele quando chegar.
+   */
+  podeAmarrarAntes: boolean;
+  /** Passa a transcrição em curso ao laço recém amarrado e solta o compositor. */
+  entregarAoLaco: (lacoId: string) => void;
   /** Receptor de base: o compositor aberto. */
   registrarReceptor: (receptor: Receptor | null) => void;
   /**
@@ -67,6 +83,11 @@ export function useTranscricao(
   const escopo = opcoes.escopoPendencia;
   const [uid, setUid] = useState<string | null>(null);
   const [disponivel, setDisponivel] = useState(false);
+  const [cota, setCota] = useState<CotaVoz | null>(null);
+  const cotaRef = useRef<CotaVoz | null>(null);
+  cotaRef.current = cota;
+  // Sobe a cada transcrição terminada, para a cota reler o uso do mês.
+  const [revisaoCota, setRevisaoCota] = useState(0);
   const [etapa, setEtapa] = useState<EtapaTranscricao>({ etapa: 'parado' });
   const [entradaId, setEntradaId] = useState<string | null>(null);
   const [escuta, setEscuta] = useState(0);
@@ -99,11 +120,10 @@ export function useTranscricao(
     setDisponivel(false);
     setEntradaId(null);
     if (!uid) return;
-    void carregarServico().then(async (servico) => {
-      const liberada = await servico.contaLiberada(uid);
+    void carregarServico().then((servico) => {
       if (!ativo) return;
-      setDisponivel(liberada);
-      const pendente = liberada ? servico.lerPendencia(chaveDaPendencia(uid, escopo)) : null;
+      setDisponivel(true);
+      const pendente = servico.lerPendencia(chaveDaPendencia(uid, escopo));
       if (pendente) {
         setEtapa({ etapa: 'na_fila' });
         setEntradaId(pendente);
@@ -113,6 +133,25 @@ export function useTranscricao(
       ativo = false;
     };
   }, [uid, escopo]);
+
+  useEffect(() => {
+    let ativo = true;
+    if (!uid) {
+      setCota(null);
+      return;
+    }
+    void carregarServico()
+      .then((servico) => servico.obterCotaVoz(uid))
+      .then((lida) => {
+        if (ativo) setCota(lida);
+      })
+      .catch(() => {
+        if (ativo) setCota(null);
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [uid, revisaoCota]);
 
   // Escuta a entrada até pronta ou erro.
   useEffect(() => {
@@ -129,6 +168,7 @@ export function useTranscricao(
         servico.guardarPendencia(chaveDaPendencia(uid, escopo), null);
         setEntradaId(null);
         setEtapa(proxima);
+        setRevisaoCota((n) => n + 1);
         void servico.apagarEntrada(uid, entradaId).catch(() => undefined);
       };
       parar = servico.observarEntrada(
@@ -139,7 +179,7 @@ export function useTranscricao(
           if (!entrada) {
             fechar();
             terminar({ etapa: 'erro', mensagem: 'A transcrição não está mais na fila. Grave de novo.', podeRepetir: Boolean(ultimoAudioRef.current) });
-          } else if (entrada.status === 'na_fila') setEtapa({ etapa: 'na_fila' });
+          } else if (entrada.status === 'na_fila') setEtapa(etapaNaFila(ultimoAudioRef.current));
           else if (entrada.status === 'transcrevendo') setEtapa({ etapa: 'transcrevendo' });
           else if (entrada.status === 'pronta') {
             fechar();
@@ -173,16 +213,24 @@ export function useTranscricao(
   const enviar = useCallback(
     async (dados: AudioEmMaos) => {
       if (!uid) return;
+      if (cotaRef.current?.esgotada) {
+        setEtapa({ etapa: 'erro', mensagem: MENSAGEM_COTA_ESGOTADA, podeRepetir: false });
+        return;
+      }
       ultimoAudioRef.current = dados;
       setEtapa({ etapa: 'enviando' });
+      const servico = await carregarServico();
       try {
-        const servico = await carregarServico();
         const id = await servico.enviarAudio(uid, dados.audio, dados.segundos, dados.extensao);
         servico.guardarPendencia(chaveDaPendencia(uid, escopo), id);
-        setEtapa({ etapa: 'na_fila' });
+        setEtapa(etapaNaFila(dados));
         setEntradaId(id);
       } catch {
-        setEtapa({ etapa: 'erro', mensagem: ERRO_ENVIO, podeRepetir: true });
+        // A regra recusa a entrada quando a cota acabou em outra janela ou aparelho: relê antes de culpar a rede.
+        const lida = await servico.obterCotaVoz(uid).catch(() => null);
+        if (lida) setCota(lida);
+        if (lida?.esgotada) setEtapa({ etapa: 'erro', mensagem: MENSAGEM_COTA_ESGOTADA, podeRepetir: false });
+        else setEtapa({ etapa: 'erro', mensagem: ERRO_ENVIO, podeRepetir: true });
       }
     },
     [uid, escopo],
@@ -190,6 +238,10 @@ export function useTranscricao(
 
   const gravar = useCallback(() => {
     if (gravacaoRef.current || !uid) return;
+    if (cotaRef.current?.esgotada) {
+      setEtapa({ etapa: 'erro', mensagem: MENSAGEM_COTA_ESGOTADA, podeRepetir: false });
+      return;
+    }
     pararPendenteRef.current = false;
     setEtapa({ etapa: 'gravando', segundos: 0 });
     void carregarGravador().then(async (gravador) => {
@@ -249,7 +301,7 @@ export function useTranscricao(
 
   const tentarDeNovo = useCallback(() => {
     if (entradaId) {
-      setEtapa({ etapa: 'na_fila' });
+      setEtapa(etapaNaFila(ultimoAudioRef.current));
       setEscuta((n) => n + 1);
     } else if (ultimoAudioRef.current) void enviar(ultimoAudioRef.current);
   }, [entradaId, enviar]);
@@ -265,6 +317,22 @@ export function useTranscricao(
   // Mesmo efeito de dispensar, com nome de intenção: quem grava e desiste não manda nada à fila.
   const cancelar = dispensar;
 
+  const podeAmarrarAntes =
+    Boolean(entradaId) && (etapa.etapa === 'na_fila' || etapa.etapa === 'transcrevendo' || etapa.etapa === 'enviando');
+
+  const entregarAoLaco = useCallback(
+    (lacoId: string) => {
+      if (!uid || !entradaId) return;
+      const id = entradaId;
+      setEntradaId(null);
+      setEtapa({ etapa: 'parado' });
+      ultimoAudioRef.current = null;
+      void carregarServico().then((servico) => servico.guardarPendencia(chaveDaPendencia(uid, escopo), null));
+      void import('../services/textoACaminhoService').then((vinculos) => vinculos.vincular(id, lacoId));
+    },
+    [uid, entradaId, escopo],
+  );
+
   const registrarReceptor = useCallback((receptor: Receptor | null) => {
     receptorRef.current = receptor;
   }, []);
@@ -279,6 +347,7 @@ export function useTranscricao(
 
   return {
     disponivel,
+    cota,
     etapa,
     nivel,
     gravar,
@@ -287,6 +356,8 @@ export function useTranscricao(
     enviarArquivo,
     tentarDeNovo,
     dispensar,
+    podeAmarrarAntes,
+    entregarAoLaco,
     registrarReceptor,
     assumirReceptor,
   };

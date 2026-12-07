@@ -1,5 +1,5 @@
 // Configuração: variáveis de ambiente vencem o config.json de %LOCALAPPDATA%\lembretes-transcritor.
-// O config.json guarda só caminhos (ffmpeg, whisper-cli, modelo, conta de serviço), nunca o segredo.
+// O config.json guarda só caminhos (ffmpeg, whisper-cli, modelo, conta de serviço opcional), nunca o segredo.
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { tmpdir } from 'node:os';
@@ -22,7 +22,7 @@ export function lerConfiguracao(env = process.env) {
     noEmulador,
   };
   const faltando = ['projectId', 'bucket', 'ffmpeg', 'whisperCli'].filter((c) => !config[c]);
-  if (!noEmulador && !config.credencial) faltando.push('credencial (GOOGLE_APPLICATION_CREDENTIALS)');
+  // Sem caminho de credencial vale a credencial padrão do Google (gcloud auth application-default login).
   if (faltando.length) throw new Error(`Configuração incompleta em ${arquivo}: falta ${faltando.join(', ')}`);
   return config;
 }

@@ -4,12 +4,17 @@ import { mkdtemp } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { criarFila } from '../src/fila.mjs';
-import { STATUS, podeTransitar, validarEntrada, caminhoAudio, MAX_TENTATIVAS } from '../src/contrato.mjs';
+import {
+  STATUS, podeTransitar, validarEntrada, caminhoAudio, MAX_TENTATIVAS, MENSAGEM_COTA_ESGOTADA, LIMITE_GRATUITO_MES,
+  mesReferencia, cotaEsgotada, planoDe,
+} from '../src/contrato.mjs';
 
 const agora = new Date('2026-11-28T12:00:00Z');
 
-function montar({ duracao = 10, texto = 'olá mundo', falhaTranscricao = false } = {}) {
+function montar({ duracao = 10, texto = 'olá mundo', falhaTranscricao = false, plano = null, usadas = {} } = {}) {
   const docs = new Map();
+  const assinaturas = new Map(plano ? [['u1', plano]] : []);
+  const uso = new Map([['u1', { ...usadas }]]);
   const audios = new Set();
   const historico = [];
   const repositorio = {
@@ -31,6 +36,15 @@ function montar({ duracao = 10, texto = 'olá mundo', falhaTranscricao = false }
       return [...docs].filter(([, d]) => d.status === status).map(([id, d]) => ({ id, dados: { ...d } }));
     },
     async apagar(id) { docs.delete(id); },
+    async cotaDoMes(uid, mes) {
+      return { plano: planoDe(assinaturas.get(uid)), usadas: uso.get(uid)?.[mes] ?? 0 };
+    },
+    async concluir(id, campos, { uid, mes }) {
+      await repositorio.atualizar(id, campos);
+      const meses = uso.get(uid) ?? {};
+      meses[mes] = (meses[mes] ?? 0) + 1;
+      uso.set(uid, meses);
+    },
   };
   const armazenamento = {
     async baixar(caminho) { if (!audios.has(caminho)) throw new Error('não existe'); },
@@ -41,7 +55,7 @@ function montar({ duracao = 10, texto = 'olá mundo', falhaTranscricao = false }
     async converter() {},
     async transcrever() { if (falhaTranscricao) throw new Error('GPU'); return ` ${texto} `; },
   };
-  return { docs, audios, historico, repositorio, armazenamento, motor };
+  return { docs, audios, historico, uso, repositorio, armazenamento, motor };
 }
 
 function enfileirar(ctx, id, extras = {}) {
@@ -118,4 +132,53 @@ test('limpeza apaga prontas e erros com mais de 24 h e preserva o resto', async 
 test('estados finais não transitam', () => {
   assert.equal(podeTransitar(STATUS.PRONTA, STATUS.NA_FILA), false);
   assert.equal(podeTransitar(STATUS.NA_FILA, STATUS.PRONTA), false);
+});
+
+test('mês de referência em UTC e cota do plano', () => {
+  assert.equal(mesReferencia(new Date('2026-02-01T01:00:00Z')), '2026-02');
+  assert.equal(mesReferencia(new Date('2026-12-31T23:59:59Z')), '2026-12');
+  assert.equal(LIMITE_GRATUITO_MES, 10);
+  assert.equal(cotaEsgotada(undefined, 9), false);
+  assert.equal(cotaEsgotada('gratuito', 10), true);
+  assert.equal(cotaEsgotada('ilimitado', 500), false);
+});
+
+test('pronta soma 1 no uso do mês corrente', async () => {
+  const ctx = montar({ usadas: { '2026-11': 3 } });
+  enfileirar(ctx, 'a1');
+  assert.equal(await (await fila(ctx)).processar('a1'), STATUS.PRONTA);
+  assert.equal(ctx.uso.get('u1')['2026-11'], 4);
+});
+
+test('gratuito com 10 no mês vai para erro, apaga o áudio e não gasta cota', async () => {
+  const ctx = montar({ usadas: { '2026-11': 10, '2026-10': 2 } });
+  enfileirar(ctx, 'a1');
+  assert.equal(await (await fila(ctx)).processar('a1'), STATUS.ERRO);
+  assert.equal(ctx.docs.get('a1').erro, MENSAGEM_COTA_ESGOTADA);
+  assert.equal(ctx.audios.size, 0);
+  assert.equal(ctx.uso.get('u1')['2026-11'], 10);
+});
+
+test('gratuito com 9 no mês transcreve; o seguinte da fila já é recusado', async () => {
+  const ctx = montar({ usadas: { '2026-11': 9 } });
+  enfileirar(ctx, 'a1');
+  enfileirar(ctx, 'a2');
+  const f = await fila(ctx);
+  assert.equal(await f.processar('a1'), STATUS.PRONTA);
+  assert.equal(await f.processar('a2'), STATUS.ERRO);
+  assert.equal(ctx.uso.get('u1')['2026-11'], 10);
+});
+
+test('ilimitado transcreve mesmo com 50 no mês', async () => {
+  const ctx = montar({ plano: 'ilimitado', usadas: { '2026-11': 50 } });
+  enfileirar(ctx, 'a1');
+  assert.equal(await (await fila(ctx)).processar('a1'), STATUS.PRONTA);
+  assert.equal(ctx.uso.get('u1')['2026-11'], 51);
+});
+
+test('erro de transcrição não gasta cota', async () => {
+  const ctx = montar({ falhaTranscricao: true, usadas: { '2026-11': 5 } });
+  enfileirar(ctx, 'a1');
+  assert.equal(await (await fila(ctx)).processar('a1'), STATUS.ERRO);
+  assert.equal(ctx.uso.get('u1')['2026-11'], 5);
 });

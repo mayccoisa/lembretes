@@ -1,0 +1,79 @@
+/* Painel de voz: carregado junto do MicrofoneCompositor, fora do boot. Cores vêm dos tokens. */
+/* Voz: faixa da marca passando pela onda congelada e linha indeterminada. */
+@keyframes varre-onda {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  50% {
+    clip-path: inset(0 30% 0 40%);
+  }
+  to {
+    clip-path: inset(0 0 0 100%);
+  }
+}
+
+@keyframes trilho-indeterminado {
+  from {
+    left: -33%;
+  }
+  to {
+    left: 100%;
+  }
+}
+
+.onda-varre {
+  clip-path: inset(0 40% 0 40%);
+  animation: varre-onda 1.8s ease-in-out infinite;
+}
+
+.trilho-indeterminado {
+  left: 33%;
+  animation: trilho-indeterminado 1.4s ease-in-out infinite;
+}
+
+.realce-voz {
+  background-color: var(--voz-realce);
+  transition: background-color 400ms ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .onda-varre,
+  .trilho-indeterminado {
+    animation: none;
+  }
+}
+
+/* Alturas fixas do painel, iguais em todas as etapas. */
+.painel-voz-pc {
+  height: 72px;
+}
+
+.painel-voz-celular {
+  height: 176px;
+}
+
+.voz-tempo-grande {
+  font-size: 44px;
+  line-height: 1;
+}
+
+.voz-barra {
+  display: block;
+  width: 3px;
+  flex: none;
+  border-radius: 2px;
+}
+
+.voz-barra-inativa {
+  background-color: var(--voz-onda-inativa);
+}
+
+.voz-trilho {
+  position: relative;
+  display: block;
+  width: 100%;
+  height: 3px;
+  overflow: hidden;
+  border-radius: 2px;
+  background-color: var(--voz-trilho);
+}

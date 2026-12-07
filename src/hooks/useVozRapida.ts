@@ -5,17 +5,19 @@ import type { UseTranscricao } from './useTranscricao';
 const carregarAtalho = () => import('../services/atalhoVozService');
 
 const MS_AVISO = 3000;
+/** Erro que dá para repetir fica mais tempo: a barrinha mostra o botão de tentar de novo. */
+const MS_ERRO_REPETIVEL = 10000;
 
 export interface UseVozRapida {
-  /** Começa a gravar pelo clique longo; sem conta liberada, só avisa. */
+  /** Começa a gravar pelo clique longo; sem conta logada, só avisa. */
   comecar: () => void;
   /** Para a gravação aberta pelo clique longo ou pelo atalho. */
   terminar: () => void;
-  /** Aviso curto que o dedo mostra por alguns segundos (sem conta liberada, atalho ocupado). */
+  /** Aviso curto que o dedo mostra por alguns segundos (sem conta logada, atalho ocupado). */
   aviso: string | null;
 }
 
-const AVISO_SEM_CONTA = 'A voz precisa de conta liberada. Entre pelo mural.';
+const AVISO_SEM_CONTA = 'A voz precisa de uma conta. Entre pelo mural.';
 const AVISO_OCUPADO = 'Ainda transcrevendo o último áudio.';
 
 /**
@@ -39,9 +41,9 @@ export function useVozRapida(transcricao: UseTranscricao, atalho: string, ativo:
   const etapaAtual = transcricao.etapa;
   useEffect(() => {
     if (!ativo) return;
-    if (etapaAtual.etapa === 'erro') setAviso(etapaAtual.mensagem);
     if (etapaAtual.etapa !== 'erro' && etapaAtual.etapa !== 'pronto') return;
-    const id = window.setTimeout(() => transcricaoRef.current.dispensar(), MS_AVISO);
+    const ms = etapaAtual.etapa === 'erro' && etapaAtual.podeRepetir ? MS_ERRO_REPETIVEL : MS_AVISO;
+    const id = window.setTimeout(() => transcricaoRef.current.dispensar(), ms);
     return () => window.clearTimeout(id);
   }, [ativo, etapaAtual]);
 

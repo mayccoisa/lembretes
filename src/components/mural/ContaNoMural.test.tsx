@@ -89,7 +89,7 @@ describe('conta no mural', () => {
     expect(area.querySelector('main h1')?.textContent).toContain('Abrindo Lembretes');
     sessao.iniciando = false;
     renderizar();
-    expect(area.querySelector('main h1')?.textContent).toBe('Entrar no Lembretes');
+    expect(area.querySelector('main h1')?.textContent).toBe('Boas-vindas');
     act(() => botao('Criar conta', area.querySelector('main')!).click());
     expect(area.querySelector('main h1')?.textContent).toBe('Crie sua conta');
     expect(area.querySelector('dialog')).toBeNull();

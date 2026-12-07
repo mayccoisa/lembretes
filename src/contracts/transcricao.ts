@@ -2,7 +2,6 @@
 // Mudou um número aqui, mudam o contrato, as regras do Firebase e o transcritor.
 
 export const COLECAO_TRANSCRICOES = 'transcricoes';
-export const DOCUMENTO_CONFIG_TRANSCRICAO = 'config/transcricao';
 export const LIMITE_SEGUNDOS_AUDIO = 120;
 export const TOLERANCIA_SEGUNDOS_AUDIO = 1;
 /** Nos últimos segundos do limite a gravação avisa que vai cortar (A-2). */
@@ -26,7 +25,8 @@ export type EtapaTranscricao =
   | { etapa: 'parado' }
   | { etapa: 'gravando'; segundos: number }
   | { etapa: 'enviando' }
-  | { etapa: 'na_fila' }
+  /** segundos: duração do áudio que espera na fila; some quando a fila vem de outra sessão. */
+  | { etapa: 'na_fila'; segundos?: number }
   | { etapa: 'transcrevendo' }
   | { etapa: 'pronto' }
   | { etapa: 'erro'; mensagem: string; podeRepetir: boolean };

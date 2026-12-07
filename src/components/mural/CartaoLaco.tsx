@@ -23,6 +23,7 @@ import { Botao } from '../ui/Botao';
 import { Insignia } from '../ui/Insignia';
 
 const MoverParaPasta = lazy(() => import('./MoverParaPasta'));
+const AvisoTextoACaminho = lazy(() => import('./AvisoTextoACaminho').then((m) => ({ default: m.AvisoTextoACaminho })));
 
 interface CartaoLacoProps {
   laco: Laco;
@@ -165,6 +166,10 @@ export function CartaoLaco({
             {laco.texto}
           </p>
         )}
+
+        <Suspense fallback={null}>
+          <AvisoTextoACaminho lacoId={laco.id} />
+        </Suspense>
 
         {laco.modo === 'checklist' && laco.itens.length > 0 && (
           <ul className="space-y-1.5">

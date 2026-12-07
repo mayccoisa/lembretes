@@ -30,8 +30,8 @@ function digitar(campo: HTMLTextAreaElement, valor: string) {
 
 function transcricao(): UseTranscricao {
   return {
-    disponivel: true, etapa: { etapa: 'parado' }, nivel: 0, gravar: vi.fn(), parar: vi.fn(), cancelar: vi.fn(),
-    enviarArquivo: vi.fn(), tentarDeNovo: vi.fn(), dispensar: vi.fn(), registrarReceptor: vi.fn(),
+    disponivel: true, cota: null, etapa: { etapa: 'parado' }, nivel: 0, gravar: vi.fn(), parar: vi.fn(), cancelar: vi.fn(),
+    enviarArquivo: vi.fn(), tentarDeNovo: vi.fn(), dispensar: vi.fn(), podeAmarrarAntes: false, entregarAoLaco: vi.fn(), registrarReceptor: vi.fn(),
     assumirReceptor: vi.fn(() => () => undefined),
   };
 }

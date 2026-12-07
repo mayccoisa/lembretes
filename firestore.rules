@@ -40,22 +40,34 @@ service cloud.firestore {
         && (!('deletedAt' in request.resource.data) || dataOuNulo(request.resource.data.deletedAt));
     }
 
-    // Transcrição (docs/TRANSCRICAO.md). A lista de liberados só se escreve pelo console ou pelo
-    // admin. Ler o documento funciona como sonda: só quem está na lista consegue.
-    function liberadoTranscricao() {
-      return request.auth != null
-        && request.auth.token.email_verified == true
-        && request.auth.token.email in get(/databases/$(database)/documents/config/transcricao).data.liberados;
+    // Transcrição (docs/TRANSCRICAO.md). Qualquer conta logada grava, limitada pelo plano:
+    // ilimitado passa sempre; gratuito (inclusive sem documento em assinaturas) passa enquanto as
+    // transcritas do mês corrente em UTC, 'AAAA-MM', forem menos de 10. Plano e uso só o admin escreve.
+    function mesCorrente() {
+      let mes = request.time.month();
+      return string(request.time.year()) + '-' + (mes < 10 ? '0' + string(mes) : string(mes));
+    }
+    function cotaVozLivre() {
+      let assinatura = /databases/$(database)/documents/assinaturas/$(request.auth.uid);
+      let uso = /databases/$(database)/documents/usoVoz/$(request.auth.uid);
+      return (exists(assinatura) && get(assinatura).data.get('plano', 'gratuito') == 'ilimitado')
+        || !exists(uso)
+        || get(uso).data.get('meses', {}).get(mesCorrente(), 0) < 10;
     }
 
-    match /config/transcricao {
-      allow get: if liberadoTranscricao();
+    match /assinaturas/{uid} {
+      allow get: if dono(uid);
+      allow list, write: if false;
+    }
+
+    match /usoVoz/{uid} {
+      allow get: if dono(uid);
       allow list, write: if false;
     }
 
     match /transcricoes/{id} {
       // O cliente só cria a própria entrada em na_fila; status, texto e erro são do transcritor.
-      allow create: if liberadoTranscricao()
+      allow create: if request.auth != null && cotaVozLivre()
         && request.resource.data.keys().hasOnly(['uid', 'status', 'caminhoAudio', 'duracaoDeclarada', 'criadoEm', 'atualizadoEm'])
         && request.resource.data.keys().hasAll(['uid', 'status', 'caminhoAudio', 'duracaoDeclarada', 'criadoEm', 'atualizadoEm'])
         && request.resource.data.uid == request.auth.uid
@@ -67,7 +79,7 @@ service cloud.firestore {
         && request.resource.data.duracaoDeclarada <= 120
         && request.resource.data.criadoEm == request.time
         && request.resource.data.atualizadoEm == request.time;
-      // Ler e apagar a própria entrada vale mesmo para quem saiu da lista: o dado continua dele.
+      // Ler e apagar a própria entrada vale mesmo com a cota esgotada: o dado continua dele.
       allow read, delete: if request.auth != null && resource.data.uid == request.auth.uid;
       allow update: if false;
     }

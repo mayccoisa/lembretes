@@ -19,12 +19,8 @@ service firebase.storage {
         return request.auth != null && request.auth.uid == uid;
       }
 
-      function liberadoTranscricao() {
-        return request.auth.token.email_verified == true
-          && request.auth.token.email in firestore.get(/databases/(default)/documents/config/transcricao).data.liberados;
-      }
-
-      allow create: if donoDoAudio() && liberadoTranscricao()
+      // Qualquer conta dona logada sobe; a cota do plano se confere na entrada da fila (firestore.rules).
+      allow create: if donoDoAudio()
         && arquivo.matches('[A-Za-z0-9_-]+[.](webm|ogg|opus|mp3|m4a|wav)')
         && request.resource.size > 0
         && request.resource.size <= 3 * 1024 * 1024

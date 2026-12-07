@@ -39,11 +39,25 @@ export async function novaConta(nome, { verificada = true } = {}) {
   return { email, uid: entrada.localId, idToken: entrada.idToken };
 }
 
-export async function definirLiberados(emails) {
-  await json(await fetch(`${banco}/config/transcricao`, {
+/** Mês corrente em UTC, 'AAAA-MM': o mesmo que as regras calculam de request.time. */
+export function mesAtual() {
+  return new Date().toISOString().slice(0, 7);
+}
+
+/** Grava assinaturas/{uid} como o script definir-plano (admin). */
+export async function definirPlano(uid, plano) {
+  await json(await fetch(`${banco}/assinaturas/${uid}`, {
     method: 'PATCH', headers: dono,
-    body: JSON.stringify({ fields: { liberados: { arrayValue: { values: emails.map((e) => ({ stringValue: e })) } } } }),
-  }), 'gravar config/transcricao');
+    body: JSON.stringify({ fields: { plano: { stringValue: plano }, atualizadoEm: { timestampValue: new Date().toISOString() } } }),
+  }), `gravar assinaturas/${uid}`);
+}
+
+/** Grava usoVoz/{uid} com n transcritas no mês informado (admin). */
+export async function definirUso(uid, usadas, mes = mesAtual()) {
+  await json(await fetch(`${banco}/usoVoz/${uid}`, {
+    method: 'PATCH', headers: dono,
+    body: JSON.stringify({ fields: { meses: { mapValue: { fields: { [mes]: { integerValue: String(usadas) } } } } } }),
+  }), `gravar usoVoz/${uid}`);
 }
 
 /** Cria a entrada como o cliente da fatia 5 vai criar: criadoEm e atualizadoEm pelo relógio do servidor. */
@@ -109,48 +123,76 @@ async function status(resposta, esperado, contexto) {
 let casos = 0;
 
 async function verificar() {
-  const [liberada, outra, fora, semVerificar] = await Promise.all([
-    novaConta('liberada'), novaConta('outra'), novaConta('fora'), novaConta('sem-verificar', { verificada: false }),
+  const [nova, nove, dez, ilimitada, outra, semVerificar] = await Promise.all([
+    novaConta('nova'), novaConta('nove'), novaConta('dez'), novaConta('ilimitada'), novaConta('outra'),
+    novaConta('sem-verificar', { verificada: false }),
   ]);
-  await definirLiberados([liberada.email, outra.email, semVerificar.email]);
+  const mes = mesAtual();
+  await Promise.all([
+    definirUso(nove.uid, 9),
+    definirUso(dez.uid, 10),
+    definirPlano(ilimitada.uid, 'ilimitado'),
+    definirUso(ilimitada.uid, 50),
+    // Mês passado cheio não pesa no mês corrente.
+    definirUso(outra.uid, 10, '2000-01'),
+  ]);
 
-  // Firestore
-  await status(await acessar(liberada, 'GET', 'config/transcricao'), 200, 'liberada lê a sonda');
-  await status(await acessar(fora, 'GET', 'config/transcricao'), 403, 'não liberada não lê a lista');
-  await status(await acessar(liberada, 'PATCH', 'config/transcricao', { fields: {} }), 403, 'cliente não escreve a lista');
-  await status(await criarEntrada(liberada, 'ok1'), 200, 'liberada cria a própria entrada em na_fila');
-  await status(await criarEntrada(fora, 'f1'), 403, 'não liberada não cria');
-  await status(await criarEntrada(semVerificar, 's1'), 403, 'e-mail na lista sem verificação não cria');
-  await status(await criarEntrada(liberada, 'u1', { uid: { stringValue: outra.uid } }), 403, 'entrada em nome de outra conta');
-  await status(await criarEntrada(liberada, 'p1', { status: { stringValue: 'pronta' } }), 403, 'cliente não cria já pronta');
-  await status(await criarEntrada(liberada, 't1', { texto: { stringValue: 'forjado' } }), 403, 'cliente não escreve texto');
-  await status(await criarEntrada(liberada, 'd1', { duracaoDeclarada: { doubleValue: 121 } }), 403, 'duração acima de 2 minutos');
-  await status(await criarEntrada(liberada, 'c1', { caminhoAudio: { stringValue: `transcricoes/${outra.uid}/c1.webm` } }), 403, 'caminho de áudio alheio');
-  await status(await acessar(liberada, 'GET', 'transcricoes/ok1'), 200, 'liberada lê a própria');
-  await status(await acessar(outra, 'GET', 'transcricoes/ok1'), 403, 'outra conta não lê');
-  await status(await consultarPorUid(liberada, liberada.uid), 200, 'liberada lista as próprias');
-  await status(await consultarPorUid(outra, liberada.uid), 403, 'outra conta não lista as alheias');
-  await status(await acessar(liberada, 'PATCH', 'transcricoes/ok1?updateMask.fieldPaths=status', { fields: { status: { stringValue: 'pronta' } } }), 403, 'cliente não muda status');
-  await status(await acessar(liberada, 'PATCH', 'transcricoes/ok1?updateMask.fieldPaths=texto', { fields: { texto: { stringValue: 'x' } } }), 403, 'cliente não muda texto');
-  await status(await acessar(outra, 'DELETE', 'transcricoes/ok1'), 403, 'outra conta não apaga');
-  await status(await acessar(liberada, 'DELETE', 'transcricoes/ok1'), 200, 'liberada apaga a própria');
-  console.log('Firestore: fila aceita só a entrada própria em na_fila de conta liberada.');
+  // Firestore: plano e uso
+  await status(await acessar(nove, 'GET', `usoVoz/${nove.uid}`), 200, 'conta lê o próprio uso');
+  await status(await acessar(ilimitada, 'GET', `assinaturas/${ilimitada.uid}`), 200, 'conta lê a própria assinatura');
+  await status(await acessar(nova, 'GET', `assinaturas/${nova.uid}`), 404, 'sem assinatura: o get passa e o documento não existe');
+  await status(await acessar(nove, 'GET', `usoVoz/${dez.uid}`), 403, 'conta não lê o uso alheio');
+  await status(await acessar(nove, 'GET', `assinaturas/${ilimitada.uid}`), 403, 'conta não lê a assinatura alheia');
+  await status(await acessar(nove, 'GET', 'usoVoz'), 403, 'cliente não lista usoVoz');
+  await status(await acessar(nove, 'GET', 'assinaturas'), 403, 'cliente não lista assinaturas');
+  await status(await acessar(dez, 'PATCH', `usoVoz/${dez.uid}`, { fields: { meses: { mapValue: { fields: { [mes]: { integerValue: '0' } } } } } }), 403, 'cliente não zera o próprio uso');
+  await status(await acessar(nova, 'PATCH', `usoVoz/${nova.uid}`, { fields: {} }), 403, 'cliente não cria o próprio uso');
+  await status(await acessar(nova, 'PATCH', `assinaturas/${nova.uid}`, { fields: { plano: { stringValue: 'ilimitado' } } }), 403, 'cliente não se dá o ilimitado');
+  await status(await acessar(ilimitada, 'DELETE', `assinaturas/${ilimitada.uid}`), 403, 'cliente não apaga a assinatura');
+  await status(await acessar(dez, 'DELETE', `usoVoz/${dez.uid}`), 403, 'cliente não apaga o uso');
+  await status(await acessar(nova, 'GET', 'config/transcricao'), 403, 'config/transcricao saiu das regras');
+
+  // Firestore: criação limitada pelo plano
+  await status(await criarEntrada(nova, `n1-${sufixo}`), 200, 'sem plano nem uso (gratuito, zero) cria');
+  await status(await criarEntrada(semVerificar, `s1-${sufixo}`), 200, 'e-mail não verificado também cria');
+  await status(await criarEntrada(nove, `g9-${sufixo}`), 200, 'gratuito com 9 no mês cria');
+  await status(await criarEntrada(dez, `g10-${sufixo}`), 403, 'gratuito com 10 no mês é recusado');
+  await status(await criarEntrada(ilimitada, `i50-${sufixo}`), 200, 'ilimitado com 50 no mês cria');
+  await status(await criarEntrada(outra, `mp-${sufixo}`), 200, 'mês passado cheio não bloqueia');
+
+  // Firestore: forma da entrada
+  const ok = `ok1-${sufixo}`;
+  await status(await criarEntrada(nova, ok), 200, 'cria a própria entrada em na_fila');
+  await status(await criarEntrada(nova, 'u1', { uid: { stringValue: outra.uid } }), 403, 'entrada em nome de outra conta');
+  await status(await criarEntrada(nova, 'p1', { status: { stringValue: 'pronta' } }), 403, 'cliente não cria já pronta');
+  await status(await criarEntrada(nova, 't1', { texto: { stringValue: 'forjado' } }), 403, 'cliente não escreve texto');
+  await status(await criarEntrada(nova, 'd1', { duracaoDeclarada: { doubleValue: 121 } }), 403, 'duração acima de 2 minutos');
+  await status(await criarEntrada(nova, 'c1', { caminhoAudio: { stringValue: `transcricoes/${outra.uid}/c1.webm` } }), 403, 'caminho de áudio alheio');
+  await status(await acessar(nova, 'GET', `transcricoes/${ok}`), 200, 'lê a própria');
+  await status(await acessar(outra, 'GET', `transcricoes/${ok}`), 403, 'outra conta não lê');
+  await status(await consultarPorUid(nova, nova.uid), 200, 'lista as próprias');
+  await status(await consultarPorUid(outra, nova.uid), 403, 'outra conta não lista as alheias');
+  await status(await acessar(nova, 'PATCH', `transcricoes/${ok}?updateMask.fieldPaths=status`, { fields: { status: { stringValue: 'pronta' } } }), 403, 'cliente não muda status');
+  await status(await acessar(nova, 'PATCH', `transcricoes/${ok}?updateMask.fieldPaths=texto`, { fields: { texto: { stringValue: 'x' } } }), 403, 'cliente não muda texto');
+  await status(await acessar(outra, 'DELETE', `transcricoes/${ok}`), 403, 'outra conta não apaga');
+  await status(await acessar(nova, 'DELETE', `transcricoes/${ok}`), 200, 'apaga a própria');
+  console.log('Firestore: qualquer conta logada cria dentro do plano; plano e uso só o admin escreve.');
 
   // Storage
   const audio = Buffer.alloc(2048, 1);
-  const proprio = `transcricoes/${liberada.uid}/a1.webm`;
+  const proprio = `transcricoes/${nova.uid}/a1.webm`;
   const url = `${storage}/${encodeURIComponent(proprio)}`;
-  await status(await subirAudio(fora, `transcricoes/${fora.uid}/a1.webm`, audio), 403, 'não liberada não sobe');
-  await status(await subirAudio(semVerificar, `transcricoes/${semVerificar.uid}/a1.webm`, audio), 403, 'sem verificação não sobe');
+  await status(await subirAudio(null, `transcricoes/${nova.uid}/anon.webm`, audio), 403, 'sem login não sobe');
+  await status(await subirAudio(semVerificar, `transcricoes/${semVerificar.uid}/a1.webm`, audio), 200, 'conta logada sem verificação sobe no próprio caminho');
   await status(await subirAudio(outra, proprio, audio), 403, 'outra conta não sobe no caminho alheio');
-  await status(await subirAudio(liberada, `transcricoes/${liberada.uid}/grande.webm`, Buffer.alloc(3 * 1024 * 1024 + 1, 1)), 403, 'acima de 3 MB');
-  await status(await subirAudio(liberada, `transcricoes/${liberada.uid}/texto.webm`, audio, 'text/plain'), 403, 'tipo fora de audio/*');
-  await status(await subirAudio(liberada, `transcricoes/${liberada.uid}/a1.exe`, audio), 403, 'extensão fora da lista');
-  await status(await subirAudio(liberada, proprio, audio, 'audio/webm;codecs=opus'), 200, 'liberada sobe no próprio caminho');
+  await status(await subirAudio(nova, `transcricoes/${nova.uid}/grande.webm`, Buffer.alloc(3 * 1024 * 1024 + 1, 1)), 403, 'acima de 3 MB');
+  await status(await subirAudio(nova, `transcricoes/${nova.uid}/texto.webm`, audio, 'text/plain'), 403, 'tipo fora de audio/*');
+  await status(await subirAudio(nova, `transcricoes/${nova.uid}/a1.exe`, audio), 403, 'extensão fora da lista');
+  await status(await subirAudio(nova, proprio, audio, 'audio/webm;codecs=opus'), 200, 'sobe no próprio caminho');
   await status(await fetch(`${url}?alt=media`, { headers: { Authorization: `Firebase ${outra.idToken}` } }), 403, 'outra conta não baixa');
   await status(await fetch(url, { method: 'DELETE', headers: { Authorization: `Firebase ${outra.idToken}` } }), 403, 'outra conta não apaga');
-  await status(await fetch(url, { method: 'DELETE', headers: { Authorization: `Firebase ${liberada.idToken}` } }), 204, 'liberada apaga o próprio');
-  console.log('Storage: áudio só de conta liberada, no próprio caminho, audio/* até 3 MB.');
+  await status(await fetch(url, { method: 'DELETE', headers: { Authorization: `Firebase ${nova.idToken}` } }), 204, 'apaga o próprio');
+  console.log('Storage: áudio de qualquer conta logada, no próprio caminho, audio/* até 3 MB.');
   console.log(`${casos} casos de regra passaram.`);
 }
 

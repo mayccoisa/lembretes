@@ -1,10 +1,11 @@
 // Adaptadores do firebase-admin para o repositório e o armazenamento que a fila espera.
-// A conta de serviço vem só de GOOGLE_APPLICATION_CREDENTIALS (caminho fora do git). Com
+// A credencial é a padrão do Google: GOOGLE_APPLICATION_CREDENTIALS (caminho fora do git) quando existe,
+// senão a do gcloud auth application-default login. Com
 // FIRESTORE_EMULATOR_HOST e FIREBASE_STORAGE_EMULATOR_HOST o admin fala com o emulador sem credencial.
 import { initializeApp, applicationDefault } from 'firebase-admin/app';
-import { getFirestore, Timestamp } from 'firebase-admin/firestore';
+import { getFirestore, FieldValue, Timestamp } from 'firebase-admin/firestore';
 import { getStorage } from 'firebase-admin/storage';
-import { COLECAO, STATUS } from './contrato.mjs';
+import { COLECAO, COLECAO_ASSINATURAS, COLECAO_USO_VOZ, STATUS, planoDe } from './contrato.mjs';
 
 export function conectar({ projectId, bucket }) {
   const noEmulador = Boolean(process.env.FIRESTORE_EMULATOR_HOST);
@@ -37,6 +38,21 @@ export function criarRepositorio(db) {
     },
     async atualizar(id, campos) {
       await colecao.doc(id).update(campos);
+    },
+    async cotaDoMes(uid, mes) {
+      const [assinatura, uso] = await Promise.all([
+        db.collection(COLECAO_ASSINATURAS).doc(uid).get(),
+        db.collection(COLECAO_USO_VOZ).doc(uid).get(),
+      ]);
+      const usadas = uso.exists ? uso.get('meses')?.[mes] : 0;
+      return { plano: planoDe(assinatura.exists ? assinatura.get('plano') : null), usadas: Number(usadas) || 0 };
+    },
+    /** Pronta e a cota gasta no mesmo lote: uma não acontece sem a outra. */
+    async concluir(id, campos, { uid, mes }) {
+      const lote = db.batch();
+      lote.update(colecao.doc(id), campos);
+      lote.set(db.collection(COLECAO_USO_VOZ).doc(uid), { meses: { [mes]: FieldValue.increment(1) } }, { merge: true });
+      await lote.commit();
     },
     async listarPorStatus(status) {
       const consulta = await colecao.where('status', '==', status).get();

@@ -2,7 +2,12 @@
 // Firebase (firestore.rules e storage.rules) repetem estes números e precisam andar juntas.
 
 export const COLECAO = 'transcricoes';
-export const DOCUMENTO_CONFIG = 'config/transcricao';
+// Planos da voz: espelho de src/contracts/planoVoz.ts. Conta sem documento em assinaturas é gratuita.
+export const COLECAO_ASSINATURAS = 'assinaturas';
+export const COLECAO_USO_VOZ = 'usoVoz';
+export const PLANOS = Object.freeze(['gratuito', 'ilimitado']);
+export const LIMITE_GRATUITO_MES = 10;
+export const MENSAGEM_COTA_ESGOTADA = 'Você já usou as 10 gravações gratuitas deste mês. Elas voltam no dia 1.';
 
 export const STATUS = Object.freeze({
   NA_FILA: 'na_fila',
@@ -51,4 +56,19 @@ export function validarEntrada(id, dados) {
 
 export function mensagemDuracao(segundos) {
   return `O áudio tem ${Math.round(segundos)} s e o limite é de 2 minutos. Grave um trecho mais curto.`;
+}
+
+/** Chave do mês no calendário UTC, 'AAAA-MM'. A mesma conta das regras e do app. */
+export function mesReferencia(data) {
+  const mes = data.getUTCMonth() + 1;
+  return `${data.getUTCFullYear()}-${mes < 10 ? '0' : ''}${mes}`;
+}
+
+export function planoDe(valor) {
+  return valor === 'ilimitado' ? 'ilimitado' : 'gratuito';
+}
+
+/** Gratuito com 10 ou mais transcritas no mês não ganha mais uma. */
+export function cotaEsgotada(plano, usadasNoMes) {
+  return planoDe(plano) === 'gratuito' && (Number(usadasNoMes) || 0) >= LIMITE_GRATUITO_MES;
 }

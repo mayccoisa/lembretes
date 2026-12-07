@@ -1,6 +1,10 @@
-import { Check, CircleAlert, LoaderCircle, Mic } from 'lucide-react';
+import { Check, CircleAlert, Clock, LoaderCircle, MicOff, RotateCcw, Square } from 'lucide-react';
 import { useEffect, useRef, useState, type KeyboardEvent, type MouseEvent, type PointerEvent } from 'react';
-import type { EtapaTranscricao } from '../../contracts/transcricao';
+import { formatarTempo, type EtapaTranscricao } from '../../contracts/transcricao';
+import type { CotaVoz } from '../../contracts/planoVoz';
+import { fraseCotaEsgotadaCurta } from '../../contracts/cotaDoMes';
+import { MedidorNivel, OndaVoz } from '../mural/OndaVoz';
+import { Botao } from '../ui/Botao';
 import { MS_CLIQUE_LONGO, proximoGesto, type EfeitoGesto, type EventoGesto, type EstadoGesto } from '../../contracts/vozRapida';
 import type { TomBotaoAtalho } from '../../hooks/usePreferencias';
 import { IconeLacinhoDiscreto } from '../arte/IconeLacinhoDiscreto';
@@ -13,11 +17,36 @@ export interface VozNoDedo {
   etapa: EtapaTranscricao;
   /** Nível da voz de 0 a 1 enquanto grava. */
   nivel: number;
-  /** Aviso curto: sem conta liberada, atalho ocupado, erro da transcrição. */
+  /** Aviso curto: sem conta logada, atalho ocupado, erro da transcrição. */
   aviso: string | null;
   rotuloAtalho: string;
   aoComecar: () => void;
   aoTerminar: () => void;
+  /** Reenvia o último áudio quando a transcrição falhou e dá para repetir. */
+  aoTentarDeNovo?: () => void;
+  /** Cota do mês: esgotada, o atalho mostra quando a voz volta. */
+  cota?: CotaVoz | null;
+}
+
+/** O que a barrinha mostra no lugar da pílula enquanto a voz trabalha; null é a barrinha normal. */
+export type EstadoVozBarrinha = 'gravando' | 'fila' | 'transcrevendo' | 'pronto' | 'erro' | 'cota';
+
+export function estadoVozBarrinha(voz: VozNoDedo | undefined): EstadoVozBarrinha | null {
+  switch (voz?.etapa.etapa) {
+    case 'gravando':
+      return 'gravando';
+    case 'enviando':
+    case 'na_fila':
+      return 'fila';
+    case 'transcrevendo':
+      return 'transcrevendo';
+    case 'pronto':
+      return 'pronto';
+    case 'erro':
+      return voz.cota?.esgotada ? 'cota' : 'erro';
+    default:
+      return null;
+  }
 }
 
 const BARRAS_NIVEL = 4;
@@ -48,10 +77,15 @@ function textoDaVoz(voz: VozNoDedo): string | null {
     case 'enviando':
       return 'Enviando o áudio';
     case 'na_fila':
+      return voz.etapa.segundos !== undefined ? `Na fila, ${formatarTempo(voz.etapa.segundos)} gravados` : 'Na fila';
     case 'transcrevendo':
       return 'Transcrevendo o áudio';
     case 'pronto':
-      return 'Laço criado com o texto';
+      return 'Laço amarrado com o texto';
+    case 'erro':
+      return voz.cota?.esgotada
+        ? `Gravações do mês esgotadas. ${fraseCotaEsgotadaCurta(new Date())}`
+        : voz.etapa.mensagem;
     default:
       return voz.aviso;
   }
@@ -292,6 +326,7 @@ export function DedoFlutuanteWidget({
           ? { backgroundColor: 'var(--brand-soft)', color: 'var(--pilula-hoje-texto)' }
           : { backgroundColor: 'var(--bg-subtle)', color: 'var(--text-muted)' };
     const ocupadoVoz = etapaVoz === 'enviando' || etapaVoz === 'na_fila' || etapaVoz === 'transcrevendo';
+    const estadoBarrinha = estadoVozBarrinha(voz);
     const rotuloPilula = pilula.numero === null ? 'Nada para hoje' : `${pilula.numero} ${pilula.texto}. Abrir a lista de hoje`;
     const barrinha = (
       <div
@@ -318,29 +353,74 @@ export function DedoFlutuanteWidget({
         </span>
         <div
           {...gestosLogo}
-          className={`grid h-8 w-8 shrink-0 place-items-center rounded-[9px] transition-transform duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 ${escala} ${arrastando ? 'cursor-grabbing' : 'cursor-pointer'}`}
-          style={{ outlineColor: 'var(--logo-ladrilho)', backgroundColor: gravando ? 'var(--logo-ladrilho)' : undefined }}
+          data-voz-barrinha={estadoBarrinha ?? undefined}
+          className={
+            estadoBarrinha
+              ? `flex h-8 min-w-0 flex-1 items-center gap-2 rounded-[9px] pl-1 focus-visible:outline-2 focus-visible:outline-offset-2 ${arrastando ? 'cursor-grabbing' : 'cursor-pointer'}`
+              : `grid h-8 w-8 shrink-0 place-items-center rounded-[9px] transition-transform duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 ${escala} ${arrastando ? 'cursor-grabbing' : 'cursor-pointer'}`
+          }
+          style={{ outlineColor: 'var(--logo-ladrilho)' }}
         >
-          {gravando ? (
-            <Mic aria-hidden="true" className="h-4 w-4" style={{ color: 'var(--text-on-accent)' }} />
+          {voz && voz.etapa.etapa === 'gravando' ? (
+            <>
+              <span aria-hidden="true" className="h-2.5 w-2.5 shrink-0 rounded-full bg-brand" />
+              <span className="shrink-0 text-sm font-medium tabular-nums text-ink">{formatarTempo(voz.etapa.segundos)}</span>
+              <MedidorNivel nivel={voz.nivel} barras={14} />
+            </>
+          ) : voz && estadoBarrinha === 'fila' ? (
+            <>
+              <Clock aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-muted" />
+              <span className="truncate text-[13px] font-medium">{voz.etapa.etapa === 'enviando' ? 'Enviando' : 'Na fila'}</span>
+              {voz.etapa.etapa === 'na_fila' && voz.etapa.segundos !== undefined && (
+                <span className="ml-auto shrink-0 pr-1 text-xs tabular-nums text-ink-muted">{formatarTempo(voz.etapa.segundos)}</span>
+              )}
+            </>
+          ) : estadoBarrinha === 'transcrevendo' ? (
+            <>
+              <span className="shrink-0 text-[13px] font-medium">Transcrevendo</span>
+              <OndaVoz barras={12} altura={16} congelada className="flex-1" />
+            </>
+          ) : estadoBarrinha === 'pronto' ? (
+            <>
+              <Check aria-hidden="true" className="h-4 w-4 shrink-0" style={{ color: 'var(--voz-ok)' }} />
+              <span className="truncate text-[13px] font-medium">Laço amarrado</span>
+            </>
+          ) : estadoBarrinha === 'erro' ? (
+            <>
+              <CircleAlert aria-hidden="true" className="h-4 w-4 shrink-0 text-danger" />
+              <span className="truncate text-[13px] font-medium">Não transcreveu</span>
+            </>
+          ) : estadoBarrinha === 'cota' ? (
+            <>
+              <MicOff aria-hidden="true" className="h-4 w-4 shrink-0 text-ink-muted" />
+              <span className="truncate text-xs text-ink-secondary">{fraseCotaEsgotadaCurta(new Date())}</span>
+            </>
           ) : ocupadoVoz ? (
             <LoaderCircle aria-hidden="true" className="h-4 w-4 text-brand-texto motion-safe:animate-spin" />
-          ) : etapaVoz === 'pronto' ? (
-            <Check aria-hidden="true" className="h-4 w-4 text-brand-texto" />
-          ) : voz?.aviso || etapaVoz === 'erro' ? (
+          ) : voz?.aviso ? (
             <CircleAlert aria-hidden="true" className="h-4 w-4 text-brand-texto" />
           ) : (
             <LogoLembretes tamanho={28} />
           )}
         </div>
-        {voz && gravando && voz.etapa.etapa === 'gravando' ? (
-          <div className="flex min-w-0 flex-1 items-center gap-2 pl-1">
-            <NivelNoDedo nivel={voz.nivel} cor="var(--logo-ladrilho)" />
-            <span className="ml-auto pr-1.5 text-[13px] font-medium tabular-nums" style={{ color: 'var(--pilula-hoje-texto)' }}>
-              {`0:${String(voz.etapa.segundos).padStart(2, '0')}`}
-            </span>
-          </div>
-        ) : (
+        {voz && estadoBarrinha === 'gravando' ? (
+          <Botao
+            variante="primario"
+            apenasIcone
+            aria-label="Parar e transcrever"
+            title="Parar e transcrever"
+            onClick={voz.aoTerminar}
+            className="justify-center"
+          >
+            <Square aria-hidden="true" className="h-3 w-3" fill="currentColor" strokeWidth={0} />
+          </Botao>
+        ) : voz && estadoBarrinha === 'erro' ? (
+          voz.etapa.etapa === 'erro' && voz.etapa.podeRepetir && voz.aoTentarDeNovo ? (
+            <Botao variante="suave" apenasIcone aria-label="Tentar de novo" title="Tentar de novo" onClick={voz.aoTentarDeNovo} className="justify-center">
+              <RotateCcw aria-hidden="true" className="h-4 w-4" />
+            </Botao>
+          ) : null
+        ) : estadoBarrinha ? null : (
           <>
             <span aria-hidden="true" className="h-5 w-px shrink-0 bg-[var(--border-subtle)]" />
             <button

@@ -3,10 +3,12 @@ import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { EntradaFila } from '../contracts/transcricao';
 import { useTranscricao, type UseTranscricao } from './useTranscricao';
+import { calcularCota } from '../contracts/planoVoz';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
 // Fila falsa: a pendência guardada faz o hook escutar a entrada, e o teste decide quando ela fica pronta.
+let aoFimGravacao: ((d: { audio: Blob; segundos: number }) => void) | null = null;
 let aoEntrada: ((entrada: EntradaFila | null) => void) | null = null;
 const gravacaoFalsa = { parar: vi.fn(), cancelar: vi.fn() };
 
@@ -16,8 +18,13 @@ vi.mock('../services/contaService', () => ({
     return () => undefined;
   },
 }));
+// Contador à mão: a config do vitest zera as implementações de vi.fn entre os testes.
+const cotaFalsa = { leituras: 0, usadas: 3 };
 vi.mock('../services/transcricaoService', () => ({
-  contaLiberada: async () => true,
+  obterCotaVoz: async () => {
+    cotaFalsa.leituras += 1;
+    return calcularCota('gratuito', cotaFalsa.usadas);
+  },
   lerPendencia: () => 'entrada-1',
   guardarPendencia: vi.fn(),
   apagarEntrada: async () => undefined,
@@ -29,7 +36,8 @@ vi.mock('../services/transcricaoService', () => ({
 }));
 vi.mock('../services/gravadorAudio', () => ({
   gravacaoDisponivel: () => true,
-  iniciarGravacao: async (_tique: unknown, _fim: unknown, aoNivel?: (n: number) => void) => {
+  iniciarGravacao: async (_tique: unknown, fim: (d: { audio: Blob; segundos: number }) => void, aoNivel?: (n: number) => void) => {
+    aoFimGravacao = fim;
     aoNivel?.(0.6);
     return gravacaoFalsa;
   },
@@ -92,6 +100,7 @@ describe('receptor ativo da transcrição', () => {
     await ficarPronta('café');
     expect(semCompositor).toHaveBeenCalledWith('café');
   });
+
 });
 
 describe('gravação', () => {
@@ -106,5 +115,48 @@ describe('gravação', () => {
     expect(gravacaoFalsa.cancelar).toHaveBeenCalledOnce();
     expect(atual.etapa.etapa).toBe('parado');
     expect(atual.nivel).toBe(0);
+  });
+});
+
+describe('tempo na fila', () => {
+  it('guarda os segundos gravados na etapa na_fila; a fila de outra sessão vem sem tempo', async () => {
+    expect(atual.etapa).toEqual({ etapa: 'na_fila' });
+    act(() => aoEntrada?.({ status: 'erro', texto: null, erro: 'x' }));
+    await esperar();
+    act(() => atual.gravar());
+    await esperar();
+    act(() => aoFimGravacao?.({ audio: new Blob(['a']), segundos: 42 }));
+    for (let i = 0; i < 5 && atual.etapa.etapa !== 'na_fila'; i++) await esperar();
+    expect(atual.etapa).toEqual({ etapa: 'na_fila', segundos: 42 });
+    act(() => aoEntrada?.({ status: 'na_fila', texto: null, erro: null }));
+    expect(atual.etapa).toEqual({ etapa: 'na_fila', segundos: 42 });
+  });
+});
+
+describe('cota e amarrar na fila', () => {
+  it('relê a cota depois que a transcrição fica pronta', async () => {
+    await esperar();
+    const antes = cotaFalsa.leituras;
+    cotaFalsa.usadas = 4;
+    await ficarPronta('pão');
+    await esperar();
+    expect(cotaFalsa.leituras).toBeGreaterThan(antes);
+    expect(atual.cota?.usadas).toBe(4);
+    cotaFalsa.usadas = 3;
+  });
+
+  it('na fila pode amarrar antes; entregar ao laço solta o compositor e guarda o vínculo', async () => {
+    act(() => aoEntrada?.({ status: 'na_fila', texto: null, erro: null }));
+    expect(atual.etapa.etapa).toBe('na_fila');
+    expect(atual.podeAmarrarAntes).toBe(true);
+    const vinculos = await import('../services/textoACaminhoService');
+    vinculos.reiniciarCacheVinculos();
+    localStorage.removeItem(vinculos.CHAVE_TEXTO_A_CAMINHO);
+    act(() => atual.entregarAoLaco('laco-9'));
+    await esperar();
+    expect(atual.etapa.etapa).toBe('parado');
+    expect(atual.podeAmarrarAntes).toBe(false);
+    expect(vinculos.listarVinculos()).toEqual([{ entradaId: 'entrada-1', lacoId: 'laco-9', erro: null }]);
+    vinculos.desvincular('entrada-1');
   });
 });

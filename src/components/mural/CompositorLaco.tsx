@@ -34,8 +34,12 @@ import { Botao } from '../ui/Botao';
 import { useTelaEstreita } from '../../hooks/useTelaEstreita';
 import { SeletorCorFita } from '../ui/SeletorCorFita';
 import { ehArquivoDeAudio } from '../../contracts/transcricao';
+import { TEXTO_PROVISORIO } from '../../contracts/textoACaminho';
 import type { UseTranscricao } from '../../hooks/useTranscricao';
-import { BotaoMicrofone, StatusTranscricao } from './MicrofoneCompositor';
+// O microfone só aparece com o compositor aberto e a conta logada: fica fora do boot.
+const BotaoMicrofone = lazy(() => import('./MicrofoneCompositor').then((m) => ({ default: m.BotaoMicrofone })));
+const StatusTranscricao = lazy(() => import('./MicrofoneCompositor').then((m) => ({ default: m.StatusTranscricao })));
+const CotaRodape = lazy(() => import('./MicrofoneCompositor').then((m) => ({ default: m.CotaRodape })));
 import { extrairHashtags, extrairTagsDoLaco, normalizarListaTags } from '../../contracts/tags';
 import type { AchadoAplicado, CamposFala } from '../../contracts/achadosFala';
 import { paraDatetimeLocal } from '../../contracts/laco';
@@ -49,11 +53,12 @@ const carregarFala = () =>
 
 interface CompositorLacoProps {
   gatilhoFocoNovo: number;
-  aoCriar: (input: NovoLacoInput) => Promise<void>;
+  /** Devolve o id do laço criado, para a transcrição na fila seguir para ele. */
+  aoCriar: (input: NovoLacoInput) => Promise<string | void>;
   aoImportarImagem: (arquivo: File) => Promise<{ url: string; nome: string }>;
   aoSalvarRascunho: (input: NovoLacoInput) => void;
   aoLimparRascunho: () => void;
-  /** Ausente ou indisponível: o microfone não aparece (conta fora da lista de liberados). */
+  /** Ausente ou indisponível: o microfone não aparece (sem conta logada). */
   transcricao?: UseTranscricao;
   /** Tags em uso no mural, sugeridas no campo de tags (T-3). */
   tagsExistentes?: string[];
@@ -159,12 +164,24 @@ export function CompositorLaco({
 
   // Texto transcrito entra no compositor aberto para revisão e já vira rascunho (regra 6).
   // A interpretação (data, tag, lista) carrega sob demanda e aparece na linha "Entendi:".
+  const campoTextoRef = useRef<HTMLTextAreaElement | null>(null);
+  // Pronto: o cursor vai para o fim do texto, para continuar escrevendo depois do que foi ditado.
+  const cursorNoFim = () =>
+    window.requestAnimationFrame(() => {
+      const campo = campoTextoRef.current;
+      if (!campo) return;
+      campo.focus();
+      campo.setSelectionRange(campo.value.length, campo.value.length);
+    });
+
   const receberTranscricao = async (transcrito: string) => {
     if (!transcrito) return;
     const [{ interpretarFala }, { aplicarFala }] = await carregarFala();
     const { campos, aplicados } = aplicarFala(camposFala(), interpretarFala(transcrito, new Date()), novoIdItem);
     aplicarCamposFala(campos);
     if (aplicados.length) setAchadosFala((atuais) => [...atuais, ...aplicados]);
+    // O texto pode cair depois do pronto: o cursor acompanha o fim do que chegou.
+    cursorNoFim();
   };
 
   const desfazerFala = async (achado: AchadoAplicado) => {
@@ -200,11 +217,26 @@ export function CompositorLaco({
 
   const rascunhoAtual = montarRascunho();
   const previaTags = normalizarListaTags([...extrairHashtags(titulo).tags, ...extrairHashtags(texto).tags]);
-  const podeSalvar = lacoTemConteudoValido(rascunhoAtual) && !salvando;
+  // Com o áudio já na fila, amarrar não espera o texto: ele entra no laço quando chegar.
+  const amarrarAntes = Boolean(microfone?.podeAmarrarAntes);
+  const podeSalvar = (amarrarAntes || lacoTemConteudoValido(rascunhoAtual)) && !salvando;
+  const etapaVoz = microfone?.etapa.etapa ?? 'parado';
+  // Fora de parado e pronto, o painel de voz ocupa o lugar do texto (ETAPAS_PAINEL_VOZ).
+  const vozNoCampo = etapaVoz !== 'parado' && etapaVoz !== 'pronto';
+  // Pronto: o trecho que acabou de cair fica marcado por 2 s.
+  const [realceVoz, setRealceVoz] = useState(false);
+  useEffect(() => {
+    if (etapaVoz !== 'pronto') return;
+    setRealceVoz(true);
+    cursorNoFim();
+    const t = window.setTimeout(() => setRealceVoz(false), 2000);
+    return () => window.clearTimeout(t);
+  }, [etapaVoz]);
 
   const salvarLaco = async () => {
-    if (!lacoTemConteudoValido(rascunhoAtual) || salvando) {
-      if (!lacoTemConteudoValido(rascunhoAtual)) {
+    const valido = lacoTemConteudoValido(rascunhoAtual);
+    if ((!valido && !amarrarAntes) || salvando) {
+      if (!valido && !amarrarAntes) {
         limparFormulario();
       }
       return;
@@ -212,7 +244,9 @@ export function CompositorLaco({
     setSalvando(true);
     try {
       // Hashtags do título e do texto viram tags ao amarrar (T-2).
-      await aoCriar({ ...rascunhoAtual, ...extrairTagsDoLaco({ titulo, texto, tags }) });
+      const base = valido ? rascunhoAtual : { ...rascunhoAtual, modo: 'texto' as const, texto: TEXTO_PROVISORIO };
+      const id = await aoCriar({ ...base, ...extrairTagsDoLaco({ titulo, texto: base.texto ?? '', tags }) });
+      if (amarrarAntes && typeof id === 'string') microfone?.entregarAoLaco(id);
       limparFormulario();
     } finally {
       setSalvando(false);
@@ -458,8 +492,21 @@ export function CompositorLaco({
               </Botao>
             </div>
 
-            {modo === 'texto' ? (
+            {microfone && vozNoCampo ? (
+              <Suspense fallback={null}>
+                <StatusTranscricao
+                  etapa={microfone.etapa}
+                  nivel={microfone.nivel}
+                  celular={celular}
+                  aoParar={microfone.parar}
+                  aoTentarDeNovo={microfone.tentarDeNovo}
+                  aoDispensar={microfone.cancelar}
+                  cota={microfone.cota}
+                />
+              </Suspense>
+            ) : modo === 'texto' ? (
               <textarea
+                ref={campoTextoRef}
                 autoFocus
                 rows={3}
                 value={texto}
@@ -469,7 +516,7 @@ export function CompositorLaco({
                   aoSalvarRascunho(montarRascunho({ texto: v }));
                 }}
                 placeholder="O que você não quer esquecer? (Ctrl+V cola print · salva automático)"
-                className="w-full resize-none bg-transparent text-sm text-ink placeholder:text-ink-muted focus:outline-none leading-relaxed"
+                className={`w-full resize-none rounded-md text-sm text-ink placeholder:text-ink-muted focus:outline-none leading-relaxed ${realceVoz ? 'realce-voz' : 'bg-transparent'}`}
               />
             ) : (
               <div className="space-y-1.5">
@@ -646,12 +693,15 @@ export function CompositorLaco({
               </div>
             )}
 
-            {microfone && (
+            {microfone && !vozNoCampo && (
+              <Suspense fallback={null}>
               <StatusTranscricao
                 etapa={microfone.etapa}
                 aoTentarDeNovo={microfone.tentarDeNovo}
                 aoDispensar={microfone.dispensar}
+                cota={microfone.cota}
               />
+              </Suspense>
             )}
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-1 border-t border-border-subtle/70">
@@ -695,9 +745,11 @@ export function CompositorLaco({
                 </Botao>
 
                 {microfone && (
+                  <Suspense fallback={null}>
                   <BotaoMicrofone
                     etapa={microfone.etapa}
                     nivel={microfone.nivel}
+                    cota={microfone.cota}
                     aoCancelar={microfone.cancelar}
                     aoGravar={() => {
                       if (!expandido) setExpandido(true);
@@ -705,6 +757,7 @@ export function CompositorLaco({
                     }}
                     aoParar={microfone.parar}
                   />
+                  </Suspense>
                 )}
 
                 <Botao
@@ -717,13 +770,19 @@ export function CompositorLaco({
                 </Botao>
               </div>
 
-              <div className="flex items-center gap-1.5">
-                <Botao variante="fantasma" onClick={limparFormulario}>
+              <div className="flex flex-wrap items-center gap-1.5">
+                {/* No erro da voz, Descartar larga só o áudio e devolve o campo de texto. */}
+                <Botao variante="fantasma" onClick={etapaVoz === 'erro' && microfone ? microfone.dispensar : limparFormulario}>
                   Descartar
                 </Botao>
                 <Botao variante="primario" disabled={!podeSalvar} onClick={() => void salvarLaco()}>
                   Amarrar laço
                 </Botao>
+                {microfone?.cota && (
+                  <Suspense fallback={null}>
+                    <CotaRodape cota={microfone.cota} />
+                  </Suspense>
+                )}
               </div>
             </div>
           </div>

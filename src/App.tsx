@@ -8,7 +8,6 @@ import {
 } from 'lucide-react';
 import type { Laco } from './contracts/laco';
 import { IconeLacinhoDiscreto } from './components/arte/IconeLacinhoDiscreto';
-import { BarraDesfazerToast } from './components/mural/BarraDesfazerToast';
 import { CartaoLaco } from './components/mural/CartaoLaco';
 import { MuralOrdenavel } from './components/mural/MuralOrdenavel';
 import { OPCOES_MODO_ORDEM } from './services/ordemLacos';
@@ -51,6 +50,10 @@ const ModalEditarLaco = lazy(() => import('./components/mural/ModalEditarLaco').
 const ModalImagem = lazy(() => import('./components/mural/ModalImagem').then((m) => ({ default: m.ModalImagem })));
 const ModalMelhoriasVersao = lazy(() => import('./components/mural/ModalMelhoriasVersao').then((m) => ({ default: m.ModalMelhoriasVersao })));
 const ModalNotificacoesHoje = lazy(() => import('./components/mural/ModalNotificacoesHoje').then((m) => ({ default: m.ModalNotificacoesHoje })));
+// Sem tela: põe o texto da voz no laço amarrado antes de a fila terminar.
+const OuvinteTextoACaminho = lazy(() => import('./components/mural/OuvinteTextoACaminho').then((m) => ({ default: m.OuvinteTextoACaminho })));
+// O aviso de desfazer só aparece depois de desfazer um laço: fica fora do boot.
+const BarraDesfazerToast = lazy(() => import('./components/mural/BarraDesfazerToast').then((m) => ({ default: m.BarraDesfazerToast })));
 const DedoFlutuanteWidget = lazy(() => import('./components/widget/DedoFlutuanteWidget').then((m) => ({ default: m.DedoFlutuanteWidget })));
 const ListaEntrada = lazy(() => import('./components/mural/ListaEntrada'));
 const FluxoConta = lazy(() => import('./components/conta/FluxoConta'));
@@ -181,6 +184,8 @@ export function App() {
                 rotuloAtalho: rotuloDoAtalho(prefs.atalhoVoz),
                 aoComecar: vozRapida.comecar,
                 aoTerminar: vozRapida.terminar,
+                aoTentarDeNovo: transcricao.tentarDeNovo,
+                cota: transcricao.cota,
               }
             : undefined
         }
@@ -344,10 +349,16 @@ export function App() {
                 : 'hidden'
           }
         >
+          {transcricao.disponivel && (
+            <Suspense fallback={null}>
+              <OuvinteTextoACaminho atualizar={lacos.atualizar} />
+            </Suspense>
+          )}
           <CompositorLaco
             gatilhoFocoNovo={lacos.gatilhoFocoNovo}
             aoCriar={async (input) => {
-              await lacos.criar({ ...input, pastaId: pastaNova }, prefs.somAtivo);
+              const novo = await lacos.criar({ ...input, pastaId: pastaNova }, prefs.somAtivo);
+              return novo.id;
             }}
             aoImportarImagem={lacos.importarImagem}
             aoSalvarRascunho={lacos.salvarRascunho}
@@ -606,7 +617,7 @@ export function App() {
       </Suspense>
 
       {lacos.ultimoDesfeito && (
-        <BarraDesfazerToast
+        <Suspense fallback={null}><BarraDesfazerToast
           laco={lacos.ultimoDesfeito}
           aoReamarrar={() =>
             lacos.ultimoDesfeito!.recorrencia
@@ -614,7 +625,7 @@ export function App() {
               : void lacos.reamarrar(lacos.ultimoDesfeito!.id, prefs.somAtivo)
           }
           aoDispensar={lacos.dispensarAvisoDesfeito}
-        />
+        /></Suspense>
       )}
 
       {atualizacao.mensagemStatus && !lacos.ultimoDesfeito && (

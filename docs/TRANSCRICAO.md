@@ -12,9 +12,36 @@ Notebook desligado: a entrada espera em `na_fila`. Nenhuma porta aberta, nenhum 
 
 ## Quem pode
 
-A lista de liberados mora em `config/transcricao`, campo `liberados` (lista de e-mails, em minúsculas como o Firebase Auth devolve). Só se escreve pelo console do Firebase ou pelo admin; o cliente nunca escreve. A conta precisa de e-mail verificado (o login Google já vem verificado).
+Qualquer conta logada grava, sem exigir e-mail verificado. O limite vem do plano:
 
-A fatia 5 descobre se mostra o microfone lendo `config/transcricao`: só quem está na lista consegue ler (o `get` falha com permissão negada para os demais).
+| Plano | Gravações por mês |
+| --- | --- |
+| `gratuito` | 10 |
+| `ilimitado` | sem limite |
+
+- Conta sem documento em `assinaturas/{uid}` é `gratuito`.
+- Só conta a gravação transcrita (status `pronta`). Erro e recusa não gastam cota.
+- O mês é o calendário em UTC, chave `'AAAA-MM'`. A mesma conta vale nas regras (de `request.time`), no app (`mesReferencia` em `src/contracts/planoVoz.ts`) e no transcritor (`transcritor/src/contrato.mjs`).
+- A regra de criação de `transcricoes/{id}` deixa passar o `ilimitado` e o `gratuito` com menos de 10 no mês corrente. O transcritor confere de novo ao reivindicar a entrada: gratuito com 10 ou mais vai para `erro` com a frase "Você já usou as 10 gravações gratuitas deste mês. Elas voltam no dia 1." e o áudio é apagado. Como a fila roda uma entrada por vez, duas entradas criadas com 9 no mês resultam numa `pronta` e num `erro`.
+- O app mostra o microfone para qualquer conta logada. No gratuito, o contador fica ao lado ("7 de 10 gravações este mês"); esgotada, o botão desabilita e a frase acima aparece. No ilimitado não há contador. A cota relê o uso a cada transcrição terminada.
+
+## Documentos `assinaturas/{uid}` e `usoVoz/{uid}`
+
+| Documento | Campos | Quem escreve |
+| --- | --- | --- |
+| `assinaturas/{uid}` | `plano` (`'gratuito'` ou `'ilimitado'`), `atualizadoEm` (timestamp) | só o admin, pelo script de plano |
+| `usoVoz/{uid}` | `meses`: mapa `{ 'AAAA-MM': n }` com as transcritas de cada mês | só o transcritor, na mesma escrita em lote que grava a `pronta` (`FieldValue.increment(1)`, `set` com `merge`) |
+
+O cliente só lê o próprio documento de cada um (`get`). Não lista e não escreve.
+
+### Script de plano
+
+```powershell
+cd C:\proj\lembretes\transcritor; npm run plano -- pessoa@exemplo.com ilimitado
+cd C:\proj\lembretes\transcritor; npm run plano -- pessoa@exemplo.com gratuito
+```
+
+`scripts/definir-plano.mjs` acha o `uid` pelo e-mail no Auth e grava `assinaturas/{uid}`. Em produção usa o projeto `lembretes-mayccoisa` e a credencial padrão do Google: `GOOGLE_APPLICATION_CREDENTIALS` quando existe, senão a do `gcloud auth application-default login` (sem arquivo de chave). Com `FIRESTORE_EMULATOR_HOST` e `FIREBASE_AUTH_EMULATOR_HOST` fala com o emulador (`demo-lembretes`). `TRANSCRITOR_PROJETO` troca o projeto.
 
 ## Documento `transcricoes/{id}`
 
@@ -50,7 +77,7 @@ na_fila ──transcritor pega──> transcrevendo ──texto──> pronta
 
 `transcricoes/{uid}/{id}.{ext}`, com `ext` em `webm`, `ogg`, `opus`, `mp3`, `m4a` ou `wav`.
 
-- Só a conta dona, liberada e com e-mail verificado, sobe no próprio caminho.
+- Qualquer conta dona logada sobe no próprio caminho; a cota do plano se confere na criação da entrada.
 - `contentType` em `audio/*` (aceita parâmetro, como `audio/webm;codecs=opus`).
 - Até 3 MB. Em Opus 32 kbps, 2 minutos dão cerca de 480 KB; WAV sem compressão não cabe em 2 minutos, então o cliente grava em Opus (`MediaRecorder` com `audio/webm;codecs=opus`).
 - O dono lê e apaga o próprio áudio; ninguém lista nem sobrescreve.
@@ -70,8 +97,9 @@ A recusa acima de 2 minutos acontece em três lugares: o cliente não deixa grav
 Node com `firebase-admin`, fora do app. Ao subir: devolve à fila o que ficou em `transcrevendo`, limpa o antigo e escuta `status == 'na_fila'`, uma entrada por vez (reivindicada em transação). Converte para WAV 16 kHz mono com ffmpeg e roda `whisper-cli` com CUDA no modelo `ggml-large-v3-turbo-q5_0.bin`, idioma `pt`.
 
 - Pasta de trabalho: `%LOCALAPPDATA%\lembretes-transcritor` (modelo, whisper.cpp, `config.json`, `temp\`, `transcritor.log` rotativo de 1 MB com 4 anteriores, `estado.json` para a bandeja).
-- `config.json` guarda só caminhos: `ffmpeg`, `whisperCli`, `modelo`, `projeto`, `bucket` e `credencial` (caminho da conta de serviço, fora do git). Variáveis de ambiente vencem: `GOOGLE_APPLICATION_CREDENTIALS`, `TRANSCRITOR_FFMPEG`, `TRANSCRITOR_WHISPER`, `TRANSCRITOR_MODELO`, `TRANSCRITOR_PROJETO`, `TRANSCRITOR_BUCKET`.
+- `config.json` guarda só caminhos: `ffmpeg`, `whisperCli`, `modelo`, `projeto`, `bucket` e, opcional, `credencial` (caminho da conta de serviço, fora do git). Sem `credencial`, vale a credencial padrão do Google (`gcloud auth application-default login`). Variáveis de ambiente vencem: `GOOGLE_APPLICATION_CREDENTIALS`, `TRANSCRITOR_FFMPEG`, `TRANSCRITOR_WHISPER`, `TRANSCRITOR_MODELO`, `TRANSCRITOR_PROJETO`, `TRANSCRITOR_BUCKET`.
 - Com `FIRESTORE_EMULATOR_HOST` e `FIREBASE_STORAGE_EMULATOR_HOST` roda contra o emulador, sem credencial.
+- Ao reivindicar uma entrada lê `assinaturas/{uid}` e `usoVoz/{uid}`; gratuito com 10 ou mais no mês vai para `erro` sem gastar GPU. Ao gravar `pronta`, soma 1 em `usoVoz/{uid}.meses[mes]` no mesmo lote.
 
 ### Instalação no notebook
 
@@ -93,3 +121,14 @@ cd C:\proj\lembretes\transcritor; $env:TRANSCRITOR_AUDIO_PROVA='C:\caminho\fala.
 `npm run regras` e `npm run prova` sobem emuladores próprios (auth 19099, firestore 18080, storage 19199) com as regras da raiz, sem disputar as portas do emulador do app.
 
 Medido na GTX 1050 3 GB em 28/11/2026 (whisper.cpp b5907): 9 s de fala em 2,6 s a 3,9 s; 118 s de áudio em 9,6 s. A primeira execução depois de instalar leva cerca de 29 s, porque o driver compila os kernels CUDA uma vez e guarda em cache.
+
+## Amarrar o laço com a voz ainda na fila
+
+Com o áudio já na fila (`na_fila` ou `transcrevendo`), "Amarrar laço" fica ativo. O laço nasce com o que já houver no compositor; sem nada escrito, nasce com o texto provisório "Texto a caminho", que é trocado pelo texto transcrito quando ele chega. O que a pessoa escreveu nunca é apagado: o texto entra ao fim (no checklist, como item novo).
+
+* **Onde mora o vínculo:** `src/services/textoACaminhoService.ts`, no `localStorage` com a chave `lembretes:texto-a-caminho:v1` (lista de `{ entradaId, lacoId, erro }`). O schema do laço e o SQLite não mudam.
+* **Quem aplica:** `OuvinteTextoACaminho` (carregado sob demanda pelo `App.tsx`) escuta na fila cada vínculo sem erro e, na `pronta`, atualiza o laço pelo `useLacos().atualizar`, solta o vínculo e apaga a entrada.
+* **Cartão:** mostra "Texto a caminho" enquanto espera; com erro, o motivo, "Tentar de novo" (volta a escutar a entrada) e "Desistir" (esquece o texto; o laço fica como está).
+* **Só no aparelho que gravou:** o vínculo não sincroniza. Em outro aparelho o laço aparece sem o texto até este aparelho abrir o app e aplicar.
+* **Cota:** conta só o que foi transcrito; cancelar na fila não gasta.
+* **Limites conhecidos:** "Tentar de novo" escuta a mesma entrada de novo; se o transcritor marcou erro, ela continua em erro, e o caminho é desistir e gravar outra vez. "Desistir" não apaga a entrada da fila.

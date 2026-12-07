@@ -5,13 +5,15 @@ import { rm } from 'node:fs/promises';
 import { join } from 'node:path';
 import {
   STATUS, LIMITE_SEGUNDOS, TOLERANCIA_SEGUNDOS, MAX_TENTATIVAS, LIMPEZA_HORAS,
-  validarEntrada, mensagemDuracao,
+  MENSAGEM_COTA_ESGOTADA, validarEntrada, mensagemDuracao, mesReferencia, cotaEsgotada,
 } from './contrato.mjs';
 
 /**
  * @param {object} deps
  * @param {{ reivindicar(id: string): Promise<object|null>, atualizar(id: string, campos: object): Promise<void>,
- *   listarPorStatus(status: string): Promise<{id: string, dados: object}[]>, apagar(id: string): Promise<void> }} deps.repositorio
+ *   listarPorStatus(status: string): Promise<{id: string, dados: object}[]>, apagar(id: string): Promise<void>,
+ *   cotaDoMes(uid: string, mes: string): Promise<{plano: string, usadas: number}>,
+ *   concluir(id: string, campos: object, uso: {uid: string, mes: string}): Promise<void> }} deps.repositorio
  * @param {{ baixar(caminho: string, destino: string): Promise<void>, apagar(caminho: string): Promise<void> }} deps.armazenamento
  * @param {{ duracao(arquivo: string): Promise<number>, converter(entrada: string, saida: string): Promise<void>,
  *   transcrever(wav: string): Promise<string> }} deps.motor
@@ -44,6 +46,11 @@ export function criarFila({ repositorio, armazenamento, motor, pastaTemp, relogi
     const invalida = validarEntrada(id, dados);
     if (invalida) return falhar(id, dados, invalida);
 
+    // Só a transcrita gasta cota: erro e recusa não contam. A fila roda uma entrada por vez, então
+    // a contagem lida aqui já inclui a anterior do mesmo dono.
+    const { plano, usadas } = await repositorio.cotaDoMes(dados.uid, mesReferencia(relogio()));
+    if (cotaEsgotada(plano, usadas)) return falhar(id, dados, MENSAGEM_COTA_ESGOTADA);
+
     const extensao = dados.caminhoAudio.split('.').pop();
     const original = join(pastaTemp, `${id}.${extensao}`);
     const wav = join(pastaTemp, `${id}.16k.wav`);
@@ -58,9 +65,12 @@ export function criarFila({ repositorio, armazenamento, motor, pastaTemp, relogi
       const texto = (await motor.transcrever(wav)).trim();
       const tempoTranscricaoMs = Date.now() - inicio;
       if (!texto) return await falhar(id, dados, 'Não ouvi fala neste áudio. Grave de novo mais perto do microfone.');
-      await repositorio.atualizar(id, {
-        status: STATUS.PRONTA, texto, duracaoReal, tempoTranscricaoMs, erro: null, atualizadoEm: relogio(),
-      });
+      const fim = relogio();
+      await repositorio.concluir(
+        id,
+        { status: STATUS.PRONTA, texto, duracaoReal, tempoTranscricaoMs, erro: null, atualizadoEm: fim },
+        { uid: dados.uid, mes: mesReferencia(fim) },
+      );
       await apagarAudio(dados.caminhoAudio);
       log.info(`entrada ${id} pronta: ${duracaoReal.toFixed(1)} s de áudio em ${tempoTranscricaoMs} ms`);
       return STATUS.PRONTA;
