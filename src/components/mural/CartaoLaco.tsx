@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useState, type CSSProperties } from 'react';
 import type { Pasta } from '../../contracts/pastas';
 
 import {
@@ -74,6 +74,9 @@ export function CartaoLaco({
   const vencido =
     estaAtivo && Boolean(laco.lembrarEm && new Date(laco.lembrarEm).getTime() <= Date.now());
   const recTexto = rotuloRecorrencia(laco.recorrencia, laco.intervaloRecorrencia);
+  const desfeito = laco.estado === 'desfeito';
+  /* Texto riscado do desfeito na tinta da fita (4,6:1 ou mais no claro), nunca cinza com opacidade. */
+  const riscado = 'line-through text-(--tinta-fita)';
 
   const concluirComAnimacao = () => {
     setSaindo(true);
@@ -91,9 +94,10 @@ export function CartaoLaco({
         backgroundColor: `var(--fita-${laco.corFita}-bg)`,
         borderColor: `var(--fita-${laco.corFita}-borda)`,
         boxShadow: 'var(--shadow-card)',
-      }}
+        '--tinta-fita': `var(--fita-${laco.corFita}-no)`,
+      } as CSSProperties}
       className={`group relative flex flex-col rounded-2xl border transition-all duration-200 overflow-hidden ${
-        estaAtivo || estaAgendado || naEntrada ? 'cursor-pointer hover:-translate-y-0.5' : 'opacity-85'
+        estaAtivo || estaAgendado || naEntrada ? 'cursor-pointer hover:-translate-y-0.5' : ''
       } ${saindo ? 'scale-95 opacity-0' : 'scale-100 opacity-100'}`}
     >
       {laco.imagemUrl && (
@@ -128,13 +132,13 @@ export function CartaoLaco({
           {laco.titulo ? (
             <h3
               className={`text-sm font-semibold leading-snug break-words ${
-                laco.estado === 'desfeito' ? 'line-through text-ink-muted' : 'text-ink'
+                desfeito ? riscado : 'text-ink'
               }`}
             >
               {laco.titulo}
             </h3>
           ) : (
-            <span className="text-xs font-medium text-ink-muted">
+            <span className={`text-xs font-medium ${desfeito ? 'text-(--tinta-fita)' : 'text-ink-muted'}`}>
               {estaAgendado
                 ? 'Recorrente agendado'
                 : estaAtivo
@@ -155,7 +159,7 @@ export function CartaoLaco({
         {laco.modo === 'texto' && laco.texto && (
           <p
             className={`whitespace-pre-wrap text-xs leading-relaxed break-words ${
-              laco.estado === 'desfeito' ? 'line-through text-ink-muted' : 'text-ink-secondary'
+              desfeito ? riscado : 'text-ink-secondary'
             }`}
           >
             {laco.texto}
@@ -183,9 +187,11 @@ export function CartaoLaco({
                 />
                 <span
                   className={`leading-snug break-words ${
-                    item.concluido || laco.estado === 'desfeito'
-                      ? 'line-through text-ink-muted'
-                      : 'text-ink'
+                    desfeito
+                      ? riscado
+                      : item.concluido
+                        ? 'line-through text-ink-muted'
+                        : 'text-ink'
                   }`}
                 >
                   {item.texto}
@@ -228,8 +234,8 @@ export function CartaoLaco({
             </Insignia>
           )}
 
-          {laco.estado === 'desfeito' && laco.desfeitoEm && (
-            <Insignia tom="neutro">
+          {desfeito && laco.desfeitoEm && (
+            <Insignia tom="fita" corFita={laco.corFita}>
               <span>Desfeito {formatarDataCurta(laco.desfeitoEm)}</span>
             </Insignia>
           )}
@@ -317,7 +323,7 @@ export function CartaoLaco({
           ) : (
             <>
               <Botao
-                variante="suave"
+                variante="fita"
                 onClick={() => void aoReamarrar(laco.id)}
                 title="Amarrar este laço novamente"
               >
@@ -325,7 +331,7 @@ export function CartaoLaco({
                 <span>Reamarrar</span>
               </Botao>
               <Botao
-                variante="perigo"
+                variante="fitaPerigo"
                 apenasIcone
                 aria-label="Excluir definitivamente"
                 title="Excluir definitivamente"

@@ -124,6 +124,8 @@
 
   /* Selo (data, tag) sobre o cartao: vidro claro que deixa a fita aparecer. */
   --selo-sobre-fita: rgb(255 255 255 / 0.62);
+  /* Hover do botão de vidro sobre a fita (Reamarrar no cartão desfeito). */
+  --selo-sobre-fita-hover: rgb(255 255 255 / 0.9);
 }
 
 .dark {
@@ -217,6 +219,7 @@
   --fita-pessego-no: #ffad88;
 
   --selo-sobre-fita: rgb(255 255 255 / 0.08);
+  --selo-sobre-fita-hover: rgb(255 255 255 / 0.16);
 }
 
 /*
@@ -248,6 +251,8 @@
   --color-danger-soft: var(--state-danger-soft);
   --color-warning-bg: var(--state-warning-bg);
   --color-warning-ink: var(--state-warning-text);
+  --color-selo-fita: var(--selo-sobre-fita);
+  --color-selo-fita-hover: var(--selo-sobre-fita-hover);
 }
 
 html,

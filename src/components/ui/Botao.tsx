@@ -1,6 +1,13 @@
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
-export type VarianteBotao = 'primario' | 'contraste' | 'suave' | 'fantasma' | 'perigo';
+export type VarianteBotao =
+  | 'primario'
+  | 'contraste'
+  | 'suave'
+  | 'fantasma'
+  | 'perigo'
+  | 'fita'
+  | 'fitaPerigo';
 
 interface BaseBotao extends ButtonHTMLAttributes<HTMLButtonElement> {
   variante?: VarianteBotao;
@@ -25,6 +32,12 @@ const ESTILOS_VARIANTE: Record<VarianteBotao, string> = {
     'bg-transparent text-ink-secondary hover:bg-hover hover:text-ink border border-transparent font-medium',
   perigo:
     'bg-danger-soft text-danger hover:opacity-90 border border-transparent font-medium',
+  /* Sobre o cartão colorido: vidro claro e texto na tinta da fita (--tinta-fita, definida no cartão). */
+  fita:
+    'bg-selo-fita text-(--tinta-fita) hover:bg-selo-fita-hover border border-transparent font-medium',
+  /* Excluir sobre o cartão colorido: tinta da fita em repouso, vermelho só no hover. */
+  fitaPerigo:
+    'bg-transparent text-(--tinta-fita) hover:bg-danger-soft hover:text-danger border border-transparent font-medium',
 };
 
 /**
