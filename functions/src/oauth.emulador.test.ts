@@ -206,6 +206,13 @@ describe.skipIf(!EMULADOR)('servidor de autorização e /mcp autenticado (emulad
     expect(erro?.message).toMatch(/interno/);
   });
 
+  it('lookup da conexão devolve a lista quando o Node pede all: true (autoSelectFamily)', async () => {
+    const todos = await new Promise<unknown>((ok) => lookupValidado('localhost', { all: true }, (_e, enderecos) => ok(enderecos)));
+    expect(Array.isArray(todos)).toBe(true);
+    const publico = await new Promise<unknown>((ok, falhou) => lookupValidado('dns.google', { all: true }, (e, enderecos) => (e ? falhou(e) : ok(enderecos))));
+    expect(Array.isArray(publico) && (publico as { address: string }[])[0].address).toBeTruthy();
+  });
+
   it('P9 lembra só o mesmo retorno já aprovado e fora do loopback', async () => {
     const { idToken } = await entrarNoEmulador('p9@lembretes.test');
     const web = 'https://web.exemplo/cimd.json';

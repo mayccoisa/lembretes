@@ -166,14 +166,17 @@ const cacheCimd = new Map<string, { doc: unknown; ate: number }>();
  * no IP que acabou de ser validado, então o DNS não tem como trocar o destino entre a checagem e o
  * acesso (DNS rebinding). Host e SNI continuam o nome original.
  */
-export function lookupValidado(nome: string, _opcoes: unknown, devolver: (erro: Error | null, endereco: string, familia: number) => void) {
+export function lookupValidado(nome: string, opcoes: { all?: boolean } | null | undefined, devolver: (erro: Error | null, endereco: unknown, familia?: number) => void) {
+  // Com autoSelectFamily (padrão no Node 20+), a conexão pede `all: true` e espera a lista inteira.
+  const querTodos = typeof opcoes === 'object' && opcoes?.all === true;
   lookup(nome, { all: true }).then((enderecos) => {
     if (!enderecos.length || enderecos.some((e) => ipPrivado(e.address))) {
-      devolver(new Error('O documento do cliente aponta para um endereço interno.'), '', 0);
+      devolver(new Error('O documento do cliente aponta para um endereço interno.'), querTodos ? [] : '', 0);
       return;
     }
-    devolver(null, enderecos[0].address, enderecos[0].family);
-  }, (erro: Error) => devolver(erro, '', 0));
+    if (querTodos) devolver(null, enderecos);
+    else devolver(null, enderecos[0].address, enderecos[0].family);
+  }, (erro: Error) => devolver(erro, querTodos ? [] : '', 0));
 }
 
 /** Só https na porta padrão, nenhum endereço resolvido pode ser privado, até 5 KB, 3 s, sem seguir redirect. */
