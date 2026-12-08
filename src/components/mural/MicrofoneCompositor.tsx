@@ -44,7 +44,7 @@ export function BotaoMicrofone({ etapa, aoGravar, cota }: BotaoMicrofoneProps) {
   const esgotada = Boolean(cota?.esgotada);
   return (
     <Botao
-      variante="suave"
+      variante="fantasma"
       onClick={aoGravar}
       disabled={esgotada || OCUPADO.includes(etapa.etapa)}
       title={esgotada ? fraseCotaEsgotadaDoMes(new Date()) : 'Gravar até 2 minutos e transcrever'}

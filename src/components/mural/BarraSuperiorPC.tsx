@@ -1,5 +1,5 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowDownUp, BellRing, ChevronDown, Menu, MoreVertical, Search, X } from 'lucide-react';
+import { ArrowDownUp, BellRing, ChevronDown, Menu, Moon, MoreVertical, Search, Sun, X } from 'lucide-react';
 import type { OpcaoAba } from '../ui/AlternadorAba';
 import { Botao } from '../ui/Botao';
 import { CampoTexto } from '../ui/CampoTexto';
@@ -104,11 +104,20 @@ export default function BarraSuperiorPC<O extends string>(p: BarraSuperiorPCProp
             {p.totalHoje === 1 ? '1 para hoje' : `${p.totalHoje} para hoje`}
           </button>
         )}
+        <Botao
+          variante="fantasma"
+          apenasIcone
+          aria-label={p.tema === 'claro' ? 'Mudar para tema escuro' : 'Mudar para tema claro'}
+          title={p.tema === 'claro' ? 'Tema escuro' : 'Tema claro'}
+          onClick={p.aoAlternarTema}
+        >
+          {p.tema === 'claro' ? <Moon className="h-4 w-4" /> : <Sun className="h-4 w-4" />}
+        </Botao>
         <div ref={caixa} className="relative">
           <Botao
             variante="fantasma"
             apenasIcone
-            aria-label="Mais opções: atalho, som e tema"
+            aria-label="Mais opções: atalho e som"
             aria-haspopup="true"
             aria-expanded={menuAberto}
             aria-controls="menu-mural-pc"
@@ -126,7 +135,6 @@ export default function BarraSuperiorPC<O extends string>(p: BarraSuperiorPCProp
                   tema={p.tema}
                   fechar={fechar}
                   aoAlternarSom={p.aoAlternarSom}
-                  aoAlternarTema={p.aoAlternarTema}
                   rotuloAtalho={p.rotuloAtalho}
                   aoConfigurarAtalho={p.aoConfigurarAtalho}
                   aoConectarIa={p.aoConectarIa}

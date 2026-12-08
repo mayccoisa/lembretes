@@ -842,7 +842,7 @@ export function CompositorLaco({
                 />
 
                 <Botao
-                  variante="suave"
+                  variante="fantasma"
                   onClick={alternarModoConteudo}
                   title={modo === 'texto' ? 'Converter em checklist' : 'Converter em texto'}
                 >
@@ -860,7 +860,7 @@ export function CompositorLaco({
                 </Botao>
 
                 <Botao
-                  variante="suave"
+                  variante="fantasma"
                   onClick={() => {
                     abrindoSeletorArquivoRef.current = true;
                     inputArquivoRef.current?.click();

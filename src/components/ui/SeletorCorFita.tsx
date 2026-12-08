@@ -1,3 +1,4 @@
+import { Check } from 'lucide-react';
 import { CORES_FITA, type CorFita } from '../../contracts/laco';
 
 interface SeletorCorFitaProps {
@@ -5,9 +6,10 @@ interface SeletorCorFitaProps {
   aoMudar: (cor: CorFita) => void;
 }
 
+/** Amostras no tom do próprio cartão (fundo suave e contorno fino), para não gritar ao lado dos botões. */
 export function SeletorCorFita({ valor, aoMudar }: SeletorCorFitaProps) {
   return (
-    <div className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-border-subtle bg-subtle px-2" role="radiogroup" aria-label="Cor da fita do laço">
+    <div className="inline-flex h-8 items-center gap-1" role="radiogroup" aria-label="Cor da fita do laço">
       {CORES_FITA.map((cor) => {
         const ativo = cor.id === valor;
         return (
@@ -19,11 +21,20 @@ export function SeletorCorFita({ valor, aoMudar }: SeletorCorFitaProps) {
             aria-label={cor.rotulo}
             title={cor.rotulo}
             onClick={() => aoMudar(cor.id)}
-            style={{ backgroundColor: `var(--fita-${cor.id}-viva)` }}
-            className={`h-4 w-4 rounded-full transition-transform cursor-pointer focus-visible:outline-2 focus-visible:outline-brand ${
-              ativo ? 'scale-125 ring-2 ring-ink' : 'opacity-75 hover:opacity-100 hover:scale-110'
-            }`}
-          />
+            className="grid h-7 w-7 cursor-pointer place-items-center rounded-full focus-visible:outline-2 focus-visible:outline-brand"
+          >
+            <span
+              aria-hidden="true"
+              style={{
+                backgroundColor: `var(--fita-${cor.id}-bg)`,
+                borderColor: `var(--fita-${cor.id}-no)`,
+                color: `var(--fita-${cor.id}-no)`,
+              }}
+              className={`grid h-5 w-5 place-items-center rounded-full border transition-transform ${ativo ? 'border-2' : 'hover:scale-110'}`}
+            >
+              {ativo && <Check className="h-3 w-3" strokeWidth={3} />}
+            </span>
+          </button>
         );
       })}
     </div>

@@ -21,7 +21,8 @@ interface MenuOpcoesMuralProps<O extends string> {
   /** Fecha o menu e então roda a ação. */
   fechar: (acao?: () => void) => void;
   aoAlternarSom: () => void;
-  aoAlternarTema: () => void;
+  /** Sem ele o item de tema some (no PC o tema mora num botão ao lado dos três pontos). */
+  aoAlternarTema?: () => void;
   aoGerenciarPastas?: () => void;
   aoGerenciarTags?: () => void;
   rotuloAtalho?: string;
@@ -110,10 +111,12 @@ export default function MenuOpcoesMural<O extends string>(p: MenuOpcoesMuralProp
         {p.somAtivo ? <VolumeX aria-hidden="true" className={icone} /> : <Volume2 aria-hidden="true" className={icone} />}
         {p.somAtivo ? 'Silenciar som da fita' : 'Ativar som da fita'}
       </button>
-      <button type="button" className={item} onClick={() => p.fechar(p.aoAlternarTema)}>
-        {p.tema === 'claro' ? <Moon aria-hidden="true" className={icone} /> : <Sun aria-hidden="true" className={icone} />}
-        {p.tema === 'claro' ? 'Mudar para tema escuro' : 'Mudar para tema claro'}
-      </button>
+      {p.aoAlternarTema && (
+        <button type="button" className={item} onClick={() => p.fechar(p.aoAlternarTema)}>
+          {p.tema === 'claro' ? <Moon aria-hidden="true" className={icone} /> : <Sun aria-hidden="true" className={icone} />}
+          {p.tema === 'claro' ? 'Mudar para tema escuro' : 'Mudar para tema claro'}
+        </button>
+      )}
       {p.rodape}
     </div>
   );

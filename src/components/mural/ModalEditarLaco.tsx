@@ -7,7 +7,6 @@ import {
   Pin,
   Plus,
   Repeat,
-  Trash2,
   X,
 } from 'lucide-react';
 import {
@@ -232,7 +231,7 @@ export function ModalEditarLaco({
                   setImagemNome(null);
                 }}
               >
-                <Trash2 className="h-3.5 w-3.5" />
+                <X className="h-3.5 w-3.5" />
               </Botao>
             </div>
           </div>
@@ -415,7 +414,7 @@ export function ModalEditarLaco({
             <div className="flex flex-wrap items-center gap-1.5">
               <SeletorCorFita valor={corFita} aoMudar={setCorFita} />
               <Botao
-                variante="suave"
+                variante="fantasma"
                 onClick={() => setModo(modo === 'texto' ? 'checklist' : 'texto')}
               >
                 {modo === 'texto' ? (
@@ -430,7 +429,7 @@ export function ModalEditarLaco({
                   </>
                 )}
               </Botao>
-              <Botao variante="suave" onClick={() => inputArquivoRef.current?.click()}>
+              <Botao variante="fantasma" onClick={() => inputArquivoRef.current?.click()}>
                 <ImagePlus className="h-3.5 w-3.5" />
                 <span>Imagem</span>
               </Botao>
