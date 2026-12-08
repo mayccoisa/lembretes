@@ -5,14 +5,9 @@ import {
   type NovidadesPosAtualizacao,
   type ProgressoAtualizacao,
 } from '../contracts/atualizacao';
-import {
-  assinarProgressoAtualizacao,
-  confirmarLeituraNovidades,
-  instalarAtualizacaoConfirmada,
-  NOTAS_VERSAO_ATUAL,
-  obterNovidadesPosAtualizacao,
-  verificarAtualizacaoDisponivel,
-} from '../services/atualizacaoService';
+
+// O atualizador e as notas da versão só rodam depois do primeiro desenho: ficam fora do boot.
+const carregarServico = () => import('../services/atualizacaoService');
 
 interface EstadoAtualizador {
   verificando: boolean;
@@ -58,6 +53,7 @@ async function executarVerificacao(manual: boolean): Promise<void> {
   emitir();
 
   try {
+    const { verificarAtualizacaoDisponivel } = await carregarServico();
     const info = await verificarAtualizacaoDisponivel();
     if (info.disponivel) {
       estado = {
@@ -89,19 +85,21 @@ function garantirInicializacaoNoMural(): void {
   if (inicializado) return;
   inicializado = true;
 
-  void assinarProgressoAtualizacao((progresso) => {
-    estado = { ...estado, progresso };
-    emitir();
-  });
-
-  // 1) Verifica primeiro se acabou de reiniciar apos instalar uma atualizacao!
-  void obterNovidadesPosAtualizacao().then((novidades) => {
-    if (novidades) {
-      estado = { ...estado, novidadesPosUpdate: novidades };
+  void carregarServico().then(({ assinarProgressoAtualizacao, obterNovidadesPosAtualizacao }) => {
+    void assinarProgressoAtualizacao((progresso) => {
+      estado = { ...estado, progresso };
       emitir();
-    }
-    // 2) Sincroniza automaticamente na abertura do app em segundo plano
-    void executarVerificacao(false);
+    });
+
+    // 1) Verifica primeiro se acabou de reiniciar apos instalar uma atualizacao!
+    void obterNovidadesPosAtualizacao().then((novidades) => {
+      if (novidades) {
+        estado = { ...estado, novidadesPosUpdate: novidades };
+        emitir();
+      }
+      // 2) Sincroniza automaticamente na abertura do app em segundo plano
+      void executarVerificacao(false);
+    });
   });
 }
 
@@ -142,6 +140,7 @@ export function useAtualizacao(ativoNoMural = true) {
     emitir();
 
     try {
+      const { instalarAtualizacaoConfirmada } = await carregarServico();
       await instalarAtualizacaoConfirmada(alvo);
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Falha ao instalar a nova versão.';
@@ -156,12 +155,14 @@ export function useAtualizacao(ativoNoMural = true) {
   };
 
   const fecharModalMelhorias = async () => {
+    const { confirmarLeituraNovidades } = await carregarServico();
     await confirmarLeituraNovidades();
     estado = { ...estado, novidadesPosUpdate: null };
     emitir();
   };
 
-  const abrirMelhoriasVersaoAtual = () => {
+  const abrirMelhoriasVersaoAtual = async () => {
+    const { NOTAS_VERSAO_ATUAL } = await carregarServico();
     if (timerMensagem) clearTimeout(timerMensagem);
     estado = {
       ...estado,

@@ -44,6 +44,7 @@ function abaInicial(): AbaMural {
 }
 const recursos = recursosDaPlataforma();
 // Modais carregam sob demanda: nenhum aparece na primeira pintura do mural (orçamento de boot).
+const ModalConectarIa = lazy(() => import('./components/conectar-ia/ModalConectarIa'));
 const ModalConfigAtalho = lazy(() => import('./components/mural/ModalConfigAtalho').then((m) => ({ default: m.ModalConfigAtalho })));
 const ModalConfirmarAtualizacao = lazy(() => import('./components/mural/ModalConfirmarAtualizacao').then((m) => ({ default: m.ModalConfirmarAtualizacao })));
 const ModalEditarLaco = lazy(() => import('./components/mural/ModalEditarLaco').then((m) => ({ default: m.ModalEditarLaco })));
@@ -96,6 +97,7 @@ export function App() {
     null
   );
   const [modalAtalhoAberto, setModalAtalhoAberto] = useState(false);
+  const [modalConectarIaAberto, setModalConectarIaAberto] = useState(false);
   const [modalHojeAberto, setModalHojeAberto] = useState(false);
 
   const prefs = usePreferencias();
@@ -331,6 +333,7 @@ export function App() {
               aoMudarOrdem={prefs.escolherModoOrdem}
               rotuloAtalho={prefs.modoAtalho === 'barra' ? 'na barra' : 'flutuante'}
               aoConfigurarAtalho={recursos.widget ? () => setModalAtalhoAberto(true) : undefined}
+              aoConectarIa={() => setModalConectarIaAberto(true)}
               somAtivo={prefs.somAtivo}
               aoAlternarSom={prefs.alternarSom}
               tema={prefs.tema}
@@ -597,6 +600,8 @@ export function App() {
           aoFechar={() => setModalHojeAberto(false)}
         />
       )}
+
+      {modalConectarIaAberto && <ModalConectarIa aoFechar={() => setModalConectarIaAberto(false)} />}
 
       {modalAtalhoAberto && (
         <ModalConfigAtalho

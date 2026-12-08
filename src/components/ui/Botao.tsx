@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react';
 
 export type VarianteBotao =
   | 'primario'
@@ -6,11 +6,14 @@ export type VarianteBotao =
   | 'suave'
   | 'fantasma'
   | 'perigo'
+  | 'perigoSobreAlerta'
   | 'fita'
   | 'fitaPerigo';
 
 interface BaseBotao extends ButtonHTMLAttributes<HTMLButtonElement> {
   variante?: VarianteBotao;
+  /** React 19 repassa o ref como prop: serve para devolver o foco ao gatilho (UX-45). */
+  ref?: Ref<HTMLButtonElement>;
   /** amplo: no celular vira botão de 48px a toda largura, texto 16px (ação principal da tela). */
   tamanho?: 'padrao' | 'amplo';
   children: ReactNode;
@@ -32,6 +35,10 @@ const ESTILOS_VARIANTE: Record<VarianteBotao, string> = {
     'bg-transparent text-ink-secondary hover:bg-hover hover:text-ink border border-transparent font-medium',
   perigo:
     'bg-danger-soft text-danger hover:opacity-90 border border-transparent font-medium',
+  /* Dentro de uma faixa bg-danger-soft: o fundo do painel devolve o contraste do texto
+     (medido em 08/12/2026: escuro 6,18:1 e claro 5,46:1; perigo sobre a faixa dava 3,79:1 no escuro). */
+  perigoSobreAlerta:
+    'bg-panel text-danger hover:opacity-90 border border-transparent font-medium',
   /* Sobre o cartão colorido: vidro claro e texto na tinta da fita (--tinta-fita, definida no cartão). */
   fita:
     'bg-selo-fita text-(--tinta-fita) hover:bg-selo-fita-hover border border-transparent font-medium',

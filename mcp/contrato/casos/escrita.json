@@ -1,0 +1,313 @@
+{
+  "descricao": "Escritas de laço em sequência sobre a mesma semente: cada caso enxerga o banco do anterior. esperado sai do servidor Node pelo gerador (npx tsx mcp/contrato/gerar.ts).",
+  "agora": "2026-12-07T10:00:00",
+  "semente": "semente.sql",
+  "casos": [
+    {
+      "nome": "criar simples com tags normalizadas",
+      "ferramenta": "criar_ou_atualizar_laco",
+      "entrada": {
+        "titulo": "  Ligar para o banco ",
+        "tags": [
+          "Mercado",
+          "  casa ",
+          "mercado"
+        ],
+        "lembrarEm": "2026-12-07T15:00:00"
+      },
+      "volateis": [
+        "id"
+      ],
+      "esperado": {
+        "isError": false,
+        "texto": "{\"dados\":{\"acao\":\"criado\",\"laco\":{\"id\":\"a22849c5-ee5d-4bf3-a07a-bdfe9a5c35f7\",\"titulo\":\"Ligar para o banco\",\"modo\":\"texto\",\"texto\":\"\",\"itens\":[],\"corFita\":\"ambar\",\"imagemUrl\":null,\"imagemNome\":null,\"fixado\":false,\"ordem\":\"V\",\"tags\":[\"mercado\",\"casa\"],\"lembrarEm\":\"2026-12-07T15:00:00\",\"notificadoEm\":null,\"recorrencia\":null,\"intervaloRecorrencia\":1,\"ocultoAte\":null,\"chaveExterna\":null,\"canalOrigem\":null,\"estado\":\"ativo\",\"desfeitoEm\":null,\"createdAt\":\"2026-12-07T13:00:00.000Z\",\"updatedAt\":\"2026-12-07T13:00:00.000Z\",\"deletedAt\":null,\"syncVersion\":1,\"pastaId\":null,\"pasta\":null}}}"
+      }
+    },
+    {
+      "nome": "criar com chaveExterna, pasta por nome e checklist",
+      "ferramenta": "criar_ou_atualizar_laco",
+      "entrada": {
+        "titulo": "Revisar WAI-500",
+        "modo": "checklist",
+        "itensChecklist": [
+          "Ler",
+          "Responder"
+        ],
+        "chaveExterna": " jira:WAI-500 ",
+        "canalOrigem": " Jira · WAI ",
+        "pasta": "trabalho",
+        "fixado": true,
+        "corFita": "ceu"
+      },
+      "volateis": [
+        "id"
+      ],
+      "esperado": {
+        "isError": false,
+        "texto": "{\"dados\":{\"acao\":\"criado\",\"laco\":{\"id\":\"30191ec4-edb5-4975-aa8e-d4fbba387b4a\",\"titulo\":\"Revisar WAI-500\",\"modo\":\"checklist\",\"texto\":\"\",\"itens\":[{\"id\":\"chk-1796648400000-0\",\"texto\":\"Ler\",\"concluido\":false},{\"id\":\"chk-1796648400000-1\",\"texto\":\"Responder\",\"concluido\":false}],\"corFita\":\"ceu\",\"imagemUrl\":null,\"imagemNome\":null,\"fixado\":true,\"ordem\":\"I\",\"tags\":[],\"lembrarEm\":null,\"notificadoEm\":null,\"recorrencia\":null,\"intervaloRecorrencia\":1,\"ocultoAte\":null,\"chaveExterna\":\"jira:WAI-500\",\"canalOrigem\":\"Jira · WAI\",\"estado\":\"ativo\",\"desfeitoEm\":null,\"createdAt\":\"2026-12-07T13:00:00.000Z\",\"updatedAt\":\"2026-12-07T13:00:00.000Z\",\"deletedAt\":null,\"syncVersion\":1,\"pastaId\":\"p-trabalho\",\"pasta\":{\"id\":\"p-trabalho\",\"nome\":\"Trabalho\"}}}}"
+      }
+    },
+    {
+      "nome": "repetir a mesma chaveExterna atualiza e mantem a pasta",
+      "ferramenta": "criar_ou_atualizar_laco",
+      "entrada": {
+        "titulo": "Revisar WAI-500 de novo",
+        "texto": "segunda leitura",
+        "chaveExterna": "jira:WAI-500",
+        "tags": [
+          "jira"
+        ]
+      },
+      "volateis": [
+        "id"
+      ],
+      "esperado": {
+        "isError": false,
+        "texto": "{\"dados\":{\"acao\":\"atualizado\",\"laco\":{\"id\":\"30191ec4-edb5-4975-aa8e-d4fbba387b4a\",\"titulo\":\"Revisar WAI-500 de novo\",\"modo\":\"texto\",\"texto\":\"segunda leitura\",\"itens\":[{\"id\":\"chk-1796648400000-0\",\"texto\":\"Ler\",\"concluido\":false},{\"id\":\"chk-1796648400000-1\",\"texto\":\"Responder\",\"concluido\":false}],\"corFita\":\"ambar\",\"imagemUrl\":null,\"imagemNome\":null,\"fixado\":false,\"ordem\":\"I\",\"tags\":[\"jira\"],\"lembrarEm\":null,\"notificadoEm\":null,\"recorrencia\":null,\"intervaloRecorrencia\":1,\"ocultoAte\":null,\"chaveExterna\":\"jira:WAI-500\",\"canalOrigem\":null,\"estado\":\"ativo\",\"desfeitoEm\":null,\"createdAt\":\"2026-12-07T13:00:00.000Z\",\"updatedAt\":\"2026-12-07T13:00:00.000Z\",\"deletedAt\":null,\"syncVersion\":2,\"pastaId\":\"p-trabalho\",\"pasta\":{\"id\":\"p-trabalho\",\"nome\":\"Trabalho\"}}}}"
+      }
+    },
+    {
+      "nome": "listar prova que nao duplicou",
+      "ferramenta": "listar_lacos",
+      "entrada": {
+        "busca": "wai-500"
+      },
+      "volateis": [
+        "id"
+      ],
+      "esperado": {
+        "isError": false,
+        "texto": "{\"dados\":{\"total\":1,\"lacos\":[{\"id\":\"30191ec4-edb5-4975-aa8e-d4fbba387b4a\",\"titulo\":\"Revisar WAI-500 de novo\",\"modo\":\"texto\",\"texto\":\"segunda leitura\",\"itens\":[{\"id\":\"chk-1796648400000-0\",\"texto\":\"Ler\",\"concluido\":false},{\"id\":\"chk-1796648400000-1\",\"texto\":\"Responder\",\"concluido\":false}],\"corFita\":\"ambar\",\"imagemUrl\":null,\"imagemNome\":null,\"fixado\":false,\"ordem\":\"I\",\"tags\":[\"jira\"],\"lembrarEm\":null,\"notificadoEm\":null,\"recorrencia\":null,\"intervaloRecorrencia\":1,\"ocultoAte\":null,\"chaveExterna\":\"jira:WAI-500\",\"canalOrigem\":null,\"estado\":\"ativo\",\"desfeitoEm\":null,\"createdAt\":\"2026-12-07T13:00:00.000Z\",\"updatedAt\":\"2026-12-07T13:00:00.000Z\",\"deletedAt\":null,\"syncVersion\":2,\"pastaId\":\"p-trabalho\",\"pasta\":{\"id\":\"p-trabalho\",\"nome\":\"Trabalho\"}}]}}"
+      }
+    },
+    {
+      "nome": "chaveExterna da semente atualiza o laco existente e pasta null tira da pasta",
+      "ferramenta": "criar_ou_atualizar_laco",
+      "entrada": {
+        "titulo": "Revisar proposta final",
+        "chaveExterna": "slack:#produto:proposta",
+        "pasta": null
+      },
+      "esperado": {
+        "isError": false,
+        "texto": "{\"dados\":{\"acao\":\"atualizado\",\"laco\":{\"id\":\"l-hoje-atrasado\",\"titulo\":\"Revisar proposta final\",\"modo\":\"texto\",\"texto\":\"\",\"itens\":[{\"id\":\"i1\",\"texto\":\"Revisar contrato\",\"concluido\":false},{\"id\":\"i2\",\"texto\":\"Enviar\",\"concluido\":true}],\"corFita\":\"ambar\",\"imagemUrl\":null,\"imagemNome\":null,\"fixado\":false,\"ordem\":\"a1\",\"tags\":[\"produto\",\"mercado\"],\"lembrarEm\":null,\"notificadoEm\":null,\"recorrencia\":null,\"intervaloRecorrencia\":1,\"ocultoAte\":null,\"chaveExterna\":\"slack:#produto:proposta\",\"canalOrigem\":null,\"estado\":\"ativo\",\"desfeitoEm\":null,\"createdAt\":\"2026-12-01T09:00:00.000Z\",\"updatedAt\":\"2026-12-07T13:00:00.000Z\",\"deletedAt\":null,\"syncVersion\":5,\"pastaId\":null,\"pasta\":null}}}"
+      }
+    },
+    {
+      "nome": "criar com pasta inexistente da erro",
+      "ferramenta": "criar_ou_atualizar_laco",
+      "entrada": {
+        "titulo": "Sem destino",
+        "pasta": "Viagem"
+      },
+      "esperado": {
+        "isError": true,
+        "texto": "{\"erro\":\"A pasta \\\"Viagem\\\" nao existe. Pastas existentes: \\\"Trabalho\\\" (id p-trabalho), \\\"Árvore\\\" (id p-arvore), \\\"Casa\\\" (id p-casa), \\\"zeta\\\" (id p-zeta). Use listar_pastas para ver os ids ou criar_pasta para criar a pasta antes.\"}"
+      }
+    },
+    {
+      "nome": "criar sem conteudo da erro",
+      "ferramenta": "criar_ou_atualizar_laco",
+      "entrada": {
+        "titulo": "   "
+      },
+      "esperado": {
+        "isError": true,
+        "texto": "{\"erro\":\"Informe ao menos titulo, texto ou itens para criar o laco.\"}"
+      }
+    },
+    {
+      "nome": "atualizar com tags e lembrarEm novo",
+      "ferramenta": "atualizar_laco",
+      "entrada": {
+        "id": "l-hoje-tarde",
+        "titulo": " Comprar pão e leite ",
+        "tags": [
+          "Casa",
+          "Compras",
+          "casa"
+        ],
+        "lembrarEm": "2026-12-07T19:00:00"
+      },
+      "esperado": {
+        "isError": false,
+        "texto": "{\"dados\":{\"id\":\"l-hoje-tarde\",\"titulo\":\"Comprar pão e leite\",\"modo\":\"texto\",\"texto\":\"Padaria da esquina\",\"itens\":[],\"corFita\":\"salvia\",\"imagemUrl\":null,\"imagemNome\":null,\"fixado\":false,\"ordem\":null,\"tags\":[\"casa\",\"compras\"],\"lembrarEm\":\"2026-12-07T19:00:00\",\"notificadoEm\":null,\"recorrencia\":null,\"intervaloRecorrencia\":1,\"ocultoAte\":null,\"chaveExterna\":null,\"canalOrigem\":null,\"estado\":\"ativo\",\"desfeitoEm\":null,\"createdAt\":\"2026-12-02T09:00:00.000Z\",\"updatedAt\":\"2026-12-07T13:00:00.000Z\",\"deletedAt\":null,\"syncVersion\":2,\"pastaId\":\"p-casa\",\"pasta\":{\"id\":\"p-casa\",\"nome\":\"Casa\"}}}"
+      }
+    },
+    {
+      "nome": "desfazer recorrente reagenda para o proximo ciclo",
+      "ferramenta": "desfazer_laco",
+      "entrada": {
+        "id": "l-agendado"
+      },
+      "esperado": {
+        "isError": false,
+        "texto": "{\"dados\":{\"id\":\"l-agendado\",\"titulo\":\"Daily\",\"modo\":\"texto\",\"texto\":\"\",\"itens\":[],\"corFita\":\"ceu\",\"imagemUrl\":null,\"imagemNome\":null,\"fixado\":false,\"ordem\":null,\"tags\":[\"produto\"],\"lembrarEm\":\"2026-12-09T12:00:00.000Z\",\"notificadoEm\":null,\"recorrencia\":\"diaria\",\"intervaloRecorrencia\":1,\"ocultoAte\":\"2026-12-09T03:00:00.000Z\",\"chaveExterna\":null,\"canalOrigem\":null,\"estado\":\"ativo\",\"desfeitoEm\":\"2026-12-07T13:00:00.000Z\",\"createdAt\":\"2026-12-05T09:00:00.000Z\",\"updatedAt\":\"2026-12-07T13:00:00.000Z\",\"deletedAt\":null,\"syncVersion\":5,\"pastaId\":\"p-trabalho\",\"pasta\":{\"id\":\"p-trabalho\",\"nome\":\"Trabalho\"}}}"
+      }
+    },
+    {
+      "nome": "listar agendados mostra o recorrente",
+      "ferramenta": "listar_lacos",
+      "entrada": {
+        "visao": "agendados"
+      },
+      "esperado": {
+        "isError": false,
+        "texto": "{\"dados\":{\"total\":1,\"lacos\":[{\"id\":\"l-agendado\",\"titulo\":\"Daily\",\"modo\":\"texto\",\"texto\":\"\",\"itens\":[],\"corFita\":\"ceu\",\"imagemUrl\":null,\"imagemNome\":null,\"fixado\":false,\"ordem\":null,\"tags\":[\"produto\"],\"lembrarEm\":\"2026-12-09T12:00:00.000Z\",\"notificadoEm\":null,\"recorrencia\":\"diaria\",\"intervaloRecorrencia\":1,\"ocultoAte\":\"2026-12-09T03:00:00.000Z\",\"chaveExterna\":null,\"canalOrigem\":null,\"estado\":\"ativo\",\"desfeitoEm\":\"2026-12-07T13:00:00.000Z\",\"createdAt\":\"2026-12-05T09:00:00.000Z\",\"updatedAt\":\"2026-12-07T13:00:00.000Z\",\"deletedAt\":null,\"syncVersion\":5,\"pastaId\":\"p-trabalho\",\"pasta\":{\"id\":\"p-trabalho\",\"nome\":\"Trabalho\"}}]}}"
+      }
+    },
+    {
+      "nome": "desfazer simples",
+      "ferramenta": "desfazer_laco",
+      "entrada": {
+        "id": "l-hoje-tarde"
+      },
+      "esperado": {
+        "isError": false,
+        "texto": "{\"dados\":{\"id\":\"l-hoje-tarde\",\"titulo\":\"Comprar pão e leite\",\"modo\":\"texto\",\"texto\":\"Padaria da esquina\",\"itens\":[],\"corFita\":\"salvia\",\"imagemUrl\":null,\"imagemNome\":null,\"fixado\":false,\"ordem\":null,\"tags\":[\"casa\",\"compras\"],\"lembrarEm\":\"2026-12-07T19:00:00\",\"notificadoEm\":null,\"recorrencia\":null,\"intervaloRecorrencia\":1,\"ocultoAte\":null,\"chaveExterna\":null,\"canalOrigem\":null,\"estado\":\"desfeito\",\"desfeitoEm\":\"2026-12-07T13:00:00.000Z\",\"createdAt\":\"2026-12-02T09:00:00.000Z\",\"updatedAt\":\"2026-12-07T13:00:00.000Z\",\"deletedAt\":null,\"syncVersion\":3,\"pastaId\":\"p-casa\",\"pasta\":{\"id\":\"p-casa\",\"nome\":\"Casa\"}}}"
+      }
+    },
+    {
+      "nome": "reamarrar o desfeito",
+      "ferramenta": "reamarrar_laco",
+      "entrada": {
+        "id": "l-desfeito"
+      },
+      "esperado": {
+        "isError": false,
+        "texto": "{\"dados\":{\"id\":\"l-desfeito\",\"titulo\":\"Pagar boleto\",\"modo\":\"texto\",\"texto\":\"\",\"itens\":[],\"corFita\":\"carmim\",\"imagemUrl\":null,\"imagemNome\":null,\"fixado\":false,\"ordem\":null,\"tags\":[\"casa\"],\"lembrarEm\":\"2026-12-07T09:00:00\",\"notificadoEm\":null,\"recorrencia\":null,\"intervaloRecorrencia\":1,\"ocultoAte\":null,\"chaveExterna\":null,\"canalOrigem\":null,\"estado\":\"ativo\",\"desfeitoEm\":null,\"createdAt\":\"2026-12-05T10:00:00.000Z\",\"updatedAt\":\"2026-12-07T13:00:00.000Z\",\"deletedAt\":null,\"syncVersion\":3,\"pastaId\":\"p-casa\",\"pasta\":{\"id\":\"p-casa\",\"nome\":\"Casa\"}}}"
+      }
+    },
+    {
+      "nome": "excluir",
+      "ferramenta": "excluir_laco",
+      "entrada": {
+        "id": "l-sem-data"
+      },
+      "esperado": {
+        "isError": false,
+        "texto": "{\"dados\":{\"excluido\":true}}"
+      }
+    },
+    {
+      "nome": "listar prova que o excluido sumiu",
+      "ferramenta": "listar_lacos",
+      "entrada": {
+        "visao": "todos",
+        "busca": "ideias"
+      },
+      "esperado": {
+        "isError": false,
+        "texto": "{\"dados\":{\"total\":0,\"lacos\":[]}}"
+      }
+    },
+    {
+      "nome": "atualizar id inexistente da erro",
+      "ferramenta": "atualizar_laco",
+      "entrada": {
+        "id": "nao-existe",
+        "titulo": "x"
+      },
+      "esperado": {
+        "isError": true,
+        "texto": "{\"erro\":\"Laco nao encontrado: nao-existe\"}"
+      }
+    },
+    {
+      "nome": "desfazer id inexistente da erro",
+      "ferramenta": "desfazer_laco",
+      "entrada": {
+        "id": "nao-existe"
+      },
+      "esperado": {
+        "isError": true,
+        "texto": "{\"erro\":\"Laco nao encontrado: nao-existe\"}"
+      }
+    },
+    {
+      "nome": "excluir id inexistente responde excluido como o Node",
+      "ferramenta": "excluir_laco",
+      "entrada": {
+        "id": "nao-existe"
+      },
+      "esperado": {
+        "isError": false,
+        "texto": "{\"dados\":{\"excluido\":true}}"
+      }
+    },
+    {
+      "nome": "criar com lembrarEm so data, recorrente diario",
+      "ferramenta": "criar_ou_atualizar_laco",
+      "entrada": {
+        "titulo": "So data",
+        "lembrarEm": "2026-12-08",
+        "recorrencia": "diaria",
+        "chaveExterna": "so-data"
+      },
+      "volateis": [
+        "id",
+        "ordem",
+        "createdAt",
+        "updatedAt"
+      ],
+      "esperado": {
+        "isError": false,
+        "texto": "{\"dados\":{\"acao\":\"criado\",\"laco\":{\"id\":\"cdf11c24-48ac-431f-868b-31c7bc4524df\",\"titulo\":\"So data\",\"modo\":\"texto\",\"texto\":\"\",\"itens\":[],\"corFita\":\"ambar\",\"imagemUrl\":null,\"imagemNome\":null,\"fixado\":false,\"ordem\":\"9\",\"tags\":[],\"lembrarEm\":\"2026-12-08\",\"notificadoEm\":null,\"recorrencia\":\"diaria\",\"intervaloRecorrencia\":1,\"ocultoAte\":null,\"chaveExterna\":\"so-data\",\"canalOrigem\":null,\"estado\":\"ativo\",\"desfeitoEm\":null,\"createdAt\":\"2026-12-07T13:00:00.000Z\",\"updatedAt\":\"2026-12-07T13:00:00.000Z\",\"deletedAt\":null,\"syncVersion\":1,\"pastaId\":null,\"pasta\":null}}}"
+      }
+    },
+    {
+      "nome": "criar com lembrarEm com espaco",
+      "ferramenta": "criar_ou_atualizar_laco",
+      "entrada": {
+        "titulo": "Com espaco",
+        "lembrarEm": "2026-12-07 09:30",
+        "chaveExterna": "com-espaco"
+      },
+      "volateis": [
+        "id",
+        "ordem",
+        "createdAt",
+        "updatedAt"
+      ],
+      "esperado": {
+        "isError": false,
+        "texto": "{\"dados\":{\"acao\":\"criado\",\"laco\":{\"id\":\"0062151e-b612-4b55-9c43-8a06f30fcd9e\",\"titulo\":\"Com espaco\",\"modo\":\"texto\",\"texto\":\"\",\"itens\":[],\"corFita\":\"ambar\",\"imagemUrl\":null,\"imagemNome\":null,\"fixado\":false,\"ordem\":\"5\",\"tags\":[],\"lembrarEm\":\"2026-12-07 09:30\",\"notificadoEm\":null,\"recorrencia\":null,\"intervaloRecorrencia\":1,\"ocultoAte\":null,\"chaveExterna\":\"com-espaco\",\"canalOrigem\":null,\"estado\":\"ativo\",\"desfeitoEm\":null,\"createdAt\":\"2026-12-07T13:00:00.000Z\",\"updatedAt\":\"2026-12-07T13:00:00.000Z\",\"deletedAt\":null,\"syncVersion\":1,\"pastaId\":null,\"pasta\":null}}}"
+      }
+    },
+    {
+      "nome": "resumo de hoje le data so e data com espaco",
+      "ferramenta": "resumo_vencimentos_hoje",
+      "entrada": {},
+      "volateis": [
+        "id",
+        "ordem",
+        "createdAt",
+        "updatedAt"
+      ],
+      "esperado": {
+        "isError": false,
+        "texto": "{\"dados\":{\"totalAtivosVisiveis\":8,\"totalAgendadosProximoCiclo\":1,\"totalVencendoHoje\":5,\"totalJaNoHorarioOuAtrasados\":3,\"lembretesDeHoje\":[{\"id\":\"l-desfeito\",\"titulo\":\"Pagar boleto\",\"modo\":\"texto\",\"texto\":\"\",\"itens\":[],\"corFita\":\"carmim\",\"imagemUrl\":null,\"imagemNome\":null,\"fixado\":false,\"ordem\":null,\"tags\":[\"casa\"],\"lembrarEm\":\"2026-12-07T09:00:00\",\"notificadoEm\":null,\"recorrencia\":null,\"intervaloRecorrencia\":1,\"ocultoAte\":null,\"chaveExterna\":null,\"canalOrigem\":null,\"estado\":\"ativo\",\"desfeitoEm\":null,\"createdAt\":\"2026-12-05T10:00:00.000Z\",\"updatedAt\":\"2026-12-07T13:00:00.000Z\",\"deletedAt\":null,\"syncVersion\":3,\"pastaId\":\"p-casa\",\"pasta\":{\"id\":\"p-casa\",\"nome\":\"Casa\"}},{\"id\":\"l-ontem\",\"titulo\":\"Marcar consulta\",\"modo\":\"texto\",\"texto\":\"\",\"itens\":[],\"corFita\":\"pessego\",\"imagemUrl\":null,\"imagemNome\":null,\"fixado\":false,\"ordem\":null,\"tags\":[\"saúde\"],\"lembrarEm\":\"2026-12-06T09:00:00\",\"notificadoEm\":\"2026-12-06T09:00:05.000Z\",\"recorrencia\":null,\"intervaloRecorrencia\":1,\"ocultoAte\":\"2026-12-06T00:00:00\",\"chaveExterna\":null,\"canalOrigem\":\"WhatsApp\",\"estado\":\"ativo\",\"desfeitoEm\":null,\"createdAt\":\"2026-12-03T09:00:00.000Z\",\"updatedAt\":\"2026-12-03T09:00:00.000Z\",\"deletedAt\":null,\"syncVersion\":2,\"pastaId\":null,\"pasta\":null},{\"id\":\"0062151e-b612-4b55-9c43-8a06f30fcd9e\",\"titulo\":\"Com espaco\",\"modo\":\"texto\",\"texto\":\"\",\"itens\":[],\"corFita\":\"ambar\",\"imagemUrl\":null,\"imagemNome\":null,\"fixado\":false,\"ordem\":\"5\",\"tags\":[],\"lembrarEm\":\"2026-12-07 09:30\",\"notificadoEm\":null,\"recorrencia\":null,\"intervaloRecorrencia\":1,\"ocultoAte\":null,\"chaveExterna\":\"com-espaco\",\"canalOrigem\":null,\"estado\":\"ativo\",\"desfeitoEm\":null,\"createdAt\":\"2026-12-07T13:00:00.000Z\",\"updatedAt\":\"2026-12-07T13:00:00.000Z\",\"deletedAt\":null,\"syncVersion\":1,\"pastaId\":null,\"pasta\":null},{\"id\":\"cdf11c24-48ac-431f-868b-31c7bc4524df\",\"titulo\":\"So data\",\"modo\":\"texto\",\"texto\":\"\",\"itens\":[],\"corFita\":\"ambar\",\"imagemUrl\":null,\"imagemNome\":null,\"fixado\":false,\"ordem\":\"9\",\"tags\":[],\"lembrarEm\":\"2026-12-08\",\"notificadoEm\":null,\"recorrencia\":\"diaria\",\"intervaloRecorrencia\":1,\"ocultoAte\":null,\"chaveExterna\":\"so-data\",\"canalOrigem\":null,\"estado\":\"ativo\",\"desfeitoEm\":null,\"createdAt\":\"2026-12-07T13:00:00.000Z\",\"updatedAt\":\"2026-12-07T13:00:00.000Z\",\"deletedAt\":null,\"syncVersion\":1,\"pastaId\":null,\"pasta\":null},{\"id\":\"a22849c5-ee5d-4bf3-a07a-bdfe9a5c35f7\",\"titulo\":\"Ligar para o banco\",\"modo\":\"texto\",\"texto\":\"\",\"itens\":[],\"corFita\":\"ambar\",\"imagemUrl\":null,\"imagemNome\":null,\"fixado\":false,\"ordem\":\"V\",\"tags\":[\"mercado\",\"casa\"],\"lembrarEm\":\"2026-12-07T15:00:00\",\"notificadoEm\":null,\"recorrencia\":null,\"intervaloRecorrencia\":1,\"ocultoAte\":null,\"chaveExterna\":null,\"canalOrigem\":null,\"estado\":\"ativo\",\"desfeitoEm\":null,\"createdAt\":\"2026-12-07T13:00:00.000Z\",\"updatedAt\":\"2026-12-07T13:00:00.000Z\",\"deletedAt\":null,\"syncVersion\":1,\"pastaId\":null,\"pasta\":null}]}}"
+      }
+    },
+    {
+      "nome": "repetir a chaveExterna com outra data so atualiza",
+      "ferramenta": "criar_ou_atualizar_laco",
+      "entrada": {
+        "titulo": "So data",
+        "lembrarEm": "2026-12-09",
+        "recorrencia": "diaria",
+        "chaveExterna": "so-data"
+      },
+      "volateis": [
+        "id",
+        "ordem",
+        "createdAt",
+        "updatedAt"
+      ],
+      "esperado": {
+        "isError": false,
+        "texto": "{\"dados\":{\"acao\":\"atualizado\",\"laco\":{\"id\":\"cdf11c24-48ac-431f-868b-31c7bc4524df\",\"titulo\":\"So data\",\"modo\":\"texto\",\"texto\":\"\",\"itens\":[],\"corFita\":\"ambar\",\"imagemUrl\":null,\"imagemNome\":null,\"fixado\":false,\"ordem\":\"9\",\"tags\":[],\"lembrarEm\":\"2026-12-09\",\"notificadoEm\":null,\"recorrencia\":\"diaria\",\"intervaloRecorrencia\":1,\"ocultoAte\":null,\"chaveExterna\":\"so-data\",\"canalOrigem\":null,\"estado\":\"ativo\",\"desfeitoEm\":null,\"createdAt\":\"2026-12-07T13:00:00.000Z\",\"updatedAt\":\"2026-12-07T13:00:00.000Z\",\"deletedAt\":null,\"syncVersion\":2,\"pastaId\":null,\"pasta\":null}}}"
+      }
+    }
+  ]
+}

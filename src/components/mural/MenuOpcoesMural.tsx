@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { Check, FolderCog, Moon, SlidersHorizontal, Sun, Tags, Volume2, VolumeX } from 'lucide-react';
+import { Check, FolderCog, Moon, Plug, SlidersHorizontal, Sun, Tags, Volume2, VolumeX } from 'lucide-react';
 import type { OpcaoAba } from '../ui/AlternadorAba';
 
 interface MenuOpcoesMuralProps<O extends string> {
@@ -20,6 +20,8 @@ interface MenuOpcoesMuralProps<O extends string> {
   aoGerenciarTags?: () => void;
   rotuloAtalho?: string;
   aoConfigurarAtalho?: () => void;
+  /** Só no PC: abre a tela Conectar IA. */
+  aoConectarIa?: () => void;
   /** Item extra no fim (procurar atualização no PC, conta no celular). */
   rodape?: ReactNode;
 }
@@ -69,6 +71,11 @@ export default function MenuOpcoesMural<O extends string>(p: MenuOpcoesMuralProp
       {p.aoConfigurarAtalho && (
         <button type="button" className={item} onClick={() => p.fechar(p.aoConfigurarAtalho)}>
           <SlidersHorizontal aria-hidden="true" className={icone} /> Atalho: {p.rotuloAtalho}
+        </button>
+      )}
+      {p.aoConectarIa && (
+        <button type="button" className={item} onClick={() => p.fechar(p.aoConectarIa)}>
+          <Plug aria-hidden="true" className={icone} /> Conectar IA
         </button>
       )}
       <button type="button" className={item} onClick={() => p.fechar(p.aoAlternarSom)}>

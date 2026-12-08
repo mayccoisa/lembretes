@@ -137,7 +137,11 @@ pub fn abrir_banco(caminho: &Path) -> Result<Connection, String> {
     Ok(conn)
 }
 
-fn migrar(conn: &Connection) -> Result<(), String> {
+/// Versão do schema depois de todas as migrações; os testes comparam com ela, não com um número solto.
+#[cfg_attr(not(test), allow(dead_code))]
+pub const VERSAO_ATUAL_DO_BANCO: i64 = 9;
+
+pub(crate) fn migrar(conn: &Connection) -> Result<(), String> {
     let versao: i64 = conn
         .query_row("PRAGMA user_version", [], |row| row.get(0))
         .map_err(|e| e.to_string())?;
@@ -369,7 +373,53 @@ fn migrar(conn: &Connection) -> Result<(), String> {
     )
     .map_err(|e| format!("Falha ao garantir o cadastro de tags: {e}"))?;
 
+    if versao < 9 {
+        // Conectar IA: tokens do servidor MCP local e configuração dele (porta). Revogar grava
+        // revogado_em e não apaga. Sem trigger de histórico e fora da sincronização: token não é
+        // dado do usuário e nunca sai do PC. IF NOT EXISTS cobre o banco de desenvolvimento que
+        // rodou a primeira numeração desta migração (008) e já tem as tabelas.
+        let tx = conn
+            .unchecked_transaction()
+            .map_err(|e| format!("Falha ao abrir a migracao 009: {e}"))?;
+        tx.execute_batch(
+            "CREATE TABLE IF NOT EXISTS mcp_tokens (
+               id            TEXT PRIMARY KEY,
+               nome          TEXT NOT NULL,
+               token         TEXT NOT NULL UNIQUE,
+               criado_em     TEXT NOT NULL,
+               ultimo_uso_em TEXT,
+               revogado_em   TEXT
+             );
+             CREATE INDEX IF NOT EXISTS idx_mcp_tokens_ativos ON mcp_tokens (revogado_em);
+             CREATE TABLE IF NOT EXISTS mcp_config (
+               chave TEXT PRIMARY KEY,
+               valor TEXT NOT NULL
+             );
+             PRAGMA user_version = 9;",
+        )
+        .map_err(|e| format!("Falha na migracao 009 (tokens do MCP): {e}"))?;
+        tx.commit().map_err(|e| format!("Falha ao gravar a migracao 009: {e}"))?;
+    }
+
     Ok(())
+}
+
+/// Laço vivo pelo id, ou None (o MCP decide a mensagem).
+pub(crate) fn ler_laco_vivo(conn: &Connection, id: &str) -> Result<Option<Laco>, String> {
+    use rusqlite::OptionalExtension;
+    conn.query_row(
+        "SELECT
+            id, titulo, modo, texto, itens_json, cor_fita,
+            imagem_url, imagem_nome, fixado, lembrar_em, notificado_em,
+            recorrencia, intervalo_recorrencia, oculto_ate, chave_externa, canal_origem,
+            estado, desfeito_em, created_at, updated_at, deleted_at, sync_version, ordem, tags_json, pasta_id
+         FROM lacos
+         WHERE id = ?1 AND deleted_at IS NULL",
+        params![id],
+        mapear_linha,
+    )
+    .optional()
+    .map_err(|e| e.to_string())
 }
 
 fn ler_laco_por_id(conn: &Connection, id: &str) -> Result<Laco, String> {

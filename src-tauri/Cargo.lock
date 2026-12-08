@@ -2059,6 +2059,7 @@ version = "0.14.0"
 dependencies = [
  "base64 0.22.1",
  "chrono",
+ "getrandom 0.4.3",
  "rusqlite",
  "serde",
  "serde_json",

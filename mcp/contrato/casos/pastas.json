@@ -1,0 +1,274 @@
+{
+  "descricao": "Escritas de pasta em sequência sobre a mesma semente: cada caso enxerga o banco do anterior. A pasta criada se referencia pelo nome, porque o id dela é volátil. esperado sai do servidor Node pelo gerador (npx tsx mcp/contrato/gerar.ts).",
+  "agora": "2026-12-07T10:00:00",
+  "semente": "semente.sql",
+  "casos": [
+    {
+      "nome": "listar pastas antes",
+      "ferramenta": "listar_pastas",
+      "entrada": {},
+      "esperado": {
+        "isError": false,
+        "texto": "{\"dados\":{\"total\":4,\"pastas\":[{\"id\":\"p-trabalho\",\"nome\":\"Trabalho\",\"ordem\":\"a0\",\"lacosAtivos\":2,\"createdAt\":\"2026-11-01T09:00:00.000Z\",\"updatedAt\":\"2026-11-01T09:00:00.000Z\"},{\"id\":\"p-arvore\",\"nome\":\"Árvore\",\"ordem\":null,\"lacosAtivos\":1,\"createdAt\":\"2026-11-04T09:00:00.000Z\",\"updatedAt\":\"2026-11-04T09:00:00.000Z\"},{\"id\":\"p-casa\",\"nome\":\"Casa\",\"ordem\":null,\"lacosAtivos\":1,\"createdAt\":\"2026-11-03T09:00:00.000Z\",\"updatedAt\":\"2026-11-03T09:00:00.000Z\"},{\"id\":\"p-zeta\",\"nome\":\"zeta\",\"ordem\":null,\"lacosAtivos\":0,\"createdAt\":\"2026-11-02T09:00:00.000Z\",\"updatedAt\":\"2026-11-02T09:00:00.000Z\"}],\"semPasta\":{\"lacosAtivos\":2}}}"
+      }
+    },
+    {
+      "nome": "renomear pasta que nao existe",
+      "ferramenta": "renomear_pasta",
+      "entrada": {
+        "pasta": "Inexistente",
+        "novoNome": "Outra"
+      },
+      "esperado": {
+        "isError": true,
+        "texto": "{\"erro\":\"A pasta \\\"Inexistente\\\" nao existe. Pastas existentes: \\\"Trabalho\\\" (id p-trabalho), \\\"Árvore\\\" (id p-arvore), \\\"Casa\\\" (id p-casa), \\\"zeta\\\" (id p-zeta). Use listar_pastas para ver os ids ou criar_pasta para criar a pasta antes.\"}"
+      }
+    },
+    {
+      "nome": "mover para pasta que nao existe",
+      "ferramenta": "mover_laco_para_pasta",
+      "entrada": {
+        "id": "l-hoje-tarde",
+        "pasta": "Garagem"
+      },
+      "esperado": {
+        "isError": true,
+        "texto": "{\"erro\":\"A pasta \\\"Garagem\\\" nao existe. Pastas existentes: \\\"Trabalho\\\" (id p-trabalho), \\\"Árvore\\\" (id p-arvore), \\\"Casa\\\" (id p-casa), \\\"zeta\\\" (id p-zeta). Use listar_pastas para ver os ids ou criar_pasta para criar a pasta antes.\"}"
+      }
+    },
+    {
+      "nome": "criar pasta com espacos sobrando",
+      "ferramenta": "criar_pasta",
+      "entrada": {
+        "nome": "  Mercado   da  semana "
+      },
+      "volateis": [
+        "id"
+      ],
+      "esperado": {
+        "isError": false,
+        "texto": "{\"dados\":{\"id\":\"92b6ad37-7ff9-4e32-8519-0b9d8223c6bf\",\"nome\":\"Mercado da semana\",\"ordem\":null,\"lacosAtivos\":0,\"createdAt\":\"2026-12-07T13:00:00.000Z\",\"updatedAt\":\"2026-12-07T13:00:00.000Z\"}}"
+      }
+    },
+    {
+      "nome": "criar com nome de outra em outra caixa devolve o id existente",
+      "ferramenta": "criar_pasta",
+      "entrada": {
+        "nome": "CASA"
+      },
+      "esperado": {
+        "isError": true,
+        "texto": "{\"erro\":\"Já existe uma pasta com esse nome. A pasta \\\"Casa\\\" (id p-casa) ja usa esse nome (caixa e acento nao diferenciam). Use essa pasta ou escolha outro nome.\"}"
+      }
+    },
+    {
+      "nome": "criar com nome de outra sem acento devolve o id existente",
+      "ferramenta": "criar_pasta",
+      "entrada": {
+        "nome": "arvore"
+      },
+      "esperado": {
+        "isError": true,
+        "texto": "{\"erro\":\"Já existe uma pasta com esse nome. A pasta \\\"Árvore\\\" (id p-arvore) ja usa esse nome (caixa e acento nao diferenciam). Use essa pasta ou escolha outro nome.\"}"
+      }
+    },
+    {
+      "nome": "criar com nome vazio",
+      "ferramenta": "criar_pasta",
+      "entrada": {
+        "nome": "   "
+      },
+      "esperado": {
+        "isError": true,
+        "texto": "{\"erro\":\"Dê um nome para a pasta.\"}"
+      }
+    },
+    {
+      "nome": "criar com nome acima de 40",
+      "ferramenta": "criar_pasta",
+      "entrada": {
+        "nome": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx"
+      },
+      "esperado": {
+        "isError": true,
+        "texto": "{\"erro\":\"Use até 40 caracteres.\"}"
+      }
+    },
+    {
+      "nome": "renomear so a caixa da propria pasta",
+      "ferramenta": "renomear_pasta",
+      "entrada": {
+        "pasta": "zeta",
+        "novoNome": "Zeta"
+      },
+      "esperado": {
+        "isError": false,
+        "texto": "{\"dados\":{\"id\":\"p-zeta\",\"nome\":\"Zeta\",\"ordem\":null,\"lacosAtivos\":0,\"createdAt\":\"2026-11-02T09:00:00.000Z\",\"updatedAt\":\"2026-12-07T13:00:00.000Z\",\"nomeAnterior\":\"zeta\"}}"
+      }
+    },
+    {
+      "nome": "renomear para o nome de outra",
+      "ferramenta": "renomear_pasta",
+      "entrada": {
+        "pasta": "Zeta",
+        "novoNome": "trabalho"
+      },
+      "esperado": {
+        "isError": true,
+        "texto": "{\"erro\":\"Já existe uma pasta com esse nome. A pasta \\\"Trabalho\\\" (id p-trabalho) ja usa esse nome (caixa e acento nao diferenciam). Use essa pasta ou escolha outro nome.\"}"
+      }
+    },
+    {
+      "nome": "renomear com nome vazio",
+      "ferramenta": "renomear_pasta",
+      "entrada": {
+        "pasta": "Zeta",
+        "novoNome": " "
+      },
+      "esperado": {
+        "isError": true,
+        "texto": "{\"erro\":\"Dê um nome para a pasta.\"}"
+      }
+    },
+    {
+      "nome": "renomear a pasta criada devolve nomeAnterior",
+      "ferramenta": "renomear_pasta",
+      "entrada": {
+        "pasta": "mercado da semana",
+        "novoNome": "Feira"
+      },
+      "volateis": [
+        "id"
+      ],
+      "esperado": {
+        "isError": false,
+        "texto": "{\"dados\":{\"id\":\"92b6ad37-7ff9-4e32-8519-0b9d8223c6bf\",\"nome\":\"Feira\",\"ordem\":null,\"lacosAtivos\":0,\"createdAt\":\"2026-12-07T13:00:00.000Z\",\"updatedAt\":\"2026-12-07T13:00:00.000Z\",\"nomeAnterior\":\"Mercado da semana\"}}"
+      }
+    },
+    {
+      "nome": "mover laco para a pasta criada",
+      "ferramenta": "mover_laco_para_pasta",
+      "entrada": {
+        "id": "l-sem-data",
+        "pasta": "feira"
+      },
+      "volateis": [
+        "id",
+        "pastaId"
+      ],
+      "esperado": {
+        "isError": false,
+        "texto": "{\"dados\":{\"mudou\":true,\"laco\":{\"id\":\"l-sem-data\",\"titulo\":\"Ideias\",\"modo\":\"texto\",\"texto\":\"nota de mercado\",\"itens\":[],\"corFita\":\"lavanda\",\"imagemUrl\":null,\"imagemNome\":null,\"fixado\":false,\"ordem\":null,\"tags\":[],\"lembrarEm\":null,\"notificadoEm\":null,\"recorrencia\":null,\"intervaloRecorrencia\":1,\"ocultoAte\":null,\"chaveExterna\":null,\"canalOrigem\":null,\"estado\":\"ativo\",\"desfeitoEm\":null,\"createdAt\":\"2026-12-05T12:00:00.000Z\",\"updatedAt\":\"2026-12-07T13:00:00.000Z\",\"deletedAt\":null,\"syncVersion\":2,\"pastaId\":\"92b6ad37-7ff9-4e32-8519-0b9d8223c6bf\",\"pasta\":{\"id\":\"92b6ad37-7ff9-4e32-8519-0b9d8223c6bf\",\"nome\":\"Feira\"}}}}"
+      }
+    },
+    {
+      "nome": "mover de novo para a mesma pasta nao muda",
+      "ferramenta": "mover_laco_para_pasta",
+      "entrada": {
+        "id": "l-sem-data",
+        "pasta": "Feira"
+      },
+      "volateis": [
+        "id",
+        "pastaId"
+      ],
+      "esperado": {
+        "isError": false,
+        "texto": "{\"dados\":{\"mudou\":false,\"laco\":{\"id\":\"l-sem-data\",\"titulo\":\"Ideias\",\"modo\":\"texto\",\"texto\":\"nota de mercado\",\"itens\":[],\"corFita\":\"lavanda\",\"imagemUrl\":null,\"imagemNome\":null,\"fixado\":false,\"ordem\":null,\"tags\":[],\"lembrarEm\":null,\"notificadoEm\":null,\"recorrencia\":null,\"intervaloRecorrencia\":1,\"ocultoAte\":null,\"chaveExterna\":null,\"canalOrigem\":null,\"estado\":\"ativo\",\"desfeitoEm\":null,\"createdAt\":\"2026-12-05T12:00:00.000Z\",\"updatedAt\":\"2026-12-07T13:00:00.000Z\",\"deletedAt\":null,\"syncVersion\":2,\"pastaId\":\"92b6ad37-7ff9-4e32-8519-0b9d8223c6bf\",\"pasta\":{\"id\":\"92b6ad37-7ff9-4e32-8519-0b9d8223c6bf\",\"nome\":\"Feira\"}}}}"
+      }
+    },
+    {
+      "nome": "mover para null tira da pasta",
+      "ferramenta": "mover_laco_para_pasta",
+      "entrada": {
+        "id": "l-sem-data",
+        "pasta": null
+      },
+      "esperado": {
+        "isError": false,
+        "texto": "{\"dados\":{\"mudou\":true,\"laco\":{\"id\":\"l-sem-data\",\"titulo\":\"Ideias\",\"modo\":\"texto\",\"texto\":\"nota de mercado\",\"itens\":[],\"corFita\":\"lavanda\",\"imagemUrl\":null,\"imagemNome\":null,\"fixado\":false,\"ordem\":null,\"tags\":[],\"lembrarEm\":null,\"notificadoEm\":null,\"recorrencia\":null,\"intervaloRecorrencia\":1,\"ocultoAte\":null,\"chaveExterna\":null,\"canalOrigem\":null,\"estado\":\"ativo\",\"desfeitoEm\":null,\"createdAt\":\"2026-12-05T12:00:00.000Z\",\"updatedAt\":\"2026-12-07T13:00:00.000Z\",\"deletedAt\":null,\"syncVersion\":3,\"pastaId\":null,\"pasta\":null}}}"
+      }
+    },
+    {
+      "nome": "apagar a pasta criada sem lacos",
+      "ferramenta": "apagar_pasta",
+      "entrada": {
+        "pasta": "Feira"
+      },
+      "volateis": [
+        "id"
+      ],
+      "esperado": {
+        "isError": false,
+        "texto": "{\"dados\":{\"pastaApagada\":{\"id\":\"92b6ad37-7ff9-4e32-8519-0b9d8223c6bf\",\"nome\":\"Feira\"},\"lacosDevolvidosParaSemPasta\":0}}"
+      }
+    },
+    {
+      "nome": "mover laco para pasta da semente por id",
+      "ferramenta": "mover_laco_para_pasta",
+      "entrada": {
+        "id": "l-sem-data",
+        "pasta": "p-casa"
+      },
+      "esperado": {
+        "isError": false,
+        "texto": "{\"dados\":{\"mudou\":true,\"laco\":{\"id\":\"l-sem-data\",\"titulo\":\"Ideias\",\"modo\":\"texto\",\"texto\":\"nota de mercado\",\"itens\":[],\"corFita\":\"lavanda\",\"imagemUrl\":null,\"imagemNome\":null,\"fixado\":false,\"ordem\":null,\"tags\":[],\"lembrarEm\":null,\"notificadoEm\":null,\"recorrencia\":null,\"intervaloRecorrencia\":1,\"ocultoAte\":null,\"chaveExterna\":null,\"canalOrigem\":null,\"estado\":\"ativo\",\"desfeitoEm\":null,\"createdAt\":\"2026-12-05T12:00:00.000Z\",\"updatedAt\":\"2026-12-07T13:00:00.000Z\",\"deletedAt\":null,\"syncVersion\":4,\"pastaId\":\"p-casa\",\"pasta\":{\"id\":\"p-casa\",\"nome\":\"Casa\"}}}}"
+      }
+    },
+    {
+      "nome": "mover laco que nao existe",
+      "ferramenta": "mover_laco_para_pasta",
+      "entrada": {
+        "id": "l-nao-existe",
+        "pasta": null
+      },
+      "esperado": {
+        "isError": true,
+        "texto": "{\"erro\":\"Laco nao encontrado: l-nao-existe. Use listar_lacos para conferir o id.\"}"
+      }
+    },
+    {
+      "nome": "apagar pasta com lacos devolve para Sem pasta",
+      "ferramenta": "apagar_pasta",
+      "entrada": {
+        "pasta": "casa"
+      },
+      "esperado": {
+        "isError": false,
+        "texto": "{\"dados\":{\"pastaApagada\":{\"id\":\"p-casa\",\"nome\":\"Casa\"},\"lacosDevolvidosParaSemPasta\":3}}"
+      }
+    },
+    {
+      "nome": "apagar de novo a pasta apagada pelo id",
+      "ferramenta": "apagar_pasta",
+      "entrada": {
+        "pasta": "p-casa"
+      },
+      "esperado": {
+        "isError": true,
+        "texto": "{\"erro\":\"A pasta \\\"Casa\\\" (id p-casa) foi apagada. Pastas existentes: \\\"Trabalho\\\" (id p-trabalho), \\\"Árvore\\\" (id p-arvore), \\\"Zeta\\\" (id p-zeta). Use criar_pasta para criar outra.\"}"
+      }
+    },
+    {
+      "nome": "listar lacos em Sem pasta depois de apagar",
+      "ferramenta": "listar_lacos",
+      "entrada": {
+        "semPasta": true,
+        "visao": "todos"
+      },
+      "esperado": {
+        "isError": false,
+        "texto": "{\"dados\":{\"total\":6,\"lacos\":[{\"id\":\"l-hoje-tarde\",\"titulo\":\"Comprar pão\",\"modo\":\"texto\",\"texto\":\"Padaria da esquina\",\"itens\":[],\"corFita\":\"salvia\",\"imagemUrl\":null,\"imagemNome\":null,\"fixado\":false,\"ordem\":null,\"tags\":[\"casa\"],\"lembrarEm\":\"2026-12-07T18:30:00\",\"notificadoEm\":null,\"recorrencia\":null,\"intervaloRecorrencia\":1,\"ocultoAte\":null,\"chaveExterna\":null,\"canalOrigem\":null,\"estado\":\"ativo\",\"desfeitoEm\":null,\"createdAt\":\"2026-12-02T09:00:00.000Z\",\"updatedAt\":\"2026-12-07T13:00:00.000Z\",\"deletedAt\":null,\"syncVersion\":2,\"pastaId\":null,\"pasta\":null},{\"id\":\"l-desfeito\",\"titulo\":\"Pagar boleto\",\"modo\":\"texto\",\"texto\":\"\",\"itens\":[],\"corFita\":\"carmim\",\"imagemUrl\":null,\"imagemNome\":null,\"fixado\":false,\"ordem\":null,\"tags\":[\"casa\"],\"lembrarEm\":\"2026-12-07T09:00:00\",\"notificadoEm\":null,\"recorrencia\":null,\"intervaloRecorrencia\":1,\"ocultoAte\":null,\"chaveExterna\":null,\"canalOrigem\":null,\"estado\":\"desfeito\",\"desfeitoEm\":\"2026-12-07T09:30:00.000Z\",\"createdAt\":\"2026-12-05T10:00:00.000Z\",\"updatedAt\":\"2026-12-07T13:00:00.000Z\",\"deletedAt\":null,\"syncVersion\":3,\"pastaId\":null,\"pasta\":null},{\"id\":\"l-sem-data\",\"titulo\":\"Ideias\",\"modo\":\"texto\",\"texto\":\"nota de mercado\",\"itens\":[],\"corFita\":\"lavanda\",\"imagemUrl\":null,\"imagemNome\":null,\"fixado\":false,\"ordem\":null,\"tags\":[],\"lembrarEm\":null,\"notificadoEm\":null,\"recorrencia\":null,\"intervaloRecorrencia\":1,\"ocultoAte\":null,\"chaveExterna\":null,\"canalOrigem\":null,\"estado\":\"ativo\",\"desfeitoEm\":null,\"createdAt\":\"2026-12-05T12:00:00.000Z\",\"updatedAt\":\"2026-12-07T13:00:00.000Z\",\"deletedAt\":null,\"syncVersion\":5,\"pastaId\":null,\"pasta\":null},{\"id\":\"l-entrada\",\"titulo\":\"Captura rápida\",\"modo\":\"texto\",\"texto\":\"\",\"itens\":[],\"corFita\":\"ambar\",\"imagemUrl\":null,\"imagemNome\":null,\"fixado\":false,\"ordem\":null,\"tags\":[],\"lembrarEm\":null,\"notificadoEm\":null,\"recorrencia\":null,\"intervaloRecorrencia\":1,\"ocultoAte\":null,\"chaveExterna\":null,\"canalOrigem\":null,\"estado\":\"entrada\",\"desfeitoEm\":null,\"createdAt\":\"2026-12-05T13:00:00.000Z\",\"updatedAt\":\"2026-12-05T13:00:00.000Z\",\"deletedAt\":null,\"syncVersion\":1,\"pastaId\":null,\"pasta\":null},{\"id\":\"l-amanha\",\"titulo\":\"Responder WAI-402\",\"modo\":\"texto\",\"texto\":\"Pendência do Jira\",\"itens\":[],\"corFita\":\"ambar\",\"imagemUrl\":null,\"imagemNome\":null,\"fixado\":false,\"ordem\":null,\"tags\":[],\"lembrarEm\":\"2026-12-08T09:00:00\",\"notificadoEm\":null,\"recorrencia\":null,\"intervaloRecorrencia\":1,\"ocultoAte\":null,\"chaveExterna\":\"jira:WAI-402\",\"canalOrigem\":\"Jira · WAI\",\"estado\":\"ativo\",\"desfeitoEm\":null,\"createdAt\":\"2026-12-04T09:00:00.000Z\",\"updatedAt\":\"2026-12-04T09:00:00.000Z\",\"deletedAt\":null,\"syncVersion\":1,\"pastaId\":\"p-velha\",\"pasta\":null},{\"id\":\"l-ontem\",\"titulo\":\"Marcar consulta\",\"modo\":\"texto\",\"texto\":\"\",\"itens\":[],\"corFita\":\"pessego\",\"imagemUrl\":null,\"imagemNome\":null,\"fixado\":false,\"ordem\":null,\"tags\":[\"saúde\"],\"lembrarEm\":\"2026-12-06T09:00:00\",\"notificadoEm\":\"2026-12-06T09:00:05.000Z\",\"recorrencia\":null,\"intervaloRecorrencia\":1,\"ocultoAte\":\"2026-12-06T00:00:00\",\"chaveExterna\":null,\"canalOrigem\":\"WhatsApp\",\"estado\":\"ativo\",\"desfeitoEm\":null,\"createdAt\":\"2026-12-03T09:00:00.000Z\",\"updatedAt\":\"2026-12-03T09:00:00.000Z\",\"deletedAt\":null,\"syncVersion\":2,\"pastaId\":null,\"pasta\":null}]}}"
+      }
+    },
+    {
+      "nome": "listar pastas depois",
+      "ferramenta": "listar_pastas",
+      "entrada": {},
+      "esperado": {
+        "isError": false,
+        "texto": "{\"dados\":{\"total\":3,\"pastas\":[{\"id\":\"p-trabalho\",\"nome\":\"Trabalho\",\"ordem\":\"a0\",\"lacosAtivos\":2,\"createdAt\":\"2026-11-01T09:00:00.000Z\",\"updatedAt\":\"2026-11-01T09:00:00.000Z\"},{\"id\":\"p-arvore\",\"nome\":\"Árvore\",\"ordem\":null,\"lacosAtivos\":0,\"createdAt\":\"2026-11-04T09:00:00.000Z\",\"updatedAt\":\"2026-11-04T09:00:00.000Z\"},{\"id\":\"p-zeta\",\"nome\":\"Zeta\",\"ordem\":null,\"lacosAtivos\":0,\"createdAt\":\"2026-11-02T09:00:00.000Z\",\"updatedAt\":\"2026-12-07T13:00:00.000Z\"}],\"semPasta\":{\"lacosAtivos\":4}}}"
+      }
+    }
+  ]
+}

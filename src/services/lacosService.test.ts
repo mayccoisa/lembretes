@@ -18,8 +18,8 @@ import {
 } from './lacosService';
 
 describe('lacosService · ciclo de vida completo do laco', () => {
-  beforeEach(() => {
-    testesInternos.resetarBancoLocal(true);
+  beforeEach(async () => {
+    await testesInternos.resetarBancoLocal(true);
   });
 
   it('recusa criar laco completamente vazio (RN-01)', async () => {

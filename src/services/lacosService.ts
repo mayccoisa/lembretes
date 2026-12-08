@@ -7,15 +7,8 @@ import {
   type Laco,
   type NovoLacoInput,
 } from '../contracts/laco';
-import {
-  fallbackAtualizarLaco,
-  fallbackCriarLaco,
-  fallbackDesfazerLaco,
-  fallbackExcluirLaco,
-  fallbackListarLacos,
-  fallbackReamarrarLaco,
-  fallbackResetarParaTeste,
-} from './localStoreFallback';
+// O armazém do navegador só serve fora do app do PC: carrega sob demanda, fora do boot do mural.
+const carregarLocal = () => import('./localStoreFallback');
 import { tocarSomAmarrar, tocarSomDesatar } from './somFita';
 import {
   emAmbienteTauri,
@@ -170,14 +163,14 @@ export async function listarLacos(): Promise<Laco[]> {
     const { aguardarFonteWeb } = await import('./fonteWebService');
     if (!(await aguardarFonteWeb())) return [];
   }
-  return fallbackListarLacos();
+  return (await carregarLocal()).fallbackListarLacos();
 }
 
 export async function criarLaco(input: NovoLacoInput, somHabilitado = true): Promise<Laco> {
   if (!lacoTemConteudoValido(input)) {
     throw new Error('Informe um texto, item de lista ou imagem para amarrar o laco.');
   }
-  const criado = emAmbienteTauri() ? await tauriCriarLaco(input) : fallbackCriarLaco(input);
+  const criado = emAmbienteTauri() ? await tauriCriarLaco(input) : (await carregarLocal()).fallbackCriarLaco(input);
   tocarSomAmarrar(somHabilitado);
   avisarOutrasAbas();
   return criado;
@@ -186,14 +179,14 @@ export async function criarLaco(input: NovoLacoInput, somHabilitado = true): Pro
 export async function atualizarLaco(input: AtualizarLacoInput): Promise<Laco> {
   const atualizado = emAmbienteTauri()
     ? await tauriAtualizarLaco(input)
-    : fallbackAtualizarLaco(input);
+    : (await carregarLocal()).fallbackAtualizarLaco(input);
   avisarOutrasAbas();
   return atualizado;
 }
 
 export async function desfazerLaco(id: string, somHabilitado = true): Promise<Laco> {
   tocarSomDesatar(somHabilitado);
-  const desfeito = emAmbienteTauri() ? await tauriDesfazerLaco(id) : fallbackDesfazerLaco(id);
+  const desfeito = emAmbienteTauri() ? await tauriDesfazerLaco(id) : (await carregarLocal()).fallbackDesfazerLaco(id);
   avisarOutrasAbas();
   return desfeito;
 }
@@ -202,7 +195,7 @@ export async function reamarrarLaco(id: string, somHabilitado = true): Promise<L
   tocarSomAmarrar(somHabilitado);
   const reamarrado = emAmbienteTauri()
     ? await tauriReamarrarLaco(id)
-    : fallbackReamarrarLaco(id);
+    : (await carregarLocal()).fallbackReamarrarLaco(id);
   avisarOutrasAbas();
   return reamarrado;
 }
@@ -211,7 +204,7 @@ export async function excluirLaco(id: string): Promise<void> {
   if (emAmbienteTauri()) {
     await tauriExcluirLaco(id);
   } else {
-    fallbackExcluirLaco(id);
+    (await carregarLocal()).fallbackExcluirLaco(id);
   }
   avisarOutrasAbas();
 }
@@ -366,12 +359,12 @@ export const acoesJanela = {
 };
 
 export const testesInternos = {
-  resetarBancoLocal: (vazio = true) => {
+  resetarBancoLocal: async (vazio = true) => {
     limparRascunhoCompositor();
     if (typeof localStorage !== 'undefined') {
       localStorage.removeItem(CHAVE_RESUMO_HOJE);
     }
-    fallbackResetarParaTeste(vazio);
+    (await carregarLocal()).fallbackResetarParaTeste(vazio);
   },
 };
 

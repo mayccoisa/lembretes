@@ -1,0 +1,612 @@
+{
+  "descricao": "Validacao de entrada das 9 ferramentas de escrita: o Rust tem de dar isError onde o Node da (e so la).",
+  "agora": "2026-12-07T10:00:00",
+  "semente": "semente.sql",
+  "casos": [
+    {
+      "nome": "criar com titulo de 241 caracteres",
+      "ferramenta": "criar_ou_atualizar_laco",
+      "entrada": {
+        "titulo": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool criar_ou_atualizar_laco: titulo: Too big: expected string to have <=240 characters"
+      }
+    },
+    {
+      "nome": "criar com titulo de 240 caracteres passa",
+      "ferramenta": "criar_ou_atualizar_laco",
+      "entrada": {
+        "titulo": "bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": false,
+        "texto": "{\"dados\":{\"acao\":\"criado\",\"laco\":{\"id\":\"cacd25e5-4fbe-44ec-a313-9fa0c5f507fb\",\"titulo\":\"bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb\",\"modo\":\"texto\",\"texto\":\"\",\"itens\":[],\"corFita\":\"ambar\",\"imagemUrl\":null,\"imagemNome\":null,\"fixado\":false,\"ordem\":\"V\",\"tags\":[],\"lembrarEm\":null,\"notificadoEm\":null,\"recorrencia\":null,\"intervaloRecorrencia\":1,\"ocultoAte\":null,\"chaveExterna\":null,\"canalOrigem\":null,\"estado\":\"ativo\",\"desfeitoEm\":null,\"createdAt\":\"2026-12-07T13:00:00.000Z\",\"updatedAt\":\"2026-12-07T13:00:00.000Z\",\"deletedAt\":null,\"syncVersion\":1,\"pastaId\":null,\"pasta\":null}}}"
+      }
+    },
+    {
+      "nome": "criar com 81 itens",
+      "ferramenta": "criar_ou_atualizar_laco",
+      "entrada": {
+        "titulo": "x",
+        "itensChecklist": [
+          "item 0",
+          "item 1",
+          "item 2",
+          "item 3",
+          "item 4",
+          "item 5",
+          "item 6",
+          "item 7",
+          "item 8",
+          "item 9",
+          "item 10",
+          "item 11",
+          "item 12",
+          "item 13",
+          "item 14",
+          "item 15",
+          "item 16",
+          "item 17",
+          "item 18",
+          "item 19",
+          "item 20",
+          "item 21",
+          "item 22",
+          "item 23",
+          "item 24",
+          "item 25",
+          "item 26",
+          "item 27",
+          "item 28",
+          "item 29",
+          "item 30",
+          "item 31",
+          "item 32",
+          "item 33",
+          "item 34",
+          "item 35",
+          "item 36",
+          "item 37",
+          "item 38",
+          "item 39",
+          "item 40",
+          "item 41",
+          "item 42",
+          "item 43",
+          "item 44",
+          "item 45",
+          "item 46",
+          "item 47",
+          "item 48",
+          "item 49",
+          "item 50",
+          "item 51",
+          "item 52",
+          "item 53",
+          "item 54",
+          "item 55",
+          "item 56",
+          "item 57",
+          "item 58",
+          "item 59",
+          "item 60",
+          "item 61",
+          "item 62",
+          "item 63",
+          "item 64",
+          "item 65",
+          "item 66",
+          "item 67",
+          "item 68",
+          "item 69",
+          "item 70",
+          "item 71",
+          "item 72",
+          "item 73",
+          "item 74",
+          "item 75",
+          "item 76",
+          "item 77",
+          "item 78",
+          "item 79",
+          "item 80"
+        ]
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool criar_ou_atualizar_laco: itensChecklist: Too big: expected array to have <=80 items"
+      }
+    },
+    {
+      "nome": "criar com item vazio",
+      "ferramenta": "criar_ou_atualizar_laco",
+      "entrada": {
+        "titulo": "x",
+        "itensChecklist": [
+          "um",
+          ""
+        ]
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool criar_ou_atualizar_laco: itensChecklist.1: Too small: expected string to have >=1 characters"
+      }
+    },
+    {
+      "nome": "criar com 6 tags",
+      "ferramenta": "criar_ou_atualizar_laco",
+      "entrada": {
+        "titulo": "x",
+        "tags": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "e",
+          "f"
+        ]
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool criar_ou_atualizar_laco: tags: Too big: expected array to have <=5 items"
+      }
+    },
+    {
+      "nome": "criar com intervaloRecorrencia 0",
+      "ferramenta": "criar_ou_atualizar_laco",
+      "entrada": {
+        "titulo": "x",
+        "recorrencia": "intervalo-dias",
+        "intervaloRecorrencia": 0
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool criar_ou_atualizar_laco: intervaloRecorrencia: Too small: expected number to be >=1"
+      }
+    },
+    {
+      "nome": "criar com intervaloRecorrencia 366",
+      "ferramenta": "criar_ou_atualizar_laco",
+      "entrada": {
+        "titulo": "x",
+        "recorrencia": "intervalo-dias",
+        "intervaloRecorrencia": 366
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool criar_ou_atualizar_laco: intervaloRecorrencia: Too big: expected number to be <=365"
+      }
+    },
+    {
+      "nome": "criar com intervaloRecorrencia 1.5",
+      "ferramenta": "criar_ou_atualizar_laco",
+      "entrada": {
+        "titulo": "x",
+        "recorrencia": "intervalo-dias",
+        "intervaloRecorrencia": 1.5
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool criar_ou_atualizar_laco: intervaloRecorrencia: Invalid input: expected int, received number"
+      }
+    },
+    {
+      "nome": "criar com corFita invalida",
+      "ferramenta": "criar_ou_atualizar_laco",
+      "entrada": {
+        "titulo": "x",
+        "corFita": "roxo"
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool criar_ou_atualizar_laco: corFita: Invalid option: expected one of \"carmim\"|\"ambar\"|\"salvia\"|\"ceu\"|\"lavanda\"|\"pessego\""
+      }
+    },
+    {
+      "nome": "criar com recorrencia invalida",
+      "ferramenta": "criar_ou_atualizar_laco",
+      "entrada": {
+        "titulo": "x",
+        "recorrencia": "anual"
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool criar_ou_atualizar_laco: recorrencia: Invalid option: expected one of \"diaria\"|\"dias-uteis\"|\"semanal\"|\"mensal\"|\"intervalo-horas\"|\"intervalo-dias\""
+      }
+    },
+    {
+      "nome": "criar com chave desconhecida",
+      "ferramenta": "criar_ou_atualizar_laco",
+      "entrada": {
+        "titulo": "x",
+        "prioridade": "alta"
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool criar_ou_atualizar_laco: Unrecognized key: \"prioridade\""
+      }
+    },
+    {
+      "nome": "criar com lembrarEm null",
+      "ferramenta": "criar_ou_atualizar_laco",
+      "entrada": {
+        "titulo": "x",
+        "lembrarEm": null
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": false,
+        "texto": "{\"dados\":{\"acao\":\"criado\",\"laco\":{\"id\":\"a6c3427c-2865-49e0-9546-decabc67b25d\",\"titulo\":\"x\",\"modo\":\"texto\",\"texto\":\"\",\"itens\":[],\"corFita\":\"ambar\",\"imagemUrl\":null,\"imagemNome\":null,\"fixado\":false,\"ordem\":\"G\",\"tags\":[],\"lembrarEm\":null,\"notificadoEm\":null,\"recorrencia\":null,\"intervaloRecorrencia\":1,\"ocultoAte\":null,\"chaveExterna\":null,\"canalOrigem\":null,\"estado\":\"ativo\",\"desfeitoEm\":null,\"createdAt\":\"2026-12-07T13:00:00.000Z\",\"updatedAt\":\"2026-12-07T13:00:00.000Z\",\"deletedAt\":null,\"syncVersion\":1,\"pastaId\":null,\"pasta\":null}}}"
+      }
+    },
+    {
+      "nome": "criar com pasta vazia",
+      "ferramenta": "criar_ou_atualizar_laco",
+      "entrada": {
+        "titulo": "x",
+        "pasta": ""
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool criar_ou_atualizar_laco: pasta: Too small: expected string to have >=1 characters"
+      }
+    },
+    {
+      "nome": "atualizar com id vazio",
+      "ferramenta": "atualizar_laco",
+      "entrada": {
+        "id": "",
+        "titulo": "x"
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool atualizar_laco: id: Too small: expected string to have >=1 characters"
+      }
+    },
+    {
+      "nome": "atualizar com titulo longo",
+      "ferramenta": "atualizar_laco",
+      "entrada": {
+        "id": "l-hoje-atrasado",
+        "titulo": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool atualizar_laco: titulo: Too big: expected string to have <=240 characters"
+      }
+    },
+    {
+      "nome": "atualizar com 6 tags",
+      "ferramenta": "atualizar_laco",
+      "entrada": {
+        "id": "l-hoje-atrasado",
+        "tags": [
+          "a",
+          "b",
+          "c",
+          "d",
+          "e",
+          "f"
+        ]
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool atualizar_laco: tags: Too big: expected array to have <=5 items"
+      }
+    },
+    {
+      "nome": "atualizar com intervaloRecorrencia 1.5",
+      "ferramenta": "atualizar_laco",
+      "entrada": {
+        "id": "l-hoje-atrasado",
+        "intervaloRecorrencia": 1.5
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool atualizar_laco: intervaloRecorrencia: Invalid input: expected int, received number"
+      }
+    },
+    {
+      "nome": "atualizar com corFita invalida",
+      "ferramenta": "atualizar_laco",
+      "entrada": {
+        "id": "l-hoje-atrasado",
+        "corFita": "roxo"
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool atualizar_laco: corFita: Invalid option: expected one of \"carmim\"|\"ambar\"|\"salvia\"|\"ceu\"|\"lavanda\"|\"pessego\""
+      }
+    },
+    {
+      "nome": "atualizar com recorrencia invalida",
+      "ferramenta": "atualizar_laco",
+      "entrada": {
+        "id": "l-hoje-atrasado",
+        "recorrencia": "anual"
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool atualizar_laco: recorrencia: Invalid option: expected one of \"diaria\"|\"dias-uteis\"|\"semanal\"|\"mensal\"|\"intervalo-horas\"|\"intervalo-dias\""
+      }
+    },
+    {
+      "nome": "atualizar com chave desconhecida",
+      "ferramenta": "atualizar_laco",
+      "entrada": {
+        "id": "l-hoje-atrasado",
+        "modo": "checklist"
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool atualizar_laco: Unrecognized key: \"modo\""
+      }
+    },
+    {
+      "nome": "atualizar com lembrarEm null passa",
+      "ferramenta": "atualizar_laco",
+      "entrada": {
+        "id": "l-hoje-atrasado",
+        "lembrarEm": null
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": false,
+        "texto": "{\"dados\":{\"id\":\"l-hoje-atrasado\",\"titulo\":\"Revisar proposta\",\"modo\":\"checklist\",\"texto\":\"\",\"itens\":[{\"id\":\"i1\",\"texto\":\"Revisar contrato\",\"concluido\":false},{\"id\":\"i2\",\"texto\":\"Enviar\",\"concluido\":true}],\"corFita\":\"carmim\",\"imagemUrl\":null,\"imagemNome\":null,\"fixado\":true,\"ordem\":\"a1\",\"tags\":[\"produto\",\"mercado\"],\"lembrarEm\":null,\"notificadoEm\":null,\"recorrencia\":null,\"intervaloRecorrencia\":1,\"ocultoAte\":null,\"chaveExterna\":\"slack:#produto:proposta\",\"canalOrigem\":\"Slack · #produto\",\"estado\":\"ativo\",\"desfeitoEm\":null,\"createdAt\":\"2026-12-01T09:00:00.000Z\",\"updatedAt\":\"2026-12-07T13:00:00.000Z\",\"deletedAt\":null,\"syncVersion\":4,\"pastaId\":\"p-trabalho\",\"pasta\":{\"id\":\"p-trabalho\",\"nome\":\"Trabalho\"}}}"
+      }
+    },
+    {
+      "nome": "atualizar sem id",
+      "ferramenta": "atualizar_laco",
+      "entrada": {
+        "titulo": "x"
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool atualizar_laco: id: Invalid input: expected string, received undefined"
+      }
+    },
+    {
+      "nome": "desfazer com id vazio",
+      "ferramenta": "desfazer_laco",
+      "entrada": {
+        "id": ""
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool desfazer_laco: id: Too small: expected string to have >=1 characters"
+      }
+    },
+    {
+      "nome": "desfazer com chave desconhecida",
+      "ferramenta": "desfazer_laco",
+      "entrada": {
+        "id": "l-hoje-atrasado",
+        "extra": 1
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool desfazer_laco: Unrecognized key: \"extra\""
+      }
+    },
+    {
+      "nome": "reamarrar com id vazio",
+      "ferramenta": "reamarrar_laco",
+      "entrada": {
+        "id": ""
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool reamarrar_laco: id: Too small: expected string to have >=1 characters"
+      }
+    },
+    {
+      "nome": "reamarrar sem id",
+      "ferramenta": "reamarrar_laco",
+      "entrada": {},
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool reamarrar_laco: id: Invalid input: expected string, received undefined"
+      }
+    },
+    {
+      "nome": "excluir com id vazio",
+      "ferramenta": "excluir_laco",
+      "entrada": {
+        "id": ""
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool excluir_laco: id: Too small: expected string to have >=1 characters"
+      }
+    },
+    {
+      "nome": "excluir com id numerico",
+      "ferramenta": "excluir_laco",
+      "entrada": {
+        "id": 12
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool excluir_laco: id: Invalid input: expected string, received number"
+      }
+    },
+    {
+      "nome": "criar pasta com nome vazio",
+      "ferramenta": "criar_pasta",
+      "entrada": {
+        "nome": ""
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "{\"erro\":\"Dê um nome para a pasta.\"}"
+      }
+    },
+    {
+      "nome": "criar pasta com chave desconhecida",
+      "ferramenta": "criar_pasta",
+      "entrada": {
+        "nome": "Nova",
+        "cor": "ceu"
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool criar_pasta: Unrecognized key: \"cor\""
+      }
+    },
+    {
+      "nome": "criar pasta sem nome",
+      "ferramenta": "criar_pasta",
+      "entrada": {},
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool criar_pasta: nome: Invalid input: expected string, received undefined"
+      }
+    },
+    {
+      "nome": "renomear pasta com pasta vazia",
+      "ferramenta": "renomear_pasta",
+      "entrada": {
+        "pasta": "",
+        "novoNome": "Outra"
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool renomear_pasta: pasta: Too small: expected string to have >=1 characters"
+      }
+    },
+    {
+      "nome": "renomear pasta sem novoNome",
+      "ferramenta": "renomear_pasta",
+      "entrada": {
+        "pasta": "Casa"
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool renomear_pasta: novoNome: Invalid input: expected string, received undefined"
+      }
+    },
+    {
+      "nome": "renomear pasta com novoNome de 201",
+      "ferramenta": "renomear_pasta",
+      "entrada": {
+        "pasta": "Casa",
+        "novoNome": "nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn"
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool renomear_pasta: novoNome: Too big: expected string to have <=200 characters"
+      }
+    },
+    {
+      "nome": "apagar pasta com pasta vazia",
+      "ferramenta": "apagar_pasta",
+      "entrada": {
+        "pasta": ""
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool apagar_pasta: pasta: Too small: expected string to have >=1 characters"
+      }
+    },
+    {
+      "nome": "apagar pasta com chave desconhecida",
+      "ferramenta": "apagar_pasta",
+      "entrada": {
+        "pasta": "Casa",
+        "forcar": true
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool apagar_pasta: Unrecognized key: \"forcar\""
+      }
+    },
+    {
+      "nome": "mover com id vazio",
+      "ferramenta": "mover_laco_para_pasta",
+      "entrada": {
+        "id": "",
+        "pasta": "Casa"
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool mover_laco_para_pasta: id: Too small: expected string to have >=1 characters"
+      }
+    },
+    {
+      "nome": "mover com pasta vazia",
+      "ferramenta": "mover_laco_para_pasta",
+      "entrada": {
+        "id": "l-hoje-atrasado",
+        "pasta": ""
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool mover_laco_para_pasta: pasta: Too small: expected string to have >=1 characters"
+      }
+    },
+    {
+      "nome": "mover sem pasta",
+      "ferramenta": "mover_laco_para_pasta",
+      "entrada": {
+        "id": "l-hoje-atrasado"
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool mover_laco_para_pasta: pasta: Invalid input: expected string, received undefined"
+      }
+    },
+    {
+      "nome": "mover com pasta numerica",
+      "ferramenta": "mover_laco_para_pasta",
+      "entrada": {
+        "id": "l-hoje-atrasado",
+        "pasta": 3
+      },
+      "comparar": "isError",
+      "esperado": {
+        "isError": true,
+        "texto": "Input validation error: Invalid arguments for tool mover_laco_para_pasta: pasta: Invalid input: expected string, received number"
+      }
+    }
+  ]
+}

@@ -50,6 +50,7 @@ pub fn vincular_conta_com_backup(conn: &Connection, uid: &str, pasta: &Path) -> 
         let caminho = arquivo.to_str().ok_or("Caminho do backup inválido")?;
         conn.execute("VACUUM main INTO ?1", [caminho])
             .map_err(|e| format!("Não foi possível proteger os lembretes existentes: {e}"))?;
+        crate::mcp::tokens::apagar_tokens_da_copia(&arquivo)?;
     }
     vincular_conta(conn, uid)
 }
@@ -435,7 +436,7 @@ mod tests {
         let conn = Connection::open_in_memory().unwrap();
         migrar(&conn).unwrap();
         let versao: i64 = conn.query_row("PRAGMA user_version", [], |row| row.get(0)).unwrap();
-        assert_eq!(versao, 8);
+        assert_eq!(versao, crate::db::VERSAO_ATUAL_DO_BANCO, "migracoes ate a atual aplicadas");
         let casa = crate::db::criar_pasta(&conn, "Casa").unwrap();
         let sem = criar_laco(&conn, serde_json::from_value(serde_json::json!({"titulo": "Sem"})).unwrap()).unwrap();
         assert_eq!(data_do_vinculo(&conn, &sem.id), None);

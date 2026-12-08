@@ -4,12 +4,8 @@
  * sob demanda para não puxar o Firebase para o boot.
  */
 import { MENSAGEM_ERRO_NOME_PASTA, ordenarPastas, validarNomePasta, type Pasta } from '../contracts/pastas';
-import {
-  fallbackApagarPasta,
-  fallbackCriarPasta,
-  fallbackListarPastas,
-  fallbackRenomearPasta,
-} from './localStoreFallback';
+// O armazém do navegador só serve fora do app do PC: carrega sob demanda, fora do boot do mural.
+const carregarLocal = () => import('./localStoreFallback');
 import { avisarOutrasAbas } from './lacosService';
 import { emWeb } from './plataforma';
 import {
@@ -39,7 +35,7 @@ export async function listarPastas(): Promise<Pasta[]> {
     const conta = await import('./pastasContaService');
     return conta.pastasContaAtiva() ? conta.listarPastasConta() : [];
   }
-  return fallbackListarPastas();
+  return (await carregarLocal()).fallbackListarPastas();
 }
 
 /** Valida antes de ir ao banco para a mensagem ser a mesma nas duas fontes. */
@@ -51,14 +47,14 @@ async function validarContraExistentes(nome: string, ignorarId?: string): Promis
 
 export async function criarPasta(nome: string): Promise<Pasta> {
   const valido = await validarContraExistentes(nome);
-  const criada = naConta() ? (await contaAberta()).criarPastaConta(valido) : emAmbienteTauri() ? await tauriCriarPasta(valido) : fallbackCriarPasta(valido);
+  const criada = naConta() ? (await contaAberta()).criarPastaConta(valido) : emAmbienteTauri() ? await tauriCriarPasta(valido) : (await carregarLocal()).fallbackCriarPasta(valido);
   avisarOutrasAbas();
   return criada;
 }
 
 export async function renomearPasta(id: string, nome: string): Promise<Pasta> {
   const valido = await validarContraExistentes(nome, id);
-  const renomeada = naConta() ? (await contaAberta()).renomearPastaConta(id, valido) : emAmbienteTauri() ? await tauriRenomearPasta(id, valido) : fallbackRenomearPasta(id, valido);
+  const renomeada = naConta() ? (await contaAberta()).renomearPastaConta(id, valido) : emAmbienteTauri() ? await tauriRenomearPasta(id, valido) : (await carregarLocal()).fallbackRenomearPasta(id, valido);
   avisarOutrasAbas();
   return renomeada;
 }
@@ -67,6 +63,6 @@ export async function renomearPasta(id: string, nome: string): Promise<Pasta> {
 export async function apagarPasta(id: string): Promise<void> {
   if (naConta()) await (await contaAberta()).apagarPastaConta(id);
   else if (emAmbienteTauri()) await tauriApagarPasta(id);
-  else fallbackApagarPasta(id);
+  else (await carregarLocal()).fallbackApagarPasta(id);
   avisarOutrasAbas();
 }

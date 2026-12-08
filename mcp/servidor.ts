@@ -1,5 +1,6 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
+import { readFileSync } from 'node:fs';
 import * as z from 'zod/v4';
 import { temTag } from '../src/contracts/tags';
 import {
@@ -34,20 +35,20 @@ const RECORRENCIAS = [
   'intervalo-dias',
 ] as const;
 
-const GUIA_AGENTE = `Lembretes e o aplicativo nativo de PC do Maycon inspirado no Google Keep, onde cada lembrete e um laco visual.
-Como operar bem como agente de IA:
-1. Antes de criar lembretes a partir de analise de canais (Slack, Jira, WhatsApp, e-mail, Product Hub), consulte listar_lacos ou resumo_vencimentos_hoje para entender o que ja esta ativo.
-2. Sempre preencha chaveExterna (ex.: "slack:#produto:demanda-login" ou "jira:WAI-402") e canalOrigem (ex.: "Slack · #produto") ao registrar demandas ocultas: assim novas analises atualizam o mesmo laco sem duplicar cards no mural.
-3. Semantica recomendada das cores de fita (corFita):
-   * carmim: urgente, bloqueio ou prazo critico hoje
-   * ambar: demanda oculta detectada em canal que exige acompanhamento
-   * ceu: lembrete recorrente de verificacao ou ritual
-   * salvia: rotina leve ou pessoal
-   * lavanda: ideia, estrategia ou discovery
-   * pessego: retorno pendente com pessoa ou stakeholder
-4. Para acompanhamentos continuos de demandas ocultas, defina recorrencia ("diaria", "dias-uteis", "semanal", "mensal", "intervalo-horas" ou "intervalo-dias") e lembrarEm em ISO 8601. Quando o usuario desfaz um laco recorrente hoje, o sistema o oculta hoje e reagenda automaticamente para o proximo ciclo.
-5. Use tags para agrupar lacos por assunto (ex.: "mercado", "produto", "casa"): ate 5 por laco, minusculas, sem espaco, ate 24 caracteres; acento e caixa nao diferenciam ("Mercado" e "mercado" sao a mesma tag). Antes de criar uma tag nova, veja as que ja existem em listar_tags (inclui as cadastradas sem laco, com icone) e reuse. Para listar so um assunto, passe tag em listar_lacos. Tag e assunto; a cor da fita continua sendo urgencia.
-6. Pasta e o LUGAR do laco (tag e assunto): cada laco fica em no maximo uma pasta ou em "Sem pasta". Veja as pastas em listar_pastas antes de criar outra; pasta se informa por nome (caixa e acento nao diferenciam) ou id. Para guardar um laco existente use mover_laco_para_pasta; para criar ja dentro de uma pasta passe pasta em criar_ou_atualizar_laco. Apagar uma pasta nunca apaga laco: os lacos dela voltam para Sem pasta.`;
+/** Guia do agente e descrições das ferramentas vêm do contrato comum ao servidor Rust (mcp/contrato). */
+const PASTA_CONTRATO = new URL('./contrato/', import.meta.url);
+const GUIA_AGENTE = readFileSync(new URL('guia-agente.md', PASTA_CONTRATO), 'utf8').trimEnd();
+const FERRAMENTAS_CONTRATO = JSON.parse(
+  readFileSync(new URL('ferramentas.json', PASTA_CONTRATO), 'utf8')
+) as Array<{ name: string; description: string }>;
+
+function descricaoDe(nome: string): string {
+  const ferramenta = FERRAMENTAS_CONTRATO.find((f) => f.name === nome);
+  if (!ferramenta) {
+    throw new Error(`Ferramenta ${nome} ausente em mcp/contrato/ferramentas.json.`);
+  }
+  return ferramenta.description;
+}
 
 const itemSchema = z.object({
   id: z.string(),
@@ -157,7 +158,7 @@ export function criarServidorMcp() {
 
   registrar(
     'entender_lembretes',
-    'Explica como o aplicativo Lembretes funciona, semantica das cores de fita, opcoes de recorrencia e retorna o retrato atual de vencimentos de hoje.',
+    descricaoDe('entender_lembretes'),
     z.strictObject({}),
     z.object({
       guia: z.string(),
@@ -188,7 +189,7 @@ export function criarServidorMcp() {
 
   registrar(
     'resumo_vencimentos_hoje',
-    'Retorna quantos e quais lembretes vencem hoje (incluindo atrasados visiveis), ideal para avisar o usuario das prioridades do dia.',
+    descricaoDe('resumo_vencimentos_hoje'),
     z.strictObject({}),
     z.object({
       totalAtivosVisiveis: z.number(),
@@ -202,7 +203,7 @@ export function criarServidorMcp() {
 
   registrar(
     'listar_lacos',
-    'Lista os lacos do mural com filtros opcionais por visao (ativos, agendados para proximo ciclo, desfeitos ou todos), busca textual (que tambem encontra por tag), tag exata, pasta (nome ou id) ou somente os Sem pasta, canalOrigem ou somente os que vencem hoje. Cada laco vem com pasta: {id, nome} ou null.',
+    descricaoDe('listar_lacos'),
     z.strictObject({
       visao: z.enum(['ativos', 'agendados', 'desfeitos', 'todos']).default('ativos'),
       busca: z.string().optional(),
@@ -280,7 +281,7 @@ export function criarServidorMcp() {
 
   registrar(
     'criar_ou_atualizar_laco',
-    'Cria um novo laco (simples ou recorrente) no mural do Lembretes, opcionalmente ja dentro de uma pasta. Se chaveExterna for informada e ja existir um laco ativo com ela, atualiza o existente sem duplicar (ideal para varreduras recorrentes de demandas ocultas em canais).',
+    descricaoDe('criar_ou_atualizar_laco'),
     z.strictObject({
       titulo: z.string().max(240).optional(),
       modo: z.enum(MODOS).default('texto'),
@@ -348,7 +349,7 @@ export function criarServidorMcp() {
 
   registrar(
     'atualizar_laco',
-    'Edita campos especificos de um laco existente pelo seu id.',
+    descricaoDe('atualizar_laco'),
     z.strictObject({
       id: z.string().min(1),
       titulo: z.string().max(240).optional(),
@@ -373,7 +374,7 @@ export function criarServidorMcp() {
 
   registrar(
     'desfazer_laco',
-    'Marca um laco como concluido. Se o laco tiver recorrencia, esconde hoje e reagenda automaticamente para o proximo ciclo.',
+    descricaoDe('desfazer_laco'),
     z.strictObject({ id: z.string().min(1) }),
     lacoSchema,
     (args) => mcpDesfazerLaco(args.id),
@@ -382,7 +383,7 @@ export function criarServidorMcp() {
 
   registrar(
     'reamarrar_laco',
-    'Traz um laco desfeito (ou agendado para proximo ciclo) de volta para os ativos visiveis de hoje.',
+    descricaoDe('reamarrar_laco'),
     z.strictObject({ id: z.string().min(1) }),
     lacoSchema,
     (args) => mcpReamarrarLaco(args.id),
@@ -391,7 +392,7 @@ export function criarServidorMcp() {
 
   registrar(
     'excluir_laco',
-    'Remove logicamente um laco do mural (mantendo registro na tabela imutavel lacos_historico).',
+    descricaoDe('excluir_laco'),
     z.strictObject({ id: z.string().min(1) }),
     z.object({ excluido: z.boolean() }),
     (args) => mcpExcluirLaco(args.id),
@@ -401,7 +402,7 @@ export function criarServidorMcp() {
   // Tags (cadastro de tags): bloco proprio, so leitura.
   registrar(
     'listar_tags',
-    'Lista as tags que ja existem: as usadas nos lacos e as cadastradas no app sem laco, cada uma com o icone escolhido (id ou null) e quantos lacos ativos a usam. Consulte antes de criar tag nova para reusar a existente.',
+    descricaoDe('listar_tags'),
     z.strictObject({}),
     z.object({
       total: z.number(),
@@ -412,7 +413,7 @@ export function criarServidorMcp() {
 
   registrar(
     'listar_pastas',
-    'Lista as pastas do mural (o lugar de cada laco) na ordem do app, com quantos lacos ativos cada uma tem e quantos estao em Sem pasta. Consulte antes de criar pasta nova ou de mover laco.',
+    descricaoDe('listar_pastas'),
     z.strictObject({}),
     z.object({
       total: z.number(),
@@ -424,7 +425,7 @@ export function criarServidorMcp() {
 
   registrar(
     'criar_pasta',
-    'Cria uma pasta vazia. Nome de 1 a 40 caracteres, sem repetir outra pasta (caixa e acento nao diferenciam: "Casa" e "casa" sao a mesma). Se o nome ja existir, o erro devolve o id da pasta existente para voce usar.',
+    descricaoDe('criar_pasta'),
     z.strictObject({
       nome: z.string().max(200).describe('Nome da pasta, ex.: "Casa", "Trabalho". O servidor tira espacos sobrando.'),
     }),
@@ -435,7 +436,7 @@ export function criarServidorMcp() {
 
   registrar(
     'renomear_pasta',
-    'Troca o nome de uma pasta existente. Os lacos continuam nela. Mesmas regras de nome de criar_pasta; mudar so a caixa da propria pasta e permitido.',
+    descricaoDe('renomear_pasta'),
     z.strictObject({
       pasta: refPasta.describe('Pasta a renomear, pelo nome atual ou id.'),
       novoNome: z.string().max(200).describe('Novo nome, de 1 a 40 caracteres.'),
@@ -447,7 +448,7 @@ export function criarServidorMcp() {
 
   registrar(
     'apagar_pasta',
-    'Apaga uma pasta. Nunca apaga laco: todos os lacos dela voltam para Sem pasta na mesma operacao, e a resposta diz quantos foram. Confirme com o usuario antes quando a pasta tiver lacos.',
+    descricaoDe('apagar_pasta'),
     z.strictObject({
       pasta: refPasta.describe('Pasta a apagar, pelo nome ou id.'),
     }),
@@ -461,7 +462,7 @@ export function criarServidorMcp() {
 
   registrar(
     'mover_laco_para_pasta',
-    'Coloca um laco existente em uma pasta (por nome ou id) ou, com pasta: null, tira de qualquer pasta (Sem pasta). Um laco fica em no maximo uma pasta: mover troca a pasta anterior. mudou: false quando ele ja estava la.',
+    descricaoDe('mover_laco_para_pasta'),
     z.strictObject({
       id: z.string().min(1).describe('Id do laco, como vem em listar_lacos.'),
       pasta: refPasta.nullable().describe('Pasta de destino por nome ou id; null tira o laco da pasta.'),

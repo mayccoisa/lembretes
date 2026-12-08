@@ -17,6 +17,7 @@ interface BarraSuperiorPCProps<O extends string> {
   /** Só onde o atalho flutuante existe. */
   rotuloAtalho?: string;
   aoConfigurarAtalho?: () => void;
+  aoConectarIa?: () => void;
   somAtivo: boolean;
   aoAlternarSom: () => void;
   tema: 'claro' | 'escuro';
@@ -122,6 +123,7 @@ export default function BarraSuperiorPC<O extends string>(p: BarraSuperiorPCProp
                   aoAlternarTema={p.aoAlternarTema}
                   rotuloAtalho={p.rotuloAtalho}
                   aoConfigurarAtalho={p.aoConfigurarAtalho}
+                  aoConectarIa={p.aoConectarIa}
                   rodape={p.itemExtra && <div onClick={() => setMenuAberto(false)}>{p.itemExtra}</div>}
                 />
               </Suspense>

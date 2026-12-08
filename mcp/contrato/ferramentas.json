@@ -1,0 +1,2933 @@
+[
+  {
+    "name": "entender_lembretes",
+    "description": "Explica como o aplicativo Lembretes funciona, semantica das cores de fita, opcoes de recorrencia e retorna o retrato atual de vencimentos de hoje.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "dados": {
+          "type": "object",
+          "properties": {
+            "guia": {
+              "type": "string"
+            },
+            "coresDisponiveis": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "carmim",
+                  "ambar",
+                  "salvia",
+                  "ceu",
+                  "lavanda",
+                  "pessego"
+                ]
+              }
+            },
+            "recorrenciasDisponiveis": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "enum": [
+                  "diaria",
+                  "dias-uteis",
+                  "semanal",
+                  "mensal",
+                  "intervalo-horas",
+                  "intervalo-dias"
+                ]
+              }
+            },
+            "resumoHoje": {
+              "type": "object",
+              "properties": {
+                "totalAtivosVisiveis": {
+                  "type": "number"
+                },
+                "totalAgendadosProximoCiclo": {
+                  "type": "number"
+                },
+                "totalVencendoHoje": {
+                  "type": "number"
+                },
+                "totalJaNoHorarioOuAtrasados": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "totalAtivosVisiveis",
+                "totalAgendadosProximoCiclo",
+                "totalVencendoHoje",
+                "totalJaNoHorarioOuAtrasados"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "guia",
+            "coresDisponiveis",
+            "recorrenciasDisponiveis",
+            "resumoHoje"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "dados"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "resumo_vencimentos_hoje",
+    "description": "Retorna quantos e quais lembretes vencem hoje (incluindo atrasados visiveis), ideal para avisar o usuario das prioridades do dia.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "dados": {
+          "type": "object",
+          "properties": {
+            "totalAtivosVisiveis": {
+              "type": "number"
+            },
+            "totalAgendadosProximoCiclo": {
+              "type": "number"
+            },
+            "totalVencendoHoje": {
+              "type": "number"
+            },
+            "totalJaNoHorarioOuAtrasados": {
+              "type": "number"
+            },
+            "lembretesDeHoje": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "titulo": {
+                    "type": "string"
+                  },
+                  "modo": {
+                    "type": "string",
+                    "enum": [
+                      "texto",
+                      "checklist"
+                    ]
+                  },
+                  "texto": {
+                    "type": "string"
+                  },
+                  "itens": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "texto": {
+                          "type": "string"
+                        },
+                        "concluido": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "texto",
+                        "concluido"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "corFita": {
+                    "type": "string",
+                    "enum": [
+                      "carmim",
+                      "ambar",
+                      "salvia",
+                      "ceu",
+                      "lavanda",
+                      "pessego"
+                    ]
+                  },
+                  "imagemUrl": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "imagemNome": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "fixado": {
+                    "type": "boolean"
+                  },
+                  "ordem": {
+                    "description": "Chave da ordem manual do mural (comparacao simples de texto). Laco novo entra no topo do seu grupo.",
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "tags": {
+                    "description": "Tags do laco, normalizadas: minusculas, sem espaco, ate 24 caracteres, no maximo 5.",
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "lembrarEm": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "notificadoEm": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "recorrencia": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "diaria",
+                          "dias-uteis",
+                          "semanal",
+                          "mensal",
+                          "intervalo-horas",
+                          "intervalo-dias"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "intervaloRecorrencia": {
+                    "type": "number"
+                  },
+                  "ocultoAte": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "chaveExterna": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "canalOrigem": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "estado": {
+                    "type": "string",
+                    "enum": [
+                      "ativo",
+                      "desfeito",
+                      "entrada"
+                    ]
+                  },
+                  "desfeitoEm": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "createdAt": {
+                    "type": "string"
+                  },
+                  "updatedAt": {
+                    "type": "string"
+                  },
+                  "deletedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "syncVersion": {
+                    "type": "number"
+                  },
+                  "pastaId": {
+                    "description": "Id gravado no laco; use o campo pasta, que ja ignora pasta apagada.",
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "pasta": {
+                    "description": "Pasta (lugar) em que o laco esta; null e Sem pasta.",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "nome": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "nome"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "titulo",
+                  "modo",
+                  "texto",
+                  "itens",
+                  "corFita",
+                  "imagemUrl",
+                  "imagemNome",
+                  "fixado",
+                  "ordem",
+                  "tags",
+                  "lembrarEm",
+                  "notificadoEm",
+                  "recorrencia",
+                  "intervaloRecorrencia",
+                  "ocultoAte",
+                  "chaveExterna",
+                  "canalOrigem",
+                  "estado",
+                  "desfeitoEm",
+                  "createdAt",
+                  "updatedAt",
+                  "deletedAt",
+                  "syncVersion",
+                  "pasta"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "totalAtivosVisiveis",
+            "totalAgendadosProximoCiclo",
+            "totalVencendoHoje",
+            "totalJaNoHorarioOuAtrasados",
+            "lembretesDeHoje"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "dados"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "listar_lacos",
+    "description": "Lista os lacos do mural com filtros opcionais por visao (ativos, agendados para proximo ciclo, desfeitos ou todos), busca textual (que tambem encontra por tag), tag exata, pasta (nome ou id) ou somente os Sem pasta, canalOrigem ou somente os que vencem hoje. Cada laco vem com pasta: {id, nome} ou null.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "visao": {
+          "default": "ativos",
+          "type": "string",
+          "enum": [
+            "ativos",
+            "agendados",
+            "desfeitos",
+            "todos"
+          ]
+        },
+        "busca": {
+          "type": "string"
+        },
+        "tag": {
+          "description": "Devolve so os lacos com esta tag (ignora acento e caixa; o # inicial e opcional).",
+          "type": "string"
+        },
+        "pasta": {
+          "description": "Devolve so os lacos desta pasta, por nome (caixa e acento nao diferenciam) ou id. Nao combine com semPasta.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "semPasta": {
+          "description": "true devolve so os lacos que nao estao em nenhuma pasta.",
+          "default": false,
+          "type": "boolean"
+        },
+        "canalOrigem": {
+          "type": "string"
+        },
+        "somenteHoje": {
+          "default": false,
+          "type": "boolean"
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "dados": {
+          "type": "object",
+          "properties": {
+            "total": {
+              "type": "number"
+            },
+            "lacos": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "titulo": {
+                    "type": "string"
+                  },
+                  "modo": {
+                    "type": "string",
+                    "enum": [
+                      "texto",
+                      "checklist"
+                    ]
+                  },
+                  "texto": {
+                    "type": "string"
+                  },
+                  "itens": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "texto": {
+                          "type": "string"
+                        },
+                        "concluido": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "texto",
+                        "concluido"
+                      ],
+                      "additionalProperties": false
+                    }
+                  },
+                  "corFita": {
+                    "type": "string",
+                    "enum": [
+                      "carmim",
+                      "ambar",
+                      "salvia",
+                      "ceu",
+                      "lavanda",
+                      "pessego"
+                    ]
+                  },
+                  "imagemUrl": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "imagemNome": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "fixado": {
+                    "type": "boolean"
+                  },
+                  "ordem": {
+                    "description": "Chave da ordem manual do mural (comparacao simples de texto). Laco novo entra no topo do seu grupo.",
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "tags": {
+                    "description": "Tags do laco, normalizadas: minusculas, sem espaco, ate 24 caracteres, no maximo 5.",
+                    "type": "array",
+                    "items": {
+                      "type": "string"
+                    }
+                  },
+                  "lembrarEm": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "notificadoEm": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "recorrencia": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "diaria",
+                          "dias-uteis",
+                          "semanal",
+                          "mensal",
+                          "intervalo-horas",
+                          "intervalo-dias"
+                        ]
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "intervaloRecorrencia": {
+                    "type": "number"
+                  },
+                  "ocultoAte": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "chaveExterna": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "canalOrigem": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "estado": {
+                    "type": "string",
+                    "enum": [
+                      "ativo",
+                      "desfeito",
+                      "entrada"
+                    ]
+                  },
+                  "desfeitoEm": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "createdAt": {
+                    "type": "string"
+                  },
+                  "updatedAt": {
+                    "type": "string"
+                  },
+                  "deletedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "syncVersion": {
+                    "type": "number"
+                  },
+                  "pastaId": {
+                    "description": "Id gravado no laco; use o campo pasta, que ja ignora pasta apagada.",
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "pasta": {
+                    "description": "Pasta (lugar) em que o laco esta; null e Sem pasta.",
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "nome": {
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "nome"
+                        ],
+                        "additionalProperties": false
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "titulo",
+                  "modo",
+                  "texto",
+                  "itens",
+                  "corFita",
+                  "imagemUrl",
+                  "imagemNome",
+                  "fixado",
+                  "ordem",
+                  "tags",
+                  "lembrarEm",
+                  "notificadoEm",
+                  "recorrencia",
+                  "intervaloRecorrencia",
+                  "ocultoAte",
+                  "chaveExterna",
+                  "canalOrigem",
+                  "estado",
+                  "desfeitoEm",
+                  "createdAt",
+                  "updatedAt",
+                  "deletedAt",
+                  "syncVersion",
+                  "pasta"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "total",
+            "lacos"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "dados"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "criar_ou_atualizar_laco",
+    "description": "Cria um novo laco (simples ou recorrente) no mural do Lembretes, opcionalmente ja dentro de uma pasta. Se chaveExterna for informada e ja existir um laco ativo com ela, atualiza o existente sem duplicar (ideal para varreduras recorrentes de demandas ocultas em canais).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "titulo": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "modo": {
+          "default": "texto",
+          "type": "string",
+          "enum": [
+            "texto",
+            "checklist"
+          ]
+        },
+        "texto": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "itensChecklist": {
+          "maxItems": 80,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "corFita": {
+          "default": "ambar",
+          "type": "string",
+          "enum": [
+            "carmim",
+            "ambar",
+            "salvia",
+            "ceu",
+            "lavanda",
+            "pessego"
+          ]
+        },
+        "fixado": {
+          "default": false,
+          "type": "boolean"
+        },
+        "tags": {
+          "description": "Ate 5 tags de assunto, ex.: [\"mercado\", \"casa\"]. Reuse as que ja existem; o servidor normaliza.",
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "lembrarEm": {
+          "description": "Data e hora ISO 8601 do lembrete, ex.: 2026-11-20T09:00:00-03:00",
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recorrencia": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "diaria",
+                "dias-uteis",
+                "semanal",
+                "mensal",
+                "intervalo-horas",
+                "intervalo-dias"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "intervaloRecorrencia": {
+          "default": 1,
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365
+        },
+        "chaveExterna": {
+          "description": "Identificador unico da demanda no canal para evitar duplicatas",
+          "type": "string",
+          "maxLength": 200
+        },
+        "canalOrigem": {
+          "description": "Nome curto da fonte analisada, ex.: Slack · #produto, Jira, Hub",
+          "type": "string",
+          "maxLength": 120
+        },
+        "pasta": {
+          "description": "Pasta onde o laco fica, por nome ou id; a pasta precisa existir (crie com criar_pasta). null deixa em Sem pasta. Omitido: laco novo fica em Sem pasta e o atualizado por chaveExterna continua onde esta.",
+          "anyOf": [
+            {
+              "description": "Nome da pasta (caixa e acento nao diferenciam) ou o id devolvido por listar_pastas.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "dados": {
+          "type": "object",
+          "properties": {
+            "acao": {
+              "type": "string",
+              "enum": [
+                "criado",
+                "atualizado"
+              ]
+            },
+            "laco": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "titulo": {
+                  "type": "string"
+                },
+                "modo": {
+                  "type": "string",
+                  "enum": [
+                    "texto",
+                    "checklist"
+                  ]
+                },
+                "texto": {
+                  "type": "string"
+                },
+                "itens": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "texto": {
+                        "type": "string"
+                      },
+                      "concluido": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "texto",
+                      "concluido"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "corFita": {
+                  "type": "string",
+                  "enum": [
+                    "carmim",
+                    "ambar",
+                    "salvia",
+                    "ceu",
+                    "lavanda",
+                    "pessego"
+                  ]
+                },
+                "imagemUrl": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "imagemNome": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "fixado": {
+                  "type": "boolean"
+                },
+                "ordem": {
+                  "description": "Chave da ordem manual do mural (comparacao simples de texto). Laco novo entra no topo do seu grupo.",
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "tags": {
+                  "description": "Tags do laco, normalizadas: minusculas, sem espaco, ate 24 caracteres, no maximo 5.",
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "lembrarEm": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "notificadoEm": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "recorrencia": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "diaria",
+                        "dias-uteis",
+                        "semanal",
+                        "mensal",
+                        "intervalo-horas",
+                        "intervalo-dias"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "intervaloRecorrencia": {
+                  "type": "number"
+                },
+                "ocultoAte": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "chaveExterna": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "canalOrigem": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "ativo",
+                    "desfeito",
+                    "entrada"
+                  ]
+                },
+                "desfeitoEm": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "deletedAt": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "syncVersion": {
+                  "type": "number"
+                },
+                "pastaId": {
+                  "description": "Id gravado no laco; use o campo pasta, que ja ignora pasta apagada.",
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "pasta": {
+                  "description": "Pasta (lugar) em que o laco esta; null e Sem pasta.",
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "nome": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "nome"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "titulo",
+                "modo",
+                "texto",
+                "itens",
+                "corFita",
+                "imagemUrl",
+                "imagemNome",
+                "fixado",
+                "ordem",
+                "tags",
+                "lembrarEm",
+                "notificadoEm",
+                "recorrencia",
+                "intervaloRecorrencia",
+                "ocultoAte",
+                "chaveExterna",
+                "canalOrigem",
+                "estado",
+                "desfeitoEm",
+                "createdAt",
+                "updatedAt",
+                "deletedAt",
+                "syncVersion",
+                "pasta"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "acao",
+            "laco"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "dados"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "atualizar_laco",
+    "description": "Edita campos especificos de um laco existente pelo seu id.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        },
+        "titulo": {
+          "type": "string",
+          "maxLength": 240
+        },
+        "texto": {
+          "type": "string",
+          "maxLength": 10000
+        },
+        "corFita": {
+          "type": "string",
+          "enum": [
+            "carmim",
+            "ambar",
+            "salvia",
+            "ceu",
+            "lavanda",
+            "pessego"
+          ]
+        },
+        "fixado": {
+          "type": "boolean"
+        },
+        "tags": {
+          "description": "Substitui a lista inteira de tags do laco; [] tira todas.",
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "lembrarEm": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "recorrencia": {
+          "anyOf": [
+            {
+              "type": "string",
+              "enum": [
+                "diaria",
+                "dias-uteis",
+                "semanal",
+                "mensal",
+                "intervalo-horas",
+                "intervalo-dias"
+              ]
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "intervaloRecorrencia": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 365
+        },
+        "ocultoAte": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        },
+        "canalOrigem": {
+          "anyOf": [
+            {
+              "type": "string"
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "dados": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "titulo": {
+              "type": "string"
+            },
+            "modo": {
+              "type": "string",
+              "enum": [
+                "texto",
+                "checklist"
+              ]
+            },
+            "texto": {
+              "type": "string"
+            },
+            "itens": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "texto": {
+                    "type": "string"
+                  },
+                  "concluido": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "texto",
+                  "concluido"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "corFita": {
+              "type": "string",
+              "enum": [
+                "carmim",
+                "ambar",
+                "salvia",
+                "ceu",
+                "lavanda",
+                "pessego"
+              ]
+            },
+            "imagemUrl": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "imagemNome": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "fixado": {
+              "type": "boolean"
+            },
+            "ordem": {
+              "description": "Chave da ordem manual do mural (comparacao simples de texto). Laco novo entra no topo do seu grupo.",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tags": {
+              "description": "Tags do laco, normalizadas: minusculas, sem espaco, ate 24 caracteres, no maximo 5.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "lembrarEm": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "notificadoEm": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "recorrencia": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "diaria",
+                    "dias-uteis",
+                    "semanal",
+                    "mensal",
+                    "intervalo-horas",
+                    "intervalo-dias"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "intervaloRecorrencia": {
+              "type": "number"
+            },
+            "ocultoAte": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "chaveExterna": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "canalOrigem": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "estado": {
+              "type": "string",
+              "enum": [
+                "ativo",
+                "desfeito",
+                "entrada"
+              ]
+            },
+            "desfeitoEm": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "createdAt": {
+              "type": "string"
+            },
+            "updatedAt": {
+              "type": "string"
+            },
+            "deletedAt": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "syncVersion": {
+              "type": "number"
+            },
+            "pastaId": {
+              "description": "Id gravado no laco; use o campo pasta, que ja ignora pasta apagada.",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "pasta": {
+              "description": "Pasta (lugar) em que o laco esta; null e Sem pasta.",
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "nome": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "nome"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "titulo",
+            "modo",
+            "texto",
+            "itens",
+            "corFita",
+            "imagemUrl",
+            "imagemNome",
+            "fixado",
+            "ordem",
+            "tags",
+            "lembrarEm",
+            "notificadoEm",
+            "recorrencia",
+            "intervaloRecorrencia",
+            "ocultoAte",
+            "chaveExterna",
+            "canalOrigem",
+            "estado",
+            "desfeitoEm",
+            "createdAt",
+            "updatedAt",
+            "deletedAt",
+            "syncVersion",
+            "pasta"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "dados"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "desfazer_laco",
+    "description": "Marca um laco como concluido. Se o laco tiver recorrencia, esconde hoje e reagenda automaticamente para o proximo ciclo.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "dados": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "titulo": {
+              "type": "string"
+            },
+            "modo": {
+              "type": "string",
+              "enum": [
+                "texto",
+                "checklist"
+              ]
+            },
+            "texto": {
+              "type": "string"
+            },
+            "itens": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "texto": {
+                    "type": "string"
+                  },
+                  "concluido": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "texto",
+                  "concluido"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "corFita": {
+              "type": "string",
+              "enum": [
+                "carmim",
+                "ambar",
+                "salvia",
+                "ceu",
+                "lavanda",
+                "pessego"
+              ]
+            },
+            "imagemUrl": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "imagemNome": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "fixado": {
+              "type": "boolean"
+            },
+            "ordem": {
+              "description": "Chave da ordem manual do mural (comparacao simples de texto). Laco novo entra no topo do seu grupo.",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tags": {
+              "description": "Tags do laco, normalizadas: minusculas, sem espaco, ate 24 caracteres, no maximo 5.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "lembrarEm": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "notificadoEm": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "recorrencia": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "diaria",
+                    "dias-uteis",
+                    "semanal",
+                    "mensal",
+                    "intervalo-horas",
+                    "intervalo-dias"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "intervaloRecorrencia": {
+              "type": "number"
+            },
+            "ocultoAte": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "chaveExterna": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "canalOrigem": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "estado": {
+              "type": "string",
+              "enum": [
+                "ativo",
+                "desfeito",
+                "entrada"
+              ]
+            },
+            "desfeitoEm": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "createdAt": {
+              "type": "string"
+            },
+            "updatedAt": {
+              "type": "string"
+            },
+            "deletedAt": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "syncVersion": {
+              "type": "number"
+            },
+            "pastaId": {
+              "description": "Id gravado no laco; use o campo pasta, que ja ignora pasta apagada.",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "pasta": {
+              "description": "Pasta (lugar) em que o laco esta; null e Sem pasta.",
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "nome": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "nome"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "titulo",
+            "modo",
+            "texto",
+            "itens",
+            "corFita",
+            "imagemUrl",
+            "imagemNome",
+            "fixado",
+            "ordem",
+            "tags",
+            "lembrarEm",
+            "notificadoEm",
+            "recorrencia",
+            "intervaloRecorrencia",
+            "ocultoAte",
+            "chaveExterna",
+            "canalOrigem",
+            "estado",
+            "desfeitoEm",
+            "createdAt",
+            "updatedAt",
+            "deletedAt",
+            "syncVersion",
+            "pasta"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "dados"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "reamarrar_laco",
+    "description": "Traz um laco desfeito (ou agendado para proximo ciclo) de volta para os ativos visiveis de hoje.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "dados": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "titulo": {
+              "type": "string"
+            },
+            "modo": {
+              "type": "string",
+              "enum": [
+                "texto",
+                "checklist"
+              ]
+            },
+            "texto": {
+              "type": "string"
+            },
+            "itens": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "texto": {
+                    "type": "string"
+                  },
+                  "concluido": {
+                    "type": "boolean"
+                  }
+                },
+                "required": [
+                  "id",
+                  "texto",
+                  "concluido"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "corFita": {
+              "type": "string",
+              "enum": [
+                "carmim",
+                "ambar",
+                "salvia",
+                "ceu",
+                "lavanda",
+                "pessego"
+              ]
+            },
+            "imagemUrl": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "imagemNome": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "fixado": {
+              "type": "boolean"
+            },
+            "ordem": {
+              "description": "Chave da ordem manual do mural (comparacao simples de texto). Laco novo entra no topo do seu grupo.",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "tags": {
+              "description": "Tags do laco, normalizadas: minusculas, sem espaco, ate 24 caracteres, no maximo 5.",
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            },
+            "lembrarEm": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "notificadoEm": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "recorrencia": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "enum": [
+                    "diaria",
+                    "dias-uteis",
+                    "semanal",
+                    "mensal",
+                    "intervalo-horas",
+                    "intervalo-dias"
+                  ]
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "intervaloRecorrencia": {
+              "type": "number"
+            },
+            "ocultoAte": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "chaveExterna": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "canalOrigem": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "estado": {
+              "type": "string",
+              "enum": [
+                "ativo",
+                "desfeito",
+                "entrada"
+              ]
+            },
+            "desfeitoEm": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "createdAt": {
+              "type": "string"
+            },
+            "updatedAt": {
+              "type": "string"
+            },
+            "deletedAt": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "syncVersion": {
+              "type": "number"
+            },
+            "pastaId": {
+              "description": "Id gravado no laco; use o campo pasta, que ja ignora pasta apagada.",
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "pasta": {
+              "description": "Pasta (lugar) em que o laco esta; null e Sem pasta.",
+              "anyOf": [
+                {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "nome": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "nome"
+                  ],
+                  "additionalProperties": false
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "required": [
+            "id",
+            "titulo",
+            "modo",
+            "texto",
+            "itens",
+            "corFita",
+            "imagemUrl",
+            "imagemNome",
+            "fixado",
+            "ordem",
+            "tags",
+            "lembrarEm",
+            "notificadoEm",
+            "recorrencia",
+            "intervaloRecorrencia",
+            "ocultoAte",
+            "chaveExterna",
+            "canalOrigem",
+            "estado",
+            "desfeitoEm",
+            "createdAt",
+            "updatedAt",
+            "deletedAt",
+            "syncVersion",
+            "pasta"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "dados"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "excluir_laco",
+    "description": "Remove logicamente um laco do mural (mantendo registro na tabela imutavel lacos_historico).",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 1
+        }
+      },
+      "required": [
+        "id"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "dados": {
+          "type": "object",
+          "properties": {
+            "excluido": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "excluido"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "dados"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "listar_tags",
+    "description": "Lista as tags que ja existem: as usadas nos lacos e as cadastradas no app sem laco, cada uma com o icone escolhido (id ou null) e quantos lacos ativos a usam. Consulte antes de criar tag nova para reusar a existente.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "dados": {
+          "type": "object",
+          "properties": {
+            "total": {
+              "type": "number"
+            },
+            "tags": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "nome": {
+                    "type": "string"
+                  },
+                  "icone": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "lacosAtivos": {
+                    "type": "number"
+                  }
+                },
+                "required": [
+                  "nome",
+                  "icone",
+                  "lacosAtivos"
+                ],
+                "additionalProperties": false
+              }
+            }
+          },
+          "required": [
+            "total",
+            "tags"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "dados"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "listar_pastas",
+    "description": "Lista as pastas do mural (o lugar de cada laco) na ordem do app, com quantos lacos ativos cada uma tem e quantos estao em Sem pasta. Consulte antes de criar pasta nova ou de mover laco.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {},
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "dados": {
+          "type": "object",
+          "properties": {
+            "total": {
+              "type": "number"
+            },
+            "pastas": {
+              "type": "array",
+              "items": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "nome": {
+                    "type": "string"
+                  },
+                  "ordem": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "lacosAtivos": {
+                    "description": "Lacos ativos nesta pasta (inclui os agendados para o proximo ciclo).",
+                    "type": "number"
+                  },
+                  "createdAt": {
+                    "type": "string"
+                  },
+                  "updatedAt": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "nome",
+                  "ordem",
+                  "lacosAtivos",
+                  "createdAt",
+                  "updatedAt"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "semPasta": {
+              "type": "object",
+              "properties": {
+                "lacosAtivos": {
+                  "type": "number"
+                }
+              },
+              "required": [
+                "lacosAtivos"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "total",
+            "pastas",
+            "semPasta"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "dados"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": true,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "criar_pasta",
+    "description": "Cria uma pasta vazia. Nome de 1 a 40 caracteres, sem repetir outra pasta (caixa e acento nao diferenciam: \"Casa\" e \"casa\" sao a mesma). Se o nome ja existir, o erro devolve o id da pasta existente para voce usar.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "nome": {
+          "description": "Nome da pasta, ex.: \"Casa\", \"Trabalho\". O servidor tira espacos sobrando.",
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "nome"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "dados": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "nome": {
+              "type": "string"
+            },
+            "ordem": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "lacosAtivos": {
+              "description": "Lacos ativos nesta pasta (inclui os agendados para o proximo ciclo).",
+              "type": "number"
+            },
+            "createdAt": {
+              "type": "string"
+            },
+            "updatedAt": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "nome",
+            "ordem",
+            "lacosAtivos",
+            "createdAt",
+            "updatedAt"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "dados"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "renomear_pasta",
+    "description": "Troca o nome de uma pasta existente. Os lacos continuam nela. Mesmas regras de nome de criar_pasta; mudar so a caixa da propria pasta e permitido.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "pasta": {
+          "description": "Pasta a renomear, pelo nome atual ou id.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        },
+        "novoNome": {
+          "description": "Novo nome, de 1 a 40 caracteres.",
+          "type": "string",
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "pasta",
+        "novoNome"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "dados": {
+          "type": "object",
+          "properties": {
+            "id": {
+              "type": "string"
+            },
+            "nome": {
+              "type": "string"
+            },
+            "ordem": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "lacosAtivos": {
+              "description": "Lacos ativos nesta pasta (inclui os agendados para o proximo ciclo).",
+              "type": "number"
+            },
+            "createdAt": {
+              "type": "string"
+            },
+            "updatedAt": {
+              "type": "string"
+            },
+            "nomeAnterior": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "id",
+            "nome",
+            "ordem",
+            "lacosAtivos",
+            "createdAt",
+            "updatedAt",
+            "nomeAnterior"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "dados"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "apagar_pasta",
+    "description": "Apaga uma pasta. Nunca apaga laco: todos os lacos dela voltam para Sem pasta na mesma operacao, e a resposta diz quantos foram. Confirme com o usuario antes quando a pasta tiver lacos.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "pasta": {
+          "description": "Pasta a apagar, pelo nome ou id.",
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 200
+        }
+      },
+      "required": [
+        "pasta"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "dados": {
+          "type": "object",
+          "properties": {
+            "pastaApagada": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "nome": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "nome"
+              ],
+              "additionalProperties": false
+            },
+            "lacosDevolvidosParaSemPasta": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "pastaApagada",
+            "lacosDevolvidosParaSemPasta"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "dados"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": true,
+      "idempotentHint": false,
+      "openWorldHint": false
+    }
+  },
+  {
+    "name": "mover_laco_para_pasta",
+    "description": "Coloca um laco existente em uma pasta (por nome ou id) ou, com pasta: null, tira de qualquer pasta (Sem pasta). Um laco fica em no maximo uma pasta: mover troca a pasta anterior. mudou: false quando ele ja estava la.",
+    "inputSchema": {
+      "type": "object",
+      "properties": {
+        "id": {
+          "description": "Id do laco, como vem em listar_lacos.",
+          "type": "string",
+          "minLength": 1
+        },
+        "pasta": {
+          "description": "Pasta de destino por nome ou id; null tira o laco da pasta.",
+          "anyOf": [
+            {
+              "description": "Nome da pasta (caixa e acento nao diferenciam) ou o id devolvido por listar_pastas.",
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 200
+            },
+            {
+              "type": "null"
+            }
+          ]
+        }
+      },
+      "required": [
+        "id",
+        "pasta"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    },
+    "outputSchema": {
+      "type": "object",
+      "properties": {
+        "dados": {
+          "type": "object",
+          "properties": {
+            "mudou": {
+              "type": "boolean"
+            },
+            "laco": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string"
+                },
+                "titulo": {
+                  "type": "string"
+                },
+                "modo": {
+                  "type": "string",
+                  "enum": [
+                    "texto",
+                    "checklist"
+                  ]
+                },
+                "texto": {
+                  "type": "string"
+                },
+                "itens": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "texto": {
+                        "type": "string"
+                      },
+                      "concluido": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "texto",
+                      "concluido"
+                    ],
+                    "additionalProperties": false
+                  }
+                },
+                "corFita": {
+                  "type": "string",
+                  "enum": [
+                    "carmim",
+                    "ambar",
+                    "salvia",
+                    "ceu",
+                    "lavanda",
+                    "pessego"
+                  ]
+                },
+                "imagemUrl": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "imagemNome": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "fixado": {
+                  "type": "boolean"
+                },
+                "ordem": {
+                  "description": "Chave da ordem manual do mural (comparacao simples de texto). Laco novo entra no topo do seu grupo.",
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "tags": {
+                  "description": "Tags do laco, normalizadas: minusculas, sem espaco, ate 24 caracteres, no maximo 5.",
+                  "type": "array",
+                  "items": {
+                    "type": "string"
+                  }
+                },
+                "lembrarEm": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "notificadoEm": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "recorrencia": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "diaria",
+                        "dias-uteis",
+                        "semanal",
+                        "mensal",
+                        "intervalo-horas",
+                        "intervalo-dias"
+                      ]
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "intervaloRecorrencia": {
+                  "type": "number"
+                },
+                "ocultoAte": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "chaveExterna": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "canalOrigem": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "estado": {
+                  "type": "string",
+                  "enum": [
+                    "ativo",
+                    "desfeito",
+                    "entrada"
+                  ]
+                },
+                "desfeitoEm": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "createdAt": {
+                  "type": "string"
+                },
+                "updatedAt": {
+                  "type": "string"
+                },
+                "deletedAt": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "syncVersion": {
+                  "type": "number"
+                },
+                "pastaId": {
+                  "description": "Id gravado no laco; use o campo pasta, que ja ignora pasta apagada.",
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "pasta": {
+                  "description": "Pasta (lugar) em que o laco esta; null e Sem pasta.",
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "id": {
+                          "type": "string"
+                        },
+                        "nome": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "id",
+                        "nome"
+                      ],
+                      "additionalProperties": false
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "titulo",
+                "modo",
+                "texto",
+                "itens",
+                "corFita",
+                "imagemUrl",
+                "imagemNome",
+                "fixado",
+                "ordem",
+                "tags",
+                "lembrarEm",
+                "notificadoEm",
+                "recorrencia",
+                "intervaloRecorrencia",
+                "ocultoAte",
+                "chaveExterna",
+                "canalOrigem",
+                "estado",
+                "desfeitoEm",
+                "createdAt",
+                "updatedAt",
+                "deletedAt",
+                "syncVersion",
+                "pasta"
+              ],
+              "additionalProperties": false
+            }
+          },
+          "required": [
+            "mudou",
+            "laco"
+          ],
+          "additionalProperties": false
+        }
+      },
+      "required": [
+        "dados"
+      ],
+      "$schema": "https://json-schema.org/draft/2020-12/schema",
+      "additionalProperties": false
+    },
+    "annotations": {
+      "readOnlyHint": false,
+      "destructiveHint": false,
+      "idempotentHint": true,
+      "openWorldHint": false
+    }
+  }
+]
