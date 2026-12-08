@@ -2,6 +2,12 @@
 
 Todas as mudanças relevantes para quem usa o **Lembretes** ficam registradas aqui.
 
+## [0.15.1] · 2026-12-08
+
+* **Tema na barra:** o botão de tema claro e escuro fica ao lado dos três pontos, a um clique.
+* **Cores mais calmas:** as cores da fita no cartão aberto e no compositor aparecem no tom do próprio cartão, e os botões Checklist, Imagem e Ditar ficaram sem caixa cinza.
+* **Um Excluir só:** no laço aberto, o botão de cima agora remove só a imagem (ícone X), e excluir o laço fica embaixo.
+
 ## [0.15.0] · 2026-12-08
 
 * **Conectar IA:** no menu de três pontos do PC, conecte o Claude Desktop e o Codex em um clique, ou copie o comando do Claude Code. A IA lê e escreve seus laços pelo Lembretes deste PC, com tokens que você copia e revoga quando quiser.

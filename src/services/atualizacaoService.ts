@@ -11,13 +11,10 @@ import { emAmbienteTauri } from './tauriBridge';
 
 const CHAVE_NOVIDADES_LOCAL = 'lembretes:pos-atualizacao:v1';
 
-export const NOTAS_VERSAO_ATUAL = `### Novo na v0.15.0
-* **Conectar IA:** no menu de três pontos do PC, conecte o Claude Desktop e o Codex em um clique, ou copie o comando do Claude Code. A IA lê e escreve seus laços pelo Lembretes deste PC, com tokens que você copia e revoga quando quiser.
-* **Excluir laço:** botão Excluir na edição e no cartão, e seleção de vários laços para excluir ou mover de uma vez.
-* **Rascunhos:** até 10 laços guardados como rascunho, com o áudio junto, para nada se perder ao clicar fora.
-* **Voz em segundo plano:** depois de gravar, a transcrição segue sozinha e você já pode escrever outro laço.
-* **Ordenar e filtrar:** ordem por data de criação e filtro por tag em todas as visões e pastas.
-* **Correção:** no celular, tocar várias vezes em criar não duplica mais o laço.`;
+export const NOTAS_VERSAO_ATUAL = `### Novo na v0.15.1
+* **Tema na barra:** o botão de tema claro e escuro fica ao lado dos três pontos, a um clique.
+* **Cores mais calmas:** as cores da fita no cartão aberto e no compositor aparecem no tom do próprio cartão, e os botões Checklist, Imagem e Ditar ficaram sem caixa cinza.
+* **Um Excluir só:** no laço aberto, o botão de cima agora remove só a imagem (ícone X), e excluir o laço fica embaixo.`;
 
 interface GithubReleasePayload {
   tag_name?: string;
