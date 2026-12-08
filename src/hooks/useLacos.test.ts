@@ -93,3 +93,58 @@ describe('useLacos · laço legado sem pasta', () => {
     localStorage.removeItem('lembretes:lacos:v1');
   });
 });
+
+describe('useLacos · filtro de tag e ordem por data de criação', () => {
+  function lacoCom(id: string, extra: Partial<Laco>): Laco {
+    return { ...laco(id), ...extra };
+  }
+
+  async function lerVisoes(modo: 'manual' | 'recentes', tag: string | null) {
+    const { createElement } = await import('react');
+    const { act } = await import('react');
+    const { createRoot } = await import('react-dom/client');
+    const { useLacos } = await import('./useLacos');
+    let visoes: { desfeitos: string[]; entrada: string[] } = { desfeitos: [], entrada: [] };
+    function Sonda() {
+      const lacos = useLacos('', false, modo, tag);
+      visoes = { desfeitos: lacos.desfeitos.map((l) => l.id), entrada: lacos.entrada.map((l) => l.id) };
+      return null;
+    }
+    vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
+    const area = document.createElement('div');
+    const raiz = createRoot(area);
+    act(() => raiz.render(createElement(Sonda)));
+    act(() => raiz.unmount());
+    vi.unstubAllGlobals();
+    return visoes;
+  }
+
+  beforeEach(async () => {
+    listarLacosMock.mockReset();
+    listarLacosMock.mockResolvedValue([
+      // Criado antes, desfeito depois: as duas ordens discordam de propósito.
+      lacoCom('d-velho', { estado: 'desfeito', tags: ['casa'], createdAt: '2026-11-01T00:00:00.000Z', desfeitoEm: '2026-12-05T00:00:00.000Z' }),
+      lacoCom('d-novo', { estado: 'desfeito', tags: ['casa'], createdAt: '2026-11-20T00:00:00.000Z', desfeitoEm: '2026-12-01T00:00:00.000Z' }),
+      lacoCom('d-trabalho', { estado: 'desfeito', tags: ['trabalho'], createdAt: '2026-11-25T00:00:00.000Z', desfeitoEm: '2026-12-06T00:00:00.000Z' }),
+      lacoCom('e-velho', { estado: 'entrada', tags: ['casa'], createdAt: '2026-11-02T00:00:00.000Z', updatedAt: '2026-12-04T00:00:00.000Z' }),
+      lacoCom('e-novo', { estado: 'entrada', tags: ['casa'], createdAt: '2026-11-22T00:00:00.000Z', updatedAt: '2026-12-02T00:00:00.000Z' }),
+    ]);
+    await recarregarCacheLacos(true);
+  });
+
+  it('a tag ativa filtra também Desfeitos e Entrada', async () => {
+    const visoes = await lerVisoes('manual', 'casa');
+    expect(visoes.desfeitos).not.toContain('d-trabalho');
+    expect(visoes.desfeitos.sort()).toEqual(['d-novo', 'd-velho']);
+    expect((await lerVisoes('manual', 'trabalho')).desfeitos).toEqual(['d-trabalho']);
+  });
+
+  it('Desfeitos e Entrada seguem a data de criação só no modo "Data de criação"', async () => {
+    const criacao = await lerVisoes('recentes', 'casa');
+    expect(criacao.desfeitos).toEqual(['d-novo', 'd-velho']);
+    expect(criacao.entrada).toEqual(['e-novo', 'e-velho']);
+    const manual = await lerVisoes('manual', 'casa');
+    expect(manual.desfeitos).toEqual(['d-velho', 'd-novo']);
+    expect(manual.entrada).toEqual(['e-velho', 'e-novo']);
+  });
+});

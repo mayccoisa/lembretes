@@ -35,7 +35,8 @@ import { useTelaEstreita } from '../../hooks/useTelaEstreita';
 import { SeletorCorFita } from '../ui/SeletorCorFita';
 import { ehArquivoDeAudio } from '../../contracts/transcricao';
 import { TEXTO_PROVISORIO } from '../../contracts/textoACaminho';
-import type { UseTranscricao } from '../../hooks/useTranscricao';
+import type { AudioEmMaos, UseTranscricao } from '../../hooks/useTranscricao';
+import type { Rascunho } from '../../contracts/rascunho';
 // O microfone só aparece com o compositor aberto e a conta logada: fica fora do boot.
 const BotaoMicrofone = lazy(() => import('./MicrofoneCompositor').then((m) => ({ default: m.BotaoMicrofone })));
 const StatusTranscricao = lazy(() => import('./MicrofoneCompositor').then((m) => ({ default: m.StatusTranscricao })));
@@ -48,6 +49,11 @@ import { paraDatetimeLocal } from '../../contracts/laco';
 const EntendiFala = lazy(() => import('./EntendiFala').then((m) => ({ default: m.EntendiFala })));
 // O campo de tags só aparece com o compositor aberto; carrega na primeira abertura.
 const CampoTags = lazy(() => import('../ui/CampoTags').then((m) => ({ default: m.CampoTags })));
+// Rascunhos (chip, lista, player, aviso e a loja em IndexedDB) carregam depois do primeiro paint.
+const comRascunhos = () => import('./RascunhosCompositor');
+const ChipRascunhos = lazy(() => comRascunhos().then((m) => ({ default: m.ChipRascunhos })));
+const AvisoRascunhos = lazy(() => comRascunhos().then((m) => ({ default: m.AvisoRascunhos })));
+const PlayerRascunho = lazy(() => comRascunhos().then((m) => ({ default: m.PlayerRascunho })));
 const carregarFala = () =>
   Promise.all([import('../../contracts/interpretarVoz'), import('../../contracts/achadosFala')]);
 
@@ -62,6 +68,10 @@ interface CompositorLacoProps {
   transcricao?: UseTranscricao;
   /** Tags em uso no mural, sugeridas no campo de tags (T-3). */
   tagsExistentes?: string[];
+  /** Pasta em que o laço novo nasce: vai junto quando o compositor vira rascunho. */
+  pastaAtual?: string | null;
+  /** "Ver" do aviso de rascunho que foi para a Entrada. */
+  aoVerEntrada?: () => void;
 }
 
 function novoIdItem(): string {
@@ -78,6 +88,8 @@ export function CompositorLaco({
   aoLimparRascunho,
   transcricao,
   tagsExistentes = [],
+  pastaAtual = null,
+  aoVerEntrada,
 }: CompositorLacoProps) {
   const [expandido, setExpandido] = useState(gatilhoFocoNovo > 0);
   const [ultimoGatilho, setUltimoGatilho] = useState(gatilhoFocoNovo);
@@ -99,10 +111,23 @@ export function CompositorLaco({
   const [salvando, setSalvando] = useState(false);
   const [tags, setTags] = useState<string[]>([]);
   const [achadosFala, setAchadosFala] = useState<AchadoAplicado[]>([]);
+  // Rascunho reaberto: id para atualizar ou tirar da lista, áudio ainda sem texto e a pasta dele.
+  const [rascunhoId, setRascunhoId] = useState<string | null>(null);
+  const [audioRascunho, setAudioRascunho] = useState<AudioEmMaos | null>(null);
+  const [pastaRascunho, setPastaRascunho] = useState<string | null | undefined>(undefined);
 
   const containerRef = useRef<HTMLDivElement | null>(null);
   const inputArquivoRef = useRef<HTMLInputElement | null>(null);
   const abrindoSeletorArquivoRef = useRef(false);
+  const salvandoRef = useRef(false);
+  const expandidoRef = useRef(expandido);
+  const amarrarAoChegarRef = useRef(false);
+  // O clique fora decide 120 ms depois: precisa do conteúdo e do salvar da renderização mais nova.
+  const estadoAtualRef = useRef<{ temConteudo: boolean; amarrarAntes: boolean; salvar: () => Promise<void> }>({
+    temConteudo: false,
+    amarrarAntes: false,
+    salvar: async () => undefined,
+  });
 
   if (gatilhoFocoNovo !== ultimoGatilho) {
     setUltimoGatilho(gatilhoFocoNovo);
@@ -140,6 +165,7 @@ export function CompositorLaco({
       recorrencia,
       intervaloRecorrencia,
       tags,
+      ...(pastaRascunho !== undefined && { pastaId: pastaRascunho }),
       ...parcial,
     };
   };
@@ -170,6 +196,9 @@ export function CompositorLaco({
     window.requestAnimationFrame(() => {
       const campo = campoTextoRef.current;
       if (!campo) return;
+      // Quem já clicou fora não tem o foco puxado de volta: o clique fora amarra o laço.
+      const ativo = document.activeElement;
+      if (ativo && ativo !== document.body && !containerRef.current?.contains(ativo)) return;
       campo.focus();
       campo.setSelectionRange(campo.value.length, campo.value.length);
     });
@@ -180,6 +209,8 @@ export function CompositorLaco({
     const { campos, aplicados } = aplicarFala(camposFala(), interpretarFala(transcrito, new Date()), novoIdItem);
     aplicarCamposFala(campos);
     if (aplicados.length) setAchadosFala((atuais) => [...atuais, ...aplicados]);
+    // O dono clicou fora antes de o texto chegar: o laço é amarrado assim que o texto entra (regra 6).
+    if (!expandidoRef.current) amarrarAoChegarRef.current = true;
     // O texto pode cair depois do pronto: o cursor acompanha o fim do que chegou.
     cursorNoFim();
   };
@@ -192,7 +223,7 @@ export function CompositorLaco({
 
   useEffect(() => {
     if (!microfone) return;
-    microfone.registrarReceptor(expandido ? (t) => void receberTranscricao(t) : null);
+    microfone.registrarReceptor(expandido ? (t) => receberTranscricao(t) : null);
     return () => microfone.registrarReceptor(null);
   });
 
@@ -212,13 +243,75 @@ export function CompositorLaco({
     setImagemNome(null);
     setTags([]);
     setAchadosFala([]);
+    setRascunhoId(null);
+    setAudioRascunho(null);
+    setPastaRascunho(undefined);
     setExpandido(false);
+  };
+
+  /** Campos para o rascunho: o que está na tela mais a pasta em que ele nasceria. */
+  const camposDoRascunho = () => ({ pastaId: pastaAtual, ...montarRascunho() });
+
+  // "Descartar" com conteúdo vira "Guardar rascunho": grava no IndexedDB e só então limpa (regra 6).
+  const guardarComoRascunho = async () => {
+    const { guardarRascunho } = await comRascunhos();
+    await guardarRascunho({ id: rascunhoId, campos: camposDoRascunho(), audio: audioRascunho });
+    limparFormulario();
+  };
+
+  const abrirRascunho = (r: Rascunho) => {
+    const c = r.campos;
+    setTitulo(c.titulo ?? '');
+    setModo(c.modo ?? 'texto');
+    setTexto(c.texto ?? '');
+    setItens(c.itens?.length ? c.itens : [{ id: novoIdItem(), texto: '', concluido: false }]);
+    setCorFita(c.corFita ?? 'carmim');
+    setFixado(Boolean(c.fixado));
+    setLembrarEm(paraDatetimeLocal(c.lembrarEm ?? null));
+    setRecorrencia(c.recorrencia ?? null);
+    setIntervaloRecorrencia(c.intervaloRecorrencia ?? 1);
+    setMostrarCampoData(Boolean(c.lembrarEm || c.recorrencia));
+    setImagemUrl(c.imagemUrl ?? null);
+    setImagemNome(c.imagemNome ?? null);
+    setTags(c.tags ?? []);
+    setRascunhoId(r.id);
+    setAudioRascunho(r.audio);
+    setPastaRascunho(c.pastaId ?? null);
+    setExpandido(true);
+  };
+
+  // Transcrição (ou envio) com erro: o áudio e o que está escrito viram rascunho para tentar depois.
+  const etapaAtualVoz = microfone?.etapa.etapa;
+  useEffect(() => {
+    const audio = etapaAtualVoz === 'erro' ? microfone?.lerUltimoAudio?.() : null;
+    if (!audio || audio === audioRascunho) return;
+    setAudioRascunho(audio);
+    void comRascunhos()
+      .then((m) => m.guardarRascunho({ id: rascunhoId, campos: camposDoRascunho(), audio }))
+      .then((r) => setRascunhoId(r.id));
+    // Só a passagem para erro importa; o resto é lido da renderização em que ela aconteceu.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [etapaAtualVoz]);
+
+  // Parar e transcrever (item 5): o laço sai sozinho quando o áudio chega à fila; o compositor fica livre já.
+  const pararEmSegundoPlano = () => {
+    const pararEAmarrar = microfone?.pararEAmarrar;
+    if (!pararEAmarrar) return microfone?.parar();
+    const campos = camposDoRascunho();
+    const base = lacoTemConteudoValido(campos) ? campos : { ...campos, modo: 'texto' as const, texto: TEXTO_PROVISORIO };
+    const laco = { ...base, ...extrairTagsDoLaco({ titulo: base.titulo ?? '', texto: base.texto ?? '', tags: base.tags ?? [] }) };
+    void comRascunhos().then((m) =>
+      m.vozEmSegundoPlano({ pararEAmarrar, campos, rascunhoId, audioAnterior: audioRascunho, amarrar: () => aoCriar(laco) }),
+    );
+    limparFormulario();
+    setExpandido(true);
   };
 
   const rascunhoAtual = montarRascunho();
   const previaTags = normalizarListaTags([...extrairHashtags(titulo).tags, ...extrairHashtags(texto).tags]);
   // Com o áudio já na fila, amarrar não espera o texto: ele entra no laço quando chegar.
   const amarrarAntes = Boolean(microfone?.podeAmarrarAntes);
+  const guardaRascunho = Boolean(audioRascunho) || lacoTemConteudoValido(rascunhoAtual);
   const podeSalvar = (amarrarAntes || lacoTemConteudoValido(rascunhoAtual)) && !salvando;
   const etapaVoz = microfone?.etapa.etapa ?? 'parado';
   // Fora de parado e pronto, o painel de voz ocupa o lugar do texto (ETAPAS_PAINEL_VOZ).
@@ -227,6 +320,7 @@ export function CompositorLaco({
   const [realceVoz, setRealceVoz] = useState(false);
   useEffect(() => {
     if (etapaVoz !== 'pronto') return;
+    setAudioRascunho(null);
     setRealceVoz(true);
     cursorNoFim();
     const t = window.setTimeout(() => setRealceVoz(false), 2000);
@@ -234,6 +328,8 @@ export function CompositorLaco({
   }, [etapaVoz]);
 
   const salvarLaco = async () => {
+    // A ref barra o toque repetido que chega antes de a tela redesenhar o botão desabilitado.
+    if (salvandoRef.current) return;
     const valido = lacoTemConteudoValido(rascunhoAtual);
     if ((!valido && !amarrarAntes) || salvando) {
       if (!valido && !amarrarAntes) {
@@ -241,16 +337,33 @@ export function CompositorLaco({
       }
       return;
     }
+    salvandoRef.current = true;
     setSalvando(true);
     try {
       // Hashtags do título e do texto viram tags ao amarrar (T-2).
       const base = valido ? rascunhoAtual : { ...rascunhoAtual, modo: 'texto' as const, texto: TEXTO_PROVISORIO };
       const id = await aoCriar({ ...base, ...extrairTagsDoLaco({ titulo, texto: base.texto ?? '', tags }) });
       if (amarrarAntes && typeof id === 'string') microfone?.entregarAoLaco(id);
+      // Rascunho reaberto e amarrado sai da lista (o áudio sem texto segue para a fila antes).
+      if (rascunhoId) void comRascunhos().then((m) => m.aposAmarrar(rascunhoId, id, audioRascunho));
       limparFormulario();
     } finally {
+      salvandoRef.current = false;
       setSalvando(false);
     }
+  };
+
+  expandidoRef.current = expandido;
+  useEffect(() => {
+    if (!amarrarAoChegarRef.current || !lacoTemConteudoValido(rascunhoAtual)) return;
+    amarrarAoChegarRef.current = false;
+    void salvarLaco();
+  });
+
+  estadoAtualRef.current = {
+    temConteudo: lacoTemConteudoValido(rascunhoAtual),
+    amarrarAntes,
+    salvar: salvarLaco,
   };
 
   const anexarArquivo = async (arquivo: File | undefined) => {
@@ -329,8 +442,10 @@ export function CompositorLaco({
       if (ativoAgora && containerRef.current?.contains(ativoAgora)) {
         return;
       }
-      if (lacoTemConteudoValido(rascunhoAtual)) {
-        void salvarLaco();
+      // Lê o estado da renderização mais recente: o texto da voz pode ter caído depois do clique fora.
+      const atual = estadoAtualRef.current;
+      if (atual.temConteudo || atual.amarrarAntes) {
+        void atual.salvar();
       } else {
         setExpandido(false);
       }
@@ -396,6 +511,9 @@ export function CompositorLaco({
           >
             Amarrar um laço…
           </button>
+          <Suspense fallback={null}>
+            <ChipRascunhos celular={celular} aoAbrir={abrirRascunho} />
+          </Suspense>
           <div className="flex items-center gap-1">
             <Botao
               variante="fantasma"
@@ -498,7 +616,7 @@ export function CompositorLaco({
                   etapa={microfone.etapa}
                   nivel={microfone.nivel}
                   celular={celular}
-                  aoParar={microfone.parar}
+                  aoParar={pararEmSegundoPlano}
                   aoTentarDeNovo={microfone.tentarDeNovo}
                   aoDispensar={microfone.cancelar}
                   cota={microfone.cota}
@@ -596,6 +714,15 @@ export function CompositorLaco({
                   <span>Adicionar item</span>
                 </Botao>
               </div>
+            )}
+
+            {audioRascunho && !vozNoCampo && (
+              <Suspense fallback={null}>
+                <PlayerRascunho
+                  audio={audioRascunho}
+                  aoTranscrever={microfone?.transcreverAudio && (() => microfone.transcreverAudio?.(audioRascunho))}
+                />
+              </Suspense>
             )}
 
             {achadosFala.length > 0 && (
@@ -772,8 +899,11 @@ export function CompositorLaco({
 
               <div className="flex flex-wrap items-center gap-1.5">
                 {/* No erro da voz, Descartar larga só o áudio e devolve o campo de texto. */}
-                <Botao variante="fantasma" onClick={etapaVoz === 'erro' && microfone ? microfone.dispensar : limparFormulario}>
-                  Descartar
+                <Botao
+                  variante="fantasma"
+                  onClick={etapaVoz === 'erro' && microfone ? microfone.dispensar : guardaRascunho ? () => void guardarComoRascunho() : limparFormulario}
+                >
+                  {etapaVoz !== 'erro' && guardaRascunho ? 'Guardar rascunho' : 'Descartar'}
                 </Botao>
                 <Botao variante="primario" disabled={!podeSalvar} onClick={() => void salvarLaco()}>
                   Amarrar laço
@@ -788,6 +918,9 @@ export function CompositorLaco({
           </div>
         </div>
       )}
+      <Suspense fallback={null}>
+        <AvisoRascunhos aoVer={aoVerEntrada} />
+      </Suspense>
     </div>
   );
 }

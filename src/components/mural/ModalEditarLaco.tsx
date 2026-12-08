@@ -20,6 +20,7 @@ import {
   type RecorrenciaLaco,
 } from '../../contracts/laco';
 import { Botao } from '../ui/Botao';
+import { BotaoExcluirConfirmando } from './BotaoExcluirConfirmando';
 import { SeletorCorFita } from '../ui/SeletorCorFita';
 import { Seletor } from '../ui/Seletor';
 import type { Pasta } from '../../contracts/pastas';
@@ -40,6 +41,8 @@ interface ModalEditarLacoProps {
   aoSalvar: (input: AtualizarLacoInput) => Promise<void>;
   aoImportarImagem: (arquivo: File) => Promise<{ url: string; nome: string }>;
   aoFechar: () => void;
+  /** Exclui o laço e fecha o modal sem salvar. */
+  aoExcluir?: () => Promise<void>;
   /** Microfone do mural (A-4). Com o modal aberto, o texto transcrito vem para cá. */
   transcricao?: UseTranscricao;
   /** Tags em uso no mural, sugeridas no campo de tags (T-3). */
@@ -59,6 +62,7 @@ export function ModalEditarLaco({
   aoSalvar,
   aoImportarImagem,
   aoFechar,
+  aoExcluir,
   transcricao,
   tagsExistentes = [],
   pastas,
@@ -443,6 +447,7 @@ export function ModalEditarLaco({
             </div>
 
             <div className="flex items-center gap-1.5">
+              {aoExcluir && <BotaoExcluirConfirmando comRotulo aoExcluir={aoExcluir} />}
               <Botao variante="fantasma" onClick={aoFechar}>
                 Descartar
               </Botao>

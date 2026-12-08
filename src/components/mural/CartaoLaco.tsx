@@ -24,6 +24,10 @@ import { Insignia } from '../ui/Insignia';
 import { IconeDaTag } from '../tags/IconeDaTag';
 
 const MoverParaPasta = lazy(() => import('./MoverParaPasta'));
+// Lixeira do cartão ativo: fora do boot (o mural abre sem ela e ela chega logo depois).
+const BotaoExcluirConfirmando = lazy(() =>
+  import('./BotaoExcluirConfirmando').then((m) => ({ default: m.BotaoExcluirConfirmando })),
+);
 const AvisoTextoACaminho = lazy(() => import('./AvisoTextoACaminho').then((m) => ({ default: m.AvisoTextoACaminho })));
 
 interface CartaoLacoProps {
@@ -278,6 +282,13 @@ export function CartaoLaco({
               >
                 <Pin aria-hidden="true" className="h-3.5 w-3.5" fill={laco.fixado ? 'currentColor' : 'none'} />
               </Botao>
+              <Suspense fallback={<span aria-hidden="true" className="w-8 celular:w-11" />}>
+                <BotaoExcluirConfirmando
+                  aoExcluir={() => aoExcluir(laco.id)}
+                  style={{ color: `var(--fita-${laco.corFita}-no)` }}
+                  className="opacity-0 group-hover:opacity-100 focus-visible:opacity-100 celular:opacity-100 celular:hover:bg-transparent"
+                />
+              </Suspense>
             </>
           ) : laco.estado === 'entrada' ? (
             <>

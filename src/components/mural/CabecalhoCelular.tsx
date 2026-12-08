@@ -135,6 +135,9 @@ export default function CabecalhoCelular<T extends string, O extends string>(p: 
                   modoOrdem={p.modoOrdem}
                   opcoesOrdem={p.opcoesOrdem}
                   aoMudarOrdem={p.aoMudarOrdem as (modo: string) => void}
+                  tags={p.tags}
+                  tagAtiva={p.tagAtiva}
+                  aoEscolherTag={p.aoEscolherTag}
                   somAtivo={p.somAtivo}
                   tema={p.tema}
                   fechar={fecharMenu}

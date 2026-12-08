@@ -63,7 +63,9 @@ describe('tags no CompositorLaco', () => {
       ),
     );
     const receptor = vi.mocked(t.registrarReceptor).mock.calls.map((c) => c[0]).find(Boolean);
-    act(() => receptor?.('comprar pão tag mercado'));
+    act(() => {
+      void receptor?.('comprar pão tag mercado');
+    });
     await vi.waitFor(() => expect(salvar).toHaveBeenLastCalledWith(expect.objectContaining({ tags: ['mercado'] })));
     const desfazer = await vi.waitFor(() => {
       const b = caixa.querySelector('[aria-label="Desfazer #mercado"]') as HTMLButtonElement | null;

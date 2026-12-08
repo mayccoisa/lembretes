@@ -1,6 +1,8 @@
 import type { ReactNode } from 'react';
-import { Check, FolderCog, Moon, Plug, SlidersHorizontal, Sun, Tags, Volume2, VolumeX } from 'lucide-react';
+import { Check, FolderCog, Moon, Plug, SlidersHorizontal, Sun, Tags, Volume2, VolumeX, X } from 'lucide-react';
+import { mesmaTag } from '../../contracts/tags';
 import type { OpcaoAba } from '../ui/AlternadorAba';
+import { MarcaDaTag } from './BotaoTag';
 
 interface MenuOpcoesMuralProps<O extends string> {
   /** PC: itens de 32px. Celular: itens de 48px na régua de toque. */
@@ -10,6 +12,10 @@ interface MenuOpcoesMuralProps<O extends string> {
   modoOrdem?: O;
   opcoesOrdem?: ReadonlyArray<OpcaoAba<O>>;
   aoMudarOrdem?: (modo: O) => void;
+  /** Só no celular: no PC o filtro mora no botão Tag da barra. O mesmo estado da lateral. */
+  tags?: string[];
+  tagAtiva?: string | null;
+  aoEscolherTag?: (tag: string | null) => void;
   somAtivo: boolean;
   tema: 'claro' | 'escuro';
   /** Fecha o menu e então roda a ação. */
@@ -40,7 +46,7 @@ export default function MenuOpcoesMural<O extends string>(p: MenuOpcoesMuralProp
       id={p.id}
       role="group"
       aria-label="Opções do mural"
-      className={`absolute z-50 flex flex-col gap-1 rounded-xl border border-border-subtle bg-elevated p-2 shadow-[var(--shadow-elevated)] ${p.celular ? 'right-1 top-12 w-72' : 'right-0 top-10 w-64'}`}
+      className={`absolute z-50 flex flex-col gap-1 rounded-xl border border-border-subtle bg-elevated p-2 shadow-[var(--shadow-elevated)] ${p.celular ? 'right-1 top-12 max-h-[80dvh] w-72 overflow-y-auto' : 'right-0 top-10 w-64'}`}
     >
       {p.aoGerenciarPastas && (
         <button type="button" className={item} onClick={() => p.fechar(p.aoGerenciarPastas)}>
@@ -66,6 +72,28 @@ export default function MenuOpcoesMural<O extends string>(p: MenuOpcoesMuralProp
               </button>
             );
           })}
+        </div>
+      )}
+      {p.tags && p.tags.length > 0 && p.aoEscolherTag && (
+        <div role="radiogroup" aria-labelledby={`${p.id}-tag`} className="flex flex-col gap-1 border-b border-border-subtle pb-1">
+          <p id={`${p.id}-tag`} className="px-3 pt-1 text-xs font-medium text-ink-muted">Tag</p>
+          {p.tags.map((tag) => {
+            const marcada = p.tagAtiva != null && mesmaTag(p.tagAtiva, tag);
+            return (
+              <button key={tag} type="button" role="radio" aria-checked={marcada}
+                className={`${item} ${marcada ? 'bg-brand-soft font-medium text-brand-hover' : ''}`}
+                onClick={() => p.fechar(() => p.aoEscolherTag?.(marcada ? null : tag))}>
+                <MarcaDaTag nome={tag} grande={p.celular} />
+                <span className="min-w-0 flex-1 truncate">#{tag}</span>
+                {marcada && <Check aria-hidden="true" className={icone} />}
+              </button>
+            );
+          })}
+          {p.tagAtiva != null && (
+            <button type="button" className={item} onClick={() => p.fechar(() => p.aoEscolherTag?.(null))}>
+              <X aria-hidden="true" className={icone} /> Limpar filtro de tag
+            </button>
+          )}
         </div>
       )}
       {p.aoConfigurarAtalho && (

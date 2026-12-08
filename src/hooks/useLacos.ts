@@ -123,12 +123,17 @@ export async function recarregarCacheLacos(forcar = false): Promise<void> {
   };
   emitir();
 
-  await dispararResumoDiarioSeNecessario(lista, false);
-  const notificou = await verificarNotificacoesPendentes(lista);
-  if (notificou) {
-    const atualizados = await listarLacos();
-    cache = { ...cache, lacos: atualizados, atualizadoEmMs: Date.now() };
-    emitir();
+  // Notificação é efeito colateral da leitura: falhar nela não invalida a lista já publicada.
+  try {
+    await dispararResumoDiarioSeNecessario(lista, false);
+    const notificou = await verificarNotificacoesPendentes(lista);
+    if (notificou) {
+      const atualizados = await listarLacos();
+      cache = { ...cache, lacos: atualizados, atualizadoEmMs: Date.now() };
+      emitir();
+    }
+  } catch (erro) {
+    console.warn('Falha ao notificar os laços do dia', erro);
   }
 }
 
@@ -198,10 +203,10 @@ export function useLacos(
   const ativos = ordenarLacos(posFiltroHoje, 'ativo', agoraMs, modoOrdem);
   const ativosFixados = ativos.filter((l) => l.fixado);
   const ativosOutros = ativos.filter((l) => !l.fixado);
-  const agendados = listarAgendadosRecorrentes(baseFiltrada, agoraMs);
-  const desfeitos = ordenarLacos(baseFiltrada, 'desfeito', agoraMs);
+  const agendados = listarAgendadosRecorrentes(baseFiltrada, agoraMs, modoOrdem);
+  const desfeitos = ordenarLacos(baseFiltrada, 'desfeito', agoraMs, modoOrdem);
   // Entrada: capturas do celular esperando triagem; fora de notificação, resumo e widget.
-  const entrada = ordenarLacos(baseFiltrada, 'entrada', agoraMs);
+  const entrada = ordenarLacos(baseFiltrada, 'entrada', agoraMs, modoOrdem);
   const totalEntrada = ordenarLacos(estado.lacos, 'entrada', agoraMs).length;
 
   const todosAtivosVisiveis = ordenarLacos(estado.lacos, 'ativo', agoraMs);
@@ -219,7 +224,17 @@ export function useLacos(
     limparRascunhoCompositor();
     const ordem = input.ordem ?? chaveTopoDoGrupo(cache.lacos, input.fixado ?? false);
     const novo = await criarLaco({ ...input, ordem }, somAtivo);
-    await recarregarCacheLacos(true);
+    // O laço já está gravado: falha na recarga não pode voltar como erro de criação,
+    // senão o compositor fica aberto e o toque seguinte grava uma cópia.
+    try {
+      await recarregarCacheLacos(true);
+    } catch (erro) {
+      console.warn('Laço gravado, mas a recarga do mural falhou', erro);
+    }
+    if (!cache.lacos.some((l) => l.id === novo.id)) {
+      cache = { ...cache, lacos: [novo, ...cache.lacos] };
+      emitir();
+    }
     return novo;
   };
 
@@ -307,6 +322,19 @@ export function useLacos(
     await recarregarCacheLacos(true);
   };
 
+  /** Lote do modo seleção: grava cada laço e recarrega o mural uma vez só no fim, mesmo se um falhar. */
+  const emLote = async (ids: readonly string[], gravar: (id: string) => Promise<unknown>) => {
+    try {
+      for (const id of ids) await gravar(id);
+    } finally {
+      await recarregarCacheLacos(true);
+    }
+  };
+  const excluirVarios = (ids: readonly string[]) => emLote(ids, excluirLaco);
+  /** pastaId null é "Sem pasta"; é a mesma gravação do mover de um laço só. */
+  const moverVariosParaPasta = (ids: readonly string[], pastaId: string | null) =>
+    emLote(ids, (id) => atualizarLaco({ id, pastaId }));
+
   const enviarNotificacaoResumoHoje = async () => {
     await dispararResumoDiarioSeNecessario(estado.lacos, true);
   };
@@ -357,6 +385,8 @@ export function useLacos(
     reamarrar,
     trazerAgendadoParaHoje,
     excluir,
+    excluirVarios,
+    moverVariosParaPasta,
     enviarNotificacaoResumoHoje,
     importarImagem: lerArquivoImagem,
     dispensarAvisoDesfeito,

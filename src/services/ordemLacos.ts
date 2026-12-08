@@ -1,12 +1,16 @@
 import type { Laco } from '../contracts/laco';
 import { compararOrdem, gerarChaveEntre, gerarChavesEspacadas } from '../contracts/ordem';
 
-/** Modo de ordenação do mural (decisão O-5). Desfeitos ignoram o modo (O-9). */
+/**
+ * Modo de ordenação do mural (decisão O-5). O-9: Desfeitos, Entrada e agendados seguem a ordem
+ * própria (conclusão, chegada, próxima data), exceto em "Data de criação", que vale para todas as
+ * visões e pastas. O id `recentes` fica para não quebrar a preferência salva.
+ */
 export type ModoOrdem = 'manual' | 'recentes' | 'data';
 
 export const OPCOES_MODO_ORDEM: ReadonlyArray<{ id: ModoOrdem; rotulo: string }> = [
   { id: 'manual', rotulo: 'Minha ordem' },
-  { id: 'recentes', rotulo: 'Mais recentes' },
+  { id: 'recentes', rotulo: 'Data de criação' },
   { id: 'data', rotulo: 'Data do lembrete' },
 ];
 
