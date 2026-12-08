@@ -2,6 +2,15 @@
 
 Todas as mudanças relevantes para quem usa o **Lembretes** ficam registradas aqui.
 
+## [0.15.0] · 2026-12-08
+
+* **Conectar IA:** no menu de três pontos do PC, conecte o Claude Desktop e o Codex em um clique, ou copie o comando do Claude Code. A IA lê e escreve seus laços pelo Lembretes deste PC, com tokens que você copia e revoga quando quiser.
+* **Excluir laço:** botão Excluir na edição e no cartão, e seleção de vários laços para excluir ou mover de uma vez.
+* **Rascunhos:** até 10 laços guardados como rascunho, com o áudio junto, para nada se perder ao clicar fora.
+* **Voz em segundo plano:** depois de gravar, a transcrição segue sozinha e você já pode escrever outro laço.
+* **Ordenar e filtrar:** ordem por data de criação e filtro por tag em todas as visões e pastas.
+* **Correção:** no celular, tocar várias vezes em criar não duplica mais o laço.
+
 ## [0.14.0] · 2026-12-07
 
 ### Novo

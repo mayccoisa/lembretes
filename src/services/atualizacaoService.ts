@@ -11,10 +11,13 @@ import { emAmbienteTauri } from './tauriBridge';
 
 const CHAVE_NOVIDADES_LOCAL = 'lembretes:pos-atualizacao:v1';
 
-export const NOTAS_VERSAO_ATUAL = `### Novo na v0.14.0
-* **Página de tags:** crie tags, escolha um ícone para cada uma, renomeie e apague. O ícone aparece nos filtros e no cartão.
-* **Ordenar na barra:** o botão Ordenar fica ao lado da busca, com a ordem atual à vista.
-* **Conta numa linha só:** o pé da lateral mostra a conta e um ícone de sincronização.`;
+export const NOTAS_VERSAO_ATUAL = `### Novo na v0.15.0
+* **Conectar IA:** no menu de três pontos do PC, conecte o Claude Desktop e o Codex em um clique, ou copie o comando do Claude Code. A IA lê e escreve seus laços pelo Lembretes deste PC, com tokens que você copia e revoga quando quiser.
+* **Excluir laço:** botão Excluir na edição e no cartão, e seleção de vários laços para excluir ou mover de uma vez.
+* **Rascunhos:** até 10 laços guardados como rascunho, com o áudio junto, para nada se perder ao clicar fora.
+* **Voz em segundo plano:** depois de gravar, a transcrição segue sozinha e você já pode escrever outro laço.
+* **Ordenar e filtrar:** ordem por data de criação e filtro por tag em todas as visões e pastas.
+* **Correção:** no celular, tocar várias vezes em criar não duplica mais o laço.`;
 
 interface GithubReleasePayload {
   tag_name?: string;
