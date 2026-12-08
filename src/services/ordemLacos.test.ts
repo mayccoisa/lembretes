@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Laco } from '../contracts/laco';
-import { ordenarLacos } from './lacosService';
+import { listarAgendadosRecorrentes, ordenarLacos } from './lacosService';
 import {
   calcularMovimento,
   calcularMovimentoUmaPosicao,
@@ -37,7 +37,7 @@ describe('ordenarLacos nos três modos', () => {
     expect(ids(ordenarLacos(base, 'ativo', Date.now(), 'manual'))).toEqual(['f', 'b', 'a', 'c']);
   });
 
-  it('Mais recentes segue a data de criação', () => {
+  it('Data de criação segue a data de criação', () => {
     expect(ids(ordenarLacos(base, 'ativo', Date.now(), 'recentes'))).toEqual(['f', 'a', 'c', 'b']);
   });
 
@@ -136,5 +136,38 @@ describe('regra de mover', () => {
   it('cartão novo e cartão recém fixado vão para o topo do grupo', () => {
     expect(chaveTopoDoGrupo(lista, false) < 'G').toBe(true);
     expect(chaveTopoDoGrupo(lista, true, 'f1') < 'V').toBe(true);
+  });
+});
+
+describe('Data de criação vale para Desfeitos, Entrada e agendados (O-9)', () => {
+  const desfeitos = [
+    laco('criado-antes', { estado: 'desfeito', createdAt: '2026-11-01T00:00:00.000Z', desfeitoEm: '2026-11-30T00:00:00.000Z' }),
+    laco('criado-depois', { estado: 'desfeito', createdAt: '2026-11-10T00:00:00.000Z', desfeitoEm: '2026-11-15T00:00:00.000Z' }),
+  ];
+  const entrada = [
+    laco('chegou-antes', { estado: 'entrada', createdAt: '2026-11-01T00:00:00.000Z', updatedAt: '2026-11-30T00:00:00.000Z' }),
+    laco('chegou-depois', { estado: 'entrada', createdAt: '2026-11-10T00:00:00.000Z', updatedAt: '2026-11-15T00:00:00.000Z' }),
+  ];
+
+  it('no modo recentes, a mais nova criada vem primeiro', () => {
+    expect(ids(ordenarLacos(desfeitos, 'desfeito', Date.now(), 'recentes'))).toEqual(['criado-depois', 'criado-antes']);
+    expect(ids(ordenarLacos(entrada, 'entrada', Date.now(), 'recentes'))).toEqual(['chegou-depois', 'chegou-antes']);
+  });
+
+  it('nos outros modos, continuam pela conclusão ou pela última mudança', () => {
+    for (const modo of ['manual', 'data'] as const) {
+      expect(ids(ordenarLacos(desfeitos, 'desfeito', Date.now(), modo))).toEqual(['criado-antes', 'criado-depois']);
+      expect(ids(ordenarLacos(entrada, 'entrada', Date.now(), modo))).toEqual(['chegou-antes', 'chegou-depois']);
+    }
+  });
+
+  it('agendados seguem a próxima data, exceto em Data de criação', () => {
+    const futuro = Date.now() + 86_400_000;
+    const agendados = [
+      laco('cedo', { ocultoAte: new Date(futuro).toISOString(), lembrarEm: new Date(futuro).toISOString(), createdAt: '2026-11-01T00:00:00.000Z' }),
+      laco('tarde', { ocultoAte: new Date(futuro + 3_600_000).toISOString(), lembrarEm: new Date(futuro + 3_600_000).toISOString(), createdAt: '2026-11-10T00:00:00.000Z' }),
+    ];
+    expect(ids(listarAgendadosRecorrentes(agendados))).toEqual(['cedo', 'tarde']);
+    expect(ids(listarAgendadosRecorrentes(agendados, Date.now(), 'recentes'))).toEqual(['tarde', 'cedo']);
   });
 });

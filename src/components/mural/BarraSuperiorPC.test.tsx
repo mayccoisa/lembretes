@@ -7,7 +7,7 @@ import MenuOpcoesMural from './MenuOpcoesMural';
 type Modo = 'manual' | 'recentes' | 'data';
 const OPCOES = [
   { id: 'manual', rotulo: 'Minha ordem' },
-  { id: 'recentes', rotulo: 'Mais recentes' },
+  { id: 'recentes', rotulo: 'Data de criação' },
   { id: 'data', rotulo: 'Data do lembrete' },
 ] as const;
 
@@ -62,7 +62,7 @@ describe('botão Ordenar da barra do PC', () => {
   it('abre a lista com as três ordens e o check só na escolhida', () => {
     act(() => gatilho().click());
     expect(lista()?.getAttribute('aria-label')).toBe('Ordem dos laços');
-    expect(opcoes().map((o) => o.textContent)).toEqual(['Minha ordem', 'Mais recentes', 'Data do lembrete']);
+    expect(opcoes().map((o) => o.textContent)).toEqual(['Minha ordem', 'Data de criação', 'Data do lembrete']);
     expect(opcoes().map((o) => o.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false']);
     expect(opcoes()[0].querySelector('svg')).not.toBeNull();
     expect(opcoes()[1].querySelector('svg')).toBeNull();
@@ -74,7 +74,7 @@ describe('botão Ordenar da barra do PC', () => {
     act(() => opcoes()[1].click());
     expect(aoMudarOrdem).toHaveBeenCalledWith('recentes');
     expect(lista()).toBeNull();
-    expect(gatilho().textContent).toContain('Mais recentes');
+    expect(gatilho().textContent).toContain('Data de criação');
     expect(document.activeElement).toBe(gatilho());
   });
 

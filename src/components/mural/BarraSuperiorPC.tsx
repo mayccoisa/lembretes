@@ -3,6 +3,7 @@ import { ArrowDownUp, BellRing, ChevronDown, Menu, MoreVertical, Search, X } fro
 import type { OpcaoAba } from '../ui/AlternadorAba';
 import { Botao } from '../ui/Botao';
 import { CampoTexto } from '../ui/CampoTexto';
+import type { BotaoOrdenarProps } from './BotaoOrdenar';
 
 interface BarraSuperiorPCProps<O extends string> {
   busca: string;
@@ -14,6 +15,10 @@ interface BarraSuperiorPCProps<O extends string> {
   modoOrdem: O;
   opcoesOrdem: readonly OpcaoAba<O>[];
   aoMudarOrdem: (modo: O) => void;
+  /** Botão Tag ao lado do Ordenar: o mesmo filtro da lateral. Sem tags em uso, não aparece. */
+  tags?: string[];
+  tagAtiva?: string | null;
+  aoEscolherTag?: (tag: string | null) => void;
   /** Só onde o atalho flutuante existe. */
   rotuloAtalho?: string;
   aoConfigurarAtalho?: () => void;
@@ -26,6 +31,7 @@ interface BarraSuperiorPCProps<O extends string> {
 }
 
 const MenuOpcoesMural = lazy(() => import('./MenuOpcoesMural'));
+// Traz junto o botão Tag (mesmo pedaço sob demanda, para não pesar no boot).
 const BotaoOrdenar = lazy(() => import('./BotaoOrdenar'));
 
 /** Desenho igual ao gatilho do Seletor enquanto o BotaoOrdenar carrega, para a barra não pular. */
@@ -39,7 +45,7 @@ function GatilhoOrdenarProvisorio({ rotulo }: { rotulo: string }) {
   );
 }
 
-/** Barra de 60px do mural no PC: busca e o botão Ordenar à esquerda; "para hoje" e o menu de opções à direita. */
+/** Barra de 60px do mural no PC: busca e os botões Ordenar e Tag à esquerda; "para hoje" e o menu de opções à direita. */
 export default function BarraSuperiorPC<O extends string>(p: BarraSuperiorPCProps<O>) {
   const [menuAberto, setMenuAberto] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
@@ -84,7 +90,7 @@ export default function BarraSuperiorPC<O extends string>(p: BarraSuperiorPCProp
         />
       </div>
       <Suspense fallback={<GatilhoOrdenarProvisorio rotulo={p.opcoesOrdem.find((opcao) => opcao.id === p.modoOrdem)?.rotulo ?? 'Ordenar'} />}>
-        <BotaoOrdenar modoOrdem={p.modoOrdem} opcoesOrdem={p.opcoesOrdem} aoMudarOrdem={p.aoMudarOrdem as (modo: string) => void} />
+        <BotaoOrdenar {...(p as unknown as BotaoOrdenarProps<string>)} />
       </Suspense>
       <div className="ms-auto flex items-center gap-2">
         {p.totalHoje > 0 && (

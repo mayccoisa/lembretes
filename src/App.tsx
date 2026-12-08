@@ -1,4 +1,5 @@
 import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 'react';
+import { contarVisao } from './contracts/contagemVisao';
 import { assinarPedidoVisaoHoje, pedirVisaoHoje } from './services/lacosService';
 import {
   CalendarClock,
@@ -56,6 +57,8 @@ const OuvinteTextoACaminho = lazy(() => import('./components/mural/OuvinteTextoA
 const BarraDesfazerToast = lazy(() => import('./components/mural/BarraDesfazerToast').then((m) => ({ default: m.BarraDesfazerToast })));
 const DedoFlutuanteWidget = lazy(() => import('./components/widget/DedoFlutuanteWidget').then((m) => ({ default: m.DedoFlutuanteWidget })));
 const PaginaTags = lazy(() => import('./components/tags/PaginaTags'));
+// Modo seleção: a barra só existe depois do primeiro uso, fora do boot.
+const BarraSelecao = lazy(() => import('./components/mural/BarraSelecao'));
 const ListaEntrada = lazy(() => import('./components/mural/ListaEntrada'));
 const FluxoConta = lazy(() => import('./components/conta/FluxoConta'));
 const contaDisponivel = Boolean(import.meta.env.VITE_FIREBASE_PROJECT_ID && import.meta.env.VITE_FIREBASE_API_KEY)
@@ -105,6 +108,8 @@ export function App() {
   const [gerenciarPastasAberto, setGerenciarPastasAberto] = useState(false);
   const [tela, setTela] = useState<'mural' | 'tags'>('mural');
   const cadastroTags = useCadastroTags();
+  // Modo seleção (excluir e mover vários): null é desligado.
+  const [selecao, setSelecao] = useState<ReadonlySet<string> | null>(null);
   // A Entrada mostra tudo o que chegou: o filtro de pasta vale para as outras abas.
   const filtroPastaAplicado = aba === 'entrada' ? FILTRO_TODAS : pastas.filtroPasta;
   const filtroPastaAtivo = filtroPastaAplicado.tipo !== 'todas';
@@ -201,6 +206,20 @@ export function App() {
     );
   }
 
+  const selecionando = selecao !== null;
+  const barraSelecao = selecionando ? (
+    <Suspense fallback={null}>
+      <BarraSelecao
+        visao={`${aba}|${JSON.stringify(pastas.filtroPasta)}|${tagAtiva}|${somenteHoje}`}
+        selecao={selecao}
+        lacos={lacos}
+        celular={celular}
+        pastas={pastas.pastas}
+        aoSair={() => setSelecao(null)}
+      />
+    </Suspense>
+  ) : null;
+
   const temAtivosNaVisao =
     lacos.ativosFixados.length > 0 || lacos.ativosOutros.length > 0;
 
@@ -225,10 +244,7 @@ export function App() {
       ? somenteHoje ? 'Hoje' : 'Todos os laços'
       : (opcoesAba.find((o) => o.id === aba)?.rotulo ?? '');
   const tituloVisao = filtroPastaAtivo ? `${nomeVisao} · ${pastas.rotuloFiltro}` : nomeVisao;
-  const contagemVisao =
-    aba === 'ativo'
-      ? lacos.ativosFixados.length + lacos.ativosOutros.length
-      : (opcoesAba.find((o) => o.id === aba)?.contador ?? 0);
+  const contagemVisao = contarVisao(aba, lacos);
   const mudarAba = (nova: AbaMural) => {
     setAba(nova);
     if (nova !== 'ativo') setSomenteHoje(false);
@@ -329,6 +345,9 @@ export function App() {
               modoOrdem={prefs.modoOrdem}
               opcoesOrdem={OPCOES_MODO_ORDEM}
               aoMudarOrdem={prefs.escolherModoOrdem}
+              tags={lacos.tagsEmUso}
+              tagAtiva={tagAtiva}
+              aoEscolherTag={setTagAtiva}
               rotuloAtalho={prefs.modoAtalho === 'barra' ? 'na barra' : 'flutuante'}
               aoConfigurarAtalho={recursos.widget ? () => setModalAtalhoAberto(true) : undefined}
               somAtivo={prefs.somAtivo}
@@ -384,21 +403,28 @@ export function App() {
               <OuvinteTextoACaminho atualizar={lacos.atualizar} />
             </Suspense>
           )}
+          {celular && barraSelecao}
+          <div className={celular && selecionando ? 'hidden' : undefined}>
           <CompositorLaco
             gatilhoFocoNovo={lacos.gatilhoFocoNovo}
             aoCriar={async (input) => {
-              const novo = await lacos.criar({ ...input, pastaId: pastaNova }, prefs.somAtivo);
+              // Rascunho reaberto traz a própria pasta; sem ela, vale a pasta aberta.
+              const novo = await lacos.criar({ pastaId: pastaNova, ...input }, prefs.somAtivo);
               return novo.id;
             }}
+            pastaAtual={pastaNova}
+            aoVerEntrada={() => setAba('entrada')}
             aoImportarImagem={lacos.importarImagem}
             aoSalvarRascunho={lacos.salvarRascunho}
             aoLimparRascunho={lacos.limparRascunho}
             transcricao={transcricao}
             tagsExistentes={tagsSugeridas}
           />
+          </div>
         </div>
 
-        {!celular && (
+        {!celular && selecionando && barraSelecao}
+        {!celular && !selecionando && (
           <div className="flex items-baseline gap-2 px-1">
             <h2 className="text-base font-semibold text-ink">{tituloVisao}</h2>
             <span className="text-[13px] text-ink-muted tabular-nums">{contagemVisao}</span>
@@ -418,6 +444,7 @@ export function App() {
                 await lacos.atualizar({ id, pastaId });
               }}
               aoMudarAlvoPasta={setPastaAlvoArrasto}
+              selecao={{ ids: selecao, aoMudar: setSelecao, circuloNoHover: !celular }}
               renderizarCartao={(laco) => (
                 <CartaoLaco
                   laco={laco}
@@ -622,6 +649,10 @@ export function App() {
           }}
           aoImportarImagem={lacos.importarImagem}
           aoFechar={() => setLacoEditando(null)}
+          aoExcluir={async () => {
+            await lacos.excluir(lacoEditando.id);
+            setLacoEditando(null);
+          }}
           transcricao={transcricao}
           tagsExistentes={tagsSugeridas}
           pastas={pastas.pastas.length > 0 ? pastas.pastas : undefined}

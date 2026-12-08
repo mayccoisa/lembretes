@@ -136,7 +136,9 @@ describe('microfone no CompositorLaco', () => {
     montar(t, salvar);
     expect(caixa.querySelector('[aria-label="Gravar áudio para transcrever"]')).not.toBeNull();
     const receptor = vi.mocked(t.registrarReceptor).mock.calls.map((c) => c[0]).find(Boolean);
-    act(() => receptor?.('comprar pão'));
+    act(() => {
+      void receptor?.('comprar pão');
+    });
     // A interpretação da fala carrega sob demanda (import dinâmico).
     await vi.waitFor(() => expect(caixa.querySelector('textarea')?.value).toBe('comprar pão'));
     expect(salvar).toHaveBeenLastCalledWith(expect.objectContaining({ texto: 'comprar pão' }));
@@ -150,7 +152,9 @@ describe('microfone no CompositorLaco', () => {
     const t = transcricao();
     montar(t);
     const receptor = vi.mocked(t.registrarReceptor).mock.calls.map((c) => c[0]).find(Boolean);
-    act(() => receptor?.('comprar pão e leite'));
+    act(() => {
+      void receptor?.('comprar pão e leite');
+    });
     await vi.waitFor(() => expect(caixa.querySelector('textarea')?.value).toBe('comprar pão e leite'));
     const campo = caixa.querySelector('textarea') as HTMLTextAreaElement;
     campo.setSelectionRange(0, 0);

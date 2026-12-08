@@ -121,16 +121,27 @@ export function ordenarLacos(
       return a.fixado ? -1 : 1;
     }
     if (estado === 'ativo') return compararPorModo(a, b, modo);
+    // Data de criação vale para todas as visões (O-9); nos outros modos, Desfeitos e Entrada
+    // seguem a data de conclusão ou da última mudança.
+    if (modo === 'recentes') return b.createdAt.localeCompare(a.createdAt);
     const refA = a.desfeitoEm ?? a.updatedAt;
     const refB = b.desfeitoEm ?? b.updatedAt;
     return refB.localeCompare(refA);
   });
 }
 
-export function listarAgendadosRecorrentes(lacos: Laco[], agoraMs = Date.now()): Laco[] {
+export function listarAgendadosRecorrentes(
+  lacos: Laco[],
+  agoraMs = Date.now(),
+  modo: ModoOrdem = 'manual',
+): Laco[] {
   return lacos
     .filter((l) => l.deletedAt === null && lacoEstaOcultoAteProximoCiclo(l, agoraMs))
-    .sort((a, b) => (a.lembrarEm ?? a.ocultoAte ?? '').localeCompare(b.lembrarEm ?? b.ocultoAte ?? ''));
+    .sort((a, b) =>
+      modo === 'recentes'
+        ? b.createdAt.localeCompare(a.createdAt)
+        : (a.lembrarEm ?? a.ocultoAte ?? '').localeCompare(b.lembrarEm ?? b.ocultoAte ?? ''),
+    );
 }
 
 export function listarVencendoHoje(lacos: Laco[], referencia = new Date()): Laco[] {

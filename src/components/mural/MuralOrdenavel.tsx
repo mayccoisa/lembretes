@@ -3,6 +3,8 @@ import type { Laco } from '../../contracts/laco';
 import { decidirSoltura } from '../../contracts/pastas';
 
 const MenuMoverPasta = lazy(() => import('./MenuMoverPasta').then((m) => ({ default: m.MenuMoverPasta })));
+// Modo seleção fora do boot: só carrega no hover do PC ou com o modo ligado.
+const SelecaoCartao = lazy(() => import('./SelecaoCartao'));
 
 /** Limiar que separa clique de arrasto (O-6). */
 const LIMIAR_ARRASTO_PX = 6;
@@ -34,6 +36,16 @@ interface MuralOrdenavelProps {
   aoMoverParaPasta?: (id: string, pastaId: string | null) => Promise<void>;
   /** Pasta da lateral sob o cursor durante o arrasto (data-pasta-alvo), ou null. */
   aoMudarAlvoPasta?: (alvo: string | null) => void;
+  /** Modo seleção (excluir e mover vários); ausente desliga o recurso. */
+  selecao?: SelecaoMural;
+}
+
+export interface SelecaoMural {
+  /** Laços marcados; null é o modo desligado. */
+  ids: ReadonlySet<string> | null;
+  aoMudar: (ids: ReadonlySet<string> | null) => void;
+  /** PC: o círculo de marcar aparece no hover mesmo com o modo desligado. */
+  circuloNoHover: boolean;
 }
 
 /** Pasta da lateral sob o ponto: itens marcados com data-pasta-alvo. */
@@ -81,6 +93,7 @@ export function MuralOrdenavel({
   pastas,
   aoMoverParaPasta,
   aoMudarAlvoPasta,
+  selecao,
 }: MuralOrdenavelProps) {
   const [menuPastaDe, setMenuPastaDe] = useState<Laco | null>(null);
   const moveDePasta = Boolean(pastas && pastas.length > 0 && aoMoverParaPasta);
@@ -211,7 +224,7 @@ export function MuralOrdenavel({
 
   /** Celular: segurar o cartão abre "Mover para pasta". O reordenar não usa toque, então não há conflito. */
   const iniciarToqueLongo = (ev: React.PointerEvent<HTMLDivElement>, laco: Laco) => {
-    if (!moveDePasta) return;
+    if (!moveDePasta && !selecao) return;
     const origemX = ev.clientX;
     const origemY = ev.clientY;
     const limpar = () => {
@@ -263,14 +276,19 @@ export function MuralOrdenavel({
           aria-keyshortcuts={ordenavel ? 'Alt+ArrowUp Alt+ArrowDown Alt+ArrowLeft Alt+ArrowRight' : undefined}
           onPointerDown={(ev) => iniciarPonteiro(ev, laco)}
           onKeyDown={(ev) => void aoTeclar(ev, laco)}
-          onContextMenu={moveDePasta ? (ev) => ev.preventDefault() : undefined}
-          className={`relative rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-brand ${
+          onContextMenu={moveDePasta || selecao ? (ev) => ev.preventDefault() : undefined}
+          className={`group/sel relative rounded-xl outline-none focus-visible:ring-2 focus-visible:ring-brand ${
             ehArrastado ? 'pointer-events-none z-30 cursor-grabbing opacity-90 shadow-lg' : ''
           }`}
           style={ehArrastado ? { transform: `translate(${deslocamento.x}px, ${deslocamento.y}px)` } : undefined}
         >
           {marcaAntes && <span aria-hidden className="pointer-events-none absolute -left-2.5 top-0 bottom-0 w-1 rounded-full bg-brand" />}
           {renderizarCartao(laco)}
+          {selecao && (selecao.ids || selecao.circuloNoHover) && (
+            <Suspense fallback={null}>
+              <SelecaoCartao laco={laco} selecao={selecao} />
+            </Suspense>
+          )}
           {marcaDepois && <span aria-hidden className="pointer-events-none absolute -right-2.5 top-0 bottom-0 w-1 rounded-full bg-brand" />}
         </div>
       );
@@ -308,16 +326,23 @@ export function MuralOrdenavel({
           <div className={GRADE}>{renderizarGrupo(outros, 'outros')}</div>
         </section>
       )}
-      {menuPastaDe && pastas && aoMoverParaPasta && (
+      {menuPastaDe && (moveDePasta || selecao) && (
         <Suspense fallback={null}>
           <MenuMoverPasta
-            pastas={pastas}
+            pastas={moveDePasta ? pastas! : []}
             pastaAtual={menuPastaDe.pastaId ?? null}
+            aoSelecionarVarios={
+              selecao &&
+              (() => {
+                setMenuPastaDe(null);
+                selecao.aoMudar(new Set([menuPastaDe.id]));
+              })
+            }
             aoEscolher={(pastaId) => {
               const id = menuPastaDe.id;
               setMenuPastaDe(null);
               focarDepois.current = id;
-              if (pastaId !== (menuPastaDe.pastaId ?? null)) void aoMoverParaPasta(id, pastaId);
+              if (pastaId !== (menuPastaDe.pastaId ?? null)) void aoMoverParaPasta?.(id, pastaId);
             }}
             aoFechar={() => {
               focarDepois.current = menuPastaDe.id;

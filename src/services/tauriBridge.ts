@@ -190,15 +190,29 @@ export async function tauriNotificarLembrete(titulo: string, corpo: string): Pro
       // Cai para Notification padrao caso plugin indisponivel
     }
   }
-  if (typeof window !== 'undefined' && 'Notification' in window) {
-    if (Notification.permission === 'granted') {
-      new Notification(titulo, { body: corpo });
-    } else if (Notification.permission !== 'denied') {
-      const perm = await Notification.requestPermission();
-      if (perm === 'granted') {
-        new Notification(titulo, { body: corpo });
-      }
-    }
+  if (typeof window === 'undefined' || !('Notification' in window)) return;
+  try {
+    let permissao = Notification.permission;
+    if (permissao === 'default') permissao = await Notification.requestPermission();
+    if (permissao === 'granted') await mostrarNotificacaoWeb(titulo, corpo);
+  } catch (erro) {
+    // Aviso que não sai não pode derrubar quem chamou (criar, recarregar o mural).
+    console.warn('Não foi possível mostrar a notificação', erro);
+  }
+}
+
+/**
+ * O Chrome do Android proíbe `new Notification` ("Illegal constructor"): lá a notificação
+ * sai pelo service worker do /app. No PC o construtor funciona e é o caminho direto.
+ */
+async function mostrarNotificacaoWeb(titulo: string, corpo: string): Promise<void> {
+  try {
+    new Notification(titulo, { body: corpo });
+    return;
+  } catch (erro) {
+    const registro = await navigator.serviceWorker?.getRegistration?.();
+    if (!registro) throw erro;
+    await registro.showNotification(titulo, { body: corpo });
   }
 }
 

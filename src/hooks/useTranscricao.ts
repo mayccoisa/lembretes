@@ -14,12 +14,27 @@ const carregarServico = () => import('../services/transcricaoService');
 const carregarGravador = () => import('../services/gravadorAudio');
 const carregarConta = () => import('../services/contaService');
 
-type Receptor = (texto: string) => void;
+/** Quem recebe o texto pronto; a fila só apaga a entrada quando a promessa resolve. */
+type Receptor = (texto: string) => void | Promise<void>;
 
-interface AudioEmMaos {
+export interface AudioEmMaos {
   audio: Blob;
   segundos: number;
   extensao: ExtensaoAudio;
+}
+
+/** Fim da voz em segundo plano: amarrado (o texto segue para o laço) ou o áudio de volta, para o rascunho. */
+export interface ResultadoSegundoPlano {
+  amarrado: boolean;
+  /** Áudio gravado; null quando nada chegou a ser gravado (microfone negado, por exemplo). */
+  audio: AudioEmMaos | null;
+}
+
+export interface OpcoesPararEAmarrar {
+  /** Cria o laço com "Texto a caminho" e devolve o id; roda só depois de a entrada existir na fila. */
+  amarrar: () => Promise<string | void>;
+  /** O áudio ficou pronto, antes de subir: quem chama já pode guardá-lo (regra 6). */
+  aoAudio?: (audio: AudioEmMaos) => void;
 }
 
 /** Na fila com a duração do áudio enviado, para o painel e a barrinha mostrarem quanto foi gravado. */
@@ -49,6 +64,16 @@ export interface UseTranscricao {
   podeAmarrarAntes: boolean;
   /** Passa a transcrição em curso ao laço recém amarrado e solta o compositor. */
   entregarAoLaco: (lacoId: string) => void;
+  /**
+   * Voz em segundo plano (item 5): para a gravação e devolve o controle na hora (a etapa volta a
+   * parado); o áudio sobe sozinho e, com a entrada na fila, amarrar() cria o laço e o texto segue
+   * para ele. Opcional no tipo para os dublês dos testes antigos.
+   */
+  pararEAmarrar?: (opcoes: OpcoesPararEAmarrar) => Promise<ResultadoSegundoPlano>;
+  /** Manda de novo um áudio guardado (rascunho) pelo caminho do compositor. */
+  transcreverAudio?: (audio: AudioEmMaos) => void;
+  /** Último áudio enviado pelo compositor, para o erro da transcrição virar rascunho. */
+  lerUltimoAudio?: () => AudioEmMaos | null;
   /** Receptor de base: o compositor aberto. */
   registrarReceptor: (receptor: Receptor | null) => void;
   /**
@@ -98,6 +123,8 @@ export function useTranscricao(
   // Parar pedido antes de o microfone abrir (clique longo solto cedo): vale assim que abrir.
   const pararPendenteRef = useRef(false);
   const ultimoAudioRef = useRef<AudioEmMaos | null>(null);
+  // Gravação parada com "Parar e transcrever": o áudio vai para este destino, não para o compositor.
+  const segundoPlanoRef = useRef<((dados: AudioEmMaos | null) => void) | null>(null);
   const semCompositorRef = useRef(aoTextoSemCompositor);
   semCompositorRef.current = aoTextoSemCompositor;
 
@@ -213,11 +240,12 @@ export function useTranscricao(
   const enviar = useCallback(
     async (dados: AudioEmMaos) => {
       if (!uid) return;
+      // Guardado antes de qualquer recusa: o erro vira rascunho com este áudio.
+      ultimoAudioRef.current = dados;
       if (cotaRef.current?.esgotada) {
         setEtapa({ etapa: 'erro', mensagem: MENSAGEM_COTA_ESGOTADA, podeRepetir: false });
         return;
       }
-      ultimoAudioRef.current = dados;
       setEtapa({ etapa: 'enviando' });
       const servico = await carregarServico();
       try {
@@ -243,6 +271,7 @@ export function useTranscricao(
       return;
     }
     pararPendenteRef.current = false;
+    ultimoAudioRef.current = null;
     setEtapa({ etapa: 'gravando', segundos: 0 });
     void carregarGravador().then(async (gravador) => {
       if (!gravador.gravacaoDisponivel()) {
@@ -254,7 +283,11 @@ export function useTranscricao(
           (segundos) => setEtapa({ etapa: 'gravando', segundos }),
           ({ audio, segundos }) => {
             gravacaoRef.current = null;
-            void enviar({ audio, segundos, extensao: 'webm' });
+            const dados: AudioEmMaos = { audio, segundos, extensao: 'webm' };
+            const destino = segundoPlanoRef.current;
+            segundoPlanoRef.current = null;
+            if (destino) destino(dados);
+            else void enviar(dados);
           },
           setNivel,
         );
@@ -264,6 +297,8 @@ export function useTranscricao(
         }
       } catch (erro) {
         gravacaoRef.current = null;
+        segundoPlanoRef.current?.(null);
+        segundoPlanoRef.current = null;
         const mensagem =
           erro instanceof gravador.PermissaoNegada
             ? 'O microfone está bloqueado. Libere o acesso nas permissões do navegador ou do Windows e tente de novo.'
@@ -277,6 +312,57 @@ export function useTranscricao(
     if (gravacaoRef.current) gravacaoRef.current.parar();
     else pararPendenteRef.current = true;
   }, []);
+
+  /**
+   * Decisão (item 5): cada "Parar e transcrever" leva o próprio áudio, a própria entrada e o
+   * próprio laço num fecho; nada disso passa pelo estado do hook (entradaId, pendência). Por isso
+   * uma gravação nova pode começar logo, enquanto a anterior ainda sobe, sem cruzar os vínculos.
+   * A única espera é a do gravador entregar o áudio (milissegundos): até lá gravar() não abre outro.
+   */
+  const pararEAmarrar = useCallback(
+    (opcoes: OpcoesPararEAmarrar): Promise<ResultadoSegundoPlano> => {
+      if (!uid || (!gravacaoRef.current && etapa.etapa !== 'gravando')) {
+        return Promise.resolve({ amarrado: false, audio: null });
+      }
+      const dono = uid;
+      const chegou = new Promise<AudioEmMaos | null>((resolver) => {
+        segundoPlanoRef.current = resolver;
+      });
+      if (gravacaoRef.current) gravacaoRef.current.parar();
+      else pararPendenteRef.current = true;
+      setNivel(0);
+      setEtapa({ etapa: 'parado' });
+      return chegou.then(async (dados) => {
+        if (!dados) return { amarrado: false, audio: null };
+        opcoes.aoAudio?.(dados);
+        if (cotaRef.current?.esgotada) return { amarrado: false, audio: dados };
+        const servico = await carregarServico();
+        let entrada: string;
+        try {
+          entrada = await servico.enviarAudio(dono, dados.audio, dados.segundos, dados.extensao);
+        } catch {
+          void servico.obterCotaVoz(dono).then(setCota).catch(() => undefined);
+          return { amarrado: false, audio: dados };
+        }
+        setRevisaoCota((n) => n + 1);
+        try {
+          const lacoId = await opcoes.amarrar();
+          if (typeof lacoId !== 'string') throw new Error('Laço sem id');
+          const vinculos = await import('../services/textoACaminhoService');
+          vinculos.vincular(entrada, lacoId);
+          return { amarrado: true, audio: dados };
+        } catch {
+          // Sem laço para receber o texto, a entrada não serve a ninguém: o áudio volta como rascunho.
+          void servico.apagarEntrada(dono, entrada).catch(() => undefined);
+          return { amarrado: false, audio: dados };
+        }
+      });
+    },
+    [uid, etapa.etapa],
+  );
+
+  const transcreverAudio = useCallback((dados: AudioEmMaos) => void enviar(dados), [enviar]);
+  const lerUltimoAudio = useCallback(() => ultimoAudioRef.current, []);
 
   const enviarArquivo = useCallback(
     (arquivo: File) => {
@@ -307,6 +393,8 @@ export function useTranscricao(
   }, [entradaId, enviar]);
 
   const dispensar = useCallback(() => {
+    // O áudio com erro já virou rascunho no compositor: daqui em diante ele não é mais "o último".
+    ultimoAudioRef.current = null;
     gravacaoRef.current?.cancelar();
     gravacaoRef.current = null;
     pararPendenteRef.current = false;
@@ -358,6 +446,9 @@ export function useTranscricao(
     dispensar,
     podeAmarrarAntes,
     entregarAoLaco,
+    pararEAmarrar,
+    transcreverAudio,
+    lerUltimoAudio,
     registrarReceptor,
     assumirReceptor,
   };
