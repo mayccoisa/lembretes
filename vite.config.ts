@@ -39,6 +39,8 @@ export default defineConfig(({ mode, command }) => {
   server: {
     port: 1420,
     strictPort: true,
+    // Só no desenvolvimento: a página /app/autorizar fala com o servidor local de functions/scripts/servidor-emulador.ts.
+    ...(process.env.LEMBRETES_PROXY_OAUTH ? { proxy: { '/oauth': process.env.LEMBRETES_PROXY_OAUTH } } : {}),
   },
   test: {
     environment: 'jsdom',

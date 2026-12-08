@@ -1,0 +1,24 @@
+{
+  "name": "lembretes-functions",
+  "private": true,
+  "type": "module",
+  "main": "lib/index.js",
+  "engines": {
+    "node": "22"
+  },
+  "scripts": {
+    "build": "node scripts/empacotar.mjs",
+    "typecheck": "tsc -p tsconfig.json",
+    "serve": "npm run build && firebase emulators:start --only functions,hosting"
+  },
+  "dependencies": {
+    "firebase-admin": "14.5.1",
+    "firebase-functions": "7.4.0",
+    "@modelcontextprotocol/server": "2.4.0",
+    "zod": "4.2.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "typescript": "5.9.3"
+  }
+}

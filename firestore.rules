@@ -13,6 +13,12 @@ service cloud.firestore {
       return valor == null || valor is string;
     }
 
+    // Conexões do Conectar IA (plano MCP, seção 2.7): só a função grava, pelo Admin SDK; o dono lista e Desconecta apagando.
+    match /usuarios/{uid}/conexoes_ia/{conexaoId} {
+      allow read, delete: if dono(uid);
+      allow create, update: if false;
+    }
+
     match /usuarios/{uid}/pastas/{pastaId} {
       allow read, delete: if dono(uid);
       allow create, update: if dono(uid)
@@ -98,6 +104,24 @@ service cloud.firestore {
       // Ler e apagar a própria entrada vale mesmo com a cota esgotada: o dado continua dele.
       allow read, delete: if request.auth != null && resource.data.uid == request.auth.uid;
       allow update: if false;
+    }
+
+    // Coleções internas do MCP na nuvem (clientes, pedidos, códigos, tokens e limite de uso):
+    // só o Admin SDK da função toca, e ele passa por cima destas regras (plano, seção 4).
+    match /mcp_clientes/{id} {
+      allow read, write: if false;
+    }
+    match /mcp_pedidos/{id} {
+      allow read, write: if false;
+    }
+    match /mcp_codigos/{id} {
+      allow read, write: if false;
+    }
+    match /mcp_tokens/{id} {
+      allow read, write: if false;
+    }
+    match /mcp_limites/{id} {
+      allow read, write: if false;
     }
   }
 }

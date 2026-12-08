@@ -3,9 +3,11 @@ import {
   connectAuthEmulator,
   createUserWithEmailAndPassword,
   getAuth,
+  GoogleAuthProvider,
   onAuthStateChanged,
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
+  signInWithPopup,
   signOut,
 } from 'firebase/auth';
 
@@ -47,6 +49,13 @@ export async function entrarNaConta(email: string, senha: string) {
   await signInWithEmailAndPassword(obterAuth(), email, senha);
 }
 
+/** Só no navegador: o webview do Tauri não abre o popup do Google (decisão do dono, 08/12/2026). */
+export async function entrarComGoogle() {
+  const provedor = new GoogleAuthProvider();
+  provedor.setCustomParameters({ prompt: 'select_account' });
+  await signInWithPopup(obterAuth(), provedor);
+}
+
 export async function criarConta(email: string, senha: string) {
   await createUserWithEmailAndPassword(obterAuth(), email, senha);
 }
@@ -57,4 +66,10 @@ export function redefinirSenha(email: string) {
 
 export function sairDaConta() {
   return signOut(obterAuth());
+}
+
+/** ID token da sessão atual, para a página /app/autorizar provar quem aprova (plano MCP, seção 2.4). */
+export async function obterIdToken(): Promise<string | null> {
+  const usuario = auth?.currentUser;
+  return usuario ? usuario.getIdToken() : null;
 }

@@ -11,6 +11,8 @@
     "preview": "vite preview --port 1420 --strictPort",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "test:emulador": "firebase emulators:exec --only firestore,auth --project demo-lembretes \"vitest run --no-file-parallelism functions/src/repositorioFirestore.emulador.test.ts functions/src/regras.emulador.test.ts functions/src/oauth.emulador.test.ts\"",
+    "functions:pacote": "npm --prefix functions run build && node functions/scripts/conferir-pacote.mjs",
     "check:fronteiras": "node scripts/check-fronteiras.mjs",
     "check:traco": "node scripts/check-traco.mjs",
     "check:visual": "node scripts/check-visual.mjs",

@@ -76,6 +76,14 @@ export function FormularioConta({ dados }: { dados: ReturnType<typeof useConta> 
         {ocupado ? texto.andamento : texto.acao}
         {ocupado ? <LoaderCircle aria-hidden="true" className="h-4 w-4 motion-safe:animate-spin" /> : <ArrowRight aria-hidden="true" className="h-4 w-4" />}
       </Botao>
+      {dados.googleDisponivel && acao !== 'redefinir' && (
+        <>
+          <p aria-hidden="true" className="text-center text-xs text-ink-secondary">ou</p>
+          <Botao variante="suave" disabled={ocupado} tamanho="amplo" className="w-full justify-center" onClick={() => void dados.entrarGoogle()}>
+            Entrar com Google
+          </Botao>
+        </>
+      )}
     </form>
   );
 }

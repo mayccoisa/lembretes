@@ -4,6 +4,7 @@ import * as os from 'node:os';
 import * as path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { DatabaseSync } from 'node:sqlite';
+import type { RepositorioLembretes } from './repositorio';
 import { gerarChaveEntre } from '../src/contracts/ordem';
 import { lerTagsJson, normalizarListaTags } from '../src/contracts/tags';
 import { chaveTag } from '../src/contracts/cadastroTags';
@@ -958,4 +959,26 @@ export function mcpListarTags(): { total: number; tags: TagMcp[] } {
   } finally {
     db.close();
   }
+}
+
+export type ResumoHojeMcp = ReturnType<typeof mcpResumoHoje>;
+
+/** Repositório do servidor local: as funções síncronas acima sobre o SQLite do app. */
+export function criarRepositorioSqlite(): RepositorioLembretes {
+  return {
+    resumoHoje: mcpResumoHoje,
+    listarTodos: mcpListarTodos,
+    criarOuAtualizarLaco: mcpCriarOuAtualizarLaco,
+    atualizarLaco: mcpAtualizarLaco,
+    desfazerLaco: mcpDesfazerLaco,
+    reamarrarLaco: mcpReamarrarLaco,
+    excluirLaco: mcpExcluirLaco,
+    listarTags: mcpListarTags,
+    listarPastas: mcpListarPastas,
+    resolverPasta: mcpResolverPasta,
+    criarPasta: mcpCriarPasta,
+    renomearPasta: mcpRenomearPasta,
+    apagarPasta: mcpApagarPasta,
+    moverLacoParaPasta: mcpMoverLacoParaPasta,
+  };
 }
