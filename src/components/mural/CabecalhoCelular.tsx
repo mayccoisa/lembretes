@@ -22,6 +22,8 @@ interface Props<T extends string, O extends string> {
   tema: 'claro' | 'escuro';
   aoAlternarTema: () => void;
   controleConta?: ReactNode;
+  /** Item Conectar IA do menu (no /app leva ao tutorial do site). */
+  aoConectarIa?: () => void;
   /** Gatilho do filtro de pasta, no lugar de "Todos os laços" (o rótulo mostra a pasta escolhida). */
   seletorPasta?: ReactNode;
   aoGerenciarPastas?: () => void;
@@ -145,6 +147,7 @@ export default function CabecalhoCelular<T extends string, O extends string>(p: 
                   aoAlternarTema={p.aoAlternarTema}
                   aoGerenciarPastas={p.aoGerenciarPastas}
                   aoGerenciarTags={p.aoGerenciarTags}
+                  aoConectarIa={p.aoConectarIa}
                   rodape={p.controleConta && <div className="border-t border-border-subtle px-1 pt-2">{p.controleConta}</div>}
                 />
               </Suspense>

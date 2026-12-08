@@ -27,5 +27,7 @@ export function recursosDaPlataforma(plataforma = plataformaAtual()) {
     notificacoesNativas: nativo,
     sincronizacaoLocal: nativo,
     contaObrigatoria: plataforma === 'web',
+    /** No /app do navegador o Conectar IA é o tutorial do site; no PC, o modal. */
+    conectarIaNoApp: plataforma !== 'web',
   };
 }

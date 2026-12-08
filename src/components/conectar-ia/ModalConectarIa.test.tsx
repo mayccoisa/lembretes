@@ -1,45 +1,29 @@
 import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import type { EstadoServidorMcp, TokenMcp } from '../../contracts/conectarIa';
+import type { ConexaoIa } from '../../contracts/conexoesIa';
+
+/** Conexões de exemplo: Claude com último uso, ChatGPT recém conectado. */
+const CONEXOES_EXEMPLO: ConexaoIa[] = [
+  { id: 'c-claude', clienteNome: 'Claude', criadaEm: '2026-12-01T12:00:00.000Z', ultimoUsoEm: '2026-12-08T09:30:00.000Z' },
+  { id: 'c-chatgpt', clienteNome: 'ChatGPT', criadaEm: '2026-12-07T15:00:00.000Z', ultimoUsoEm: null },
+];
 
 const servico = vi.hoisted(() => ({
-  noApp: true,
-  tokens: [] as TokenMcp[],
-  estado: { tipo: 'desligado' } as EstadoServidorMcp,
-  listarTokens: vi.fn(),
-  estadoServidor: vi.fn(),
-  criarToken: vi.fn(),
-  revogarToken: vi.fn(),
-  copiarTexto: vi.fn(),
-  conectarCliente: vi.fn(),
-  previaConexao: vi.fn(),
+  conexoes: [] as ConexaoIa[],
+  aoMudar: null as null | ((c: ConexaoIa[]) => void),
+  observarConexoesIa: vi.fn(),
+  desconectarIa: vi.fn(),
 }));
 
-vi.mock('../../services/conectarIaService', () => ({
-  MENSAGEM_CONECTAR_IA_INDISPONIVEL: 'A conexão com IA se faz no app do PC.',
-  disponivel: () => servico.noApp,
-  listarTokens: servico.listarTokens,
-  estadoServidor: servico.estadoServidor,
-  criarToken: servico.criarToken,
-  revogarToken: servico.revogarToken,
-  copiarTexto: servico.copiarTexto,
-  conectarCliente: servico.conectarCliente,
-  previaConexao: servico.previaConexao,
+vi.mock('../../services/conexoesIaService', () => ({
+  observarConexoesIa: servico.observarConexoesIa,
+  desconectarIa: servico.desconectarIa,
 }));
 
 import ModalConectarIa from './ModalConectarIa';
 
-const ENDERECO = 'http://127.0.0.1:49872/mcp';
-const token = (id: string, nome: string, ultimoUsoEm: string | null = null): TokenMcp => ({
-  id,
-  nome,
-  token: `lmb_8f2kAAAAAAAAAAAAAAAAAAAAAA${id}Qz`,
-  criadoEm: '2026-12-07T10:00:00Z',
-  ultimoUsoEm,
-});
-
-describe('Modal Conectar IA', () => {
+describe('Modal Conectar IA pela conta', () => {
   let raiz: Root;
   let area: HTMLDivElement;
   const aoFechar = vi.fn();
@@ -47,48 +31,36 @@ describe('Modal Conectar IA', () => {
   const texto = () => area.textContent ?? '';
   const botao = (rotulo: string) =>
     Array.from(area.querySelectorAll<HTMLButtonElement>('button')).find(
-      (b) => b.getAttribute('aria-label') === rotulo || b.textContent?.trim() === rotulo
-    )!;
+      (b) => b.getAttribute('aria-label') === rotulo || b.textContent?.trim() === rotulo,
+    );
   const clicar = async (alvo: HTMLElement) => {
     await act(async () => {
       alvo.click();
     });
   };
-  const digitar = async (campo: HTMLInputElement, valor: string) => {
+  const abrir = async (props: Partial<Parameters<typeof ModalConectarIa>[0]> = {}) => {
     await act(async () => {
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(campo, valor);
-      campo.dispatchEvent(new Event('input', { bubbles: true }));
+      raiz.render(<ModalConectarIa aoFechar={aoFechar} uid="conta-teste" {...props} />);
     });
-  };
-  const abrir = async () => {
     await act(async () => {
-      raiz.render(<ModalConectarIa aoFechar={aoFechar} />);
+      await Promise.resolve();
     });
   };
 
   beforeEach(() => {
     vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true);
-    servico.noApp = true;
-    servico.tokens = [];
-    servico.estado = { tipo: 'desligado' };
-    servico.listarTokens.mockReset().mockImplementation(async () => [...servico.tokens]);
-    servico.estadoServidor.mockReset().mockImplementation(async () => servico.estado);
-    servico.criarToken.mockReset().mockImplementation(async (nome: string) => {
-      const novo = token(`t${servico.tokens.length + 1}`, nome);
-      servico.tokens = [novo, ...servico.tokens];
-      servico.estado = { tipo: 'ligado', porta: 49872, endereco: ENDERECO };
-      return novo;
+    servico.conexoes = CONEXOES_EXEMPLO.map((c) => ({ ...c }));
+    servico.observarConexoesIa.mockReset().mockImplementation((_uid: string, aoMudar: (c: ConexaoIa[]) => void) => {
+      servico.aoMudar = aoMudar;
+      aoMudar([...servico.conexoes]);
+      return () => {};
     });
-    servico.revogarToken.mockReset().mockImplementation(async (id: string) => {
-      servico.tokens = servico.tokens.filter((t) => t.id !== id);
-      if (servico.tokens.length === 0) servico.estado = { tipo: 'desligado' };
+    servico.desconectarIa.mockReset().mockImplementation(async (_uid: string, id: string) => {
+      servico.conexoes = servico.conexoes.filter((c) => c.id !== id);
     });
-    servico.copiarTexto.mockReset().mockResolvedValue(undefined);
-    servico.conectarCliente.mockReset().mockResolvedValue({ caminho: 'C:/tmp/Claude/claude_desktop_config.json', backup: 'C:/tmp/Claude/claude_desktop_config.json.bak', mensagem: 'Claude Desktop conectado. Feche e abra o Claude Desktop para ele ver o Lembretes.' });
-    servico.previaConexao.mockReset().mockResolvedValue({ caminho: 'C:/tmp/Claude/claude_desktop_config.json', existe: true, trecho: '{ "mcpServers": {} }' });
-    aoFechar.mockClear();
+    aoFechar.mockReset();
     area = document.createElement('div');
-    document.body.append(area);
+    document.body.appendChild(area);
     raiz = createRoot(area);
   });
 
@@ -98,93 +70,66 @@ describe('Modal Conectar IA', () => {
     vi.unstubAllGlobals();
   });
 
-  it('sem token mostra o servidor desligado e o convite para criar o primeiro', async () => {
+  it('mostra o endereço da nuvem, os passos por cliente e nenhum token', async () => {
     await abrir();
-    expect(texto()).toContain('Desligado: crie um token ou conecte uma ferramenta');
-    expect(texto()).toContain('Nenhum token ainda');
+    expect(texto()).toContain('https://lembretes-mayccoisa.web.app/mcp');
+    expect(texto()).toContain('Adicionar conector personalizado');
+    expect(texto()).toContain('modo desenvolvedor');
+    expect(texto()).toContain('claude mcp add --transport http lembretes https://lembretes-mayccoisa.web.app/mcp');
+    expect(texto()).not.toMatch(/token|127\.0\.0\.1|lmb_/i);
+    expect(botao('Copiar endereço do conector')).toBeTruthy();
   });
 
-  it('cria um token pelo nome sugerido e o servidor passa a ligado', async () => {
+  it('lista as conexões da conta com data de conexão e último uso', async () => {
     await abrir();
-    await clicar(botao('Novo token'));
-    await clicar(botao('Claude Desktop'));
-    await clicar(botao('Criar token'));
-    expect(servico.criarToken).toHaveBeenCalledWith('Claude Desktop');
-    expect(texto()).toContain('Servidor ligado em 127.0.0.1:49872');
-    expect(texto()).toContain('lmb_8f2k••••Qz');
-    expect(texto()).toContain('nunca usado');
+    expect(servico.observarConexoesIa).toHaveBeenCalledWith('conta-teste', expect.any(Function), expect.any(Function));
+    const itens = area.querySelectorAll('ul > li');
+    expect(itens).toHaveLength(2);
+    expect(itens[0].textContent).toContain('Claude');
+    expect(itens[0].textContent).toContain('último uso');
+    expect(itens[1].textContent).toContain('ChatGPT');
+    expect(itens[1].textContent).toContain('último uso: sem registro');
   });
 
-  it('não cria token com nome repetido e diz por quê ao lado do campo', async () => {
-    servico.tokens = [token('t1', 'Codex')];
+  it('Desconectar pede confirmação e só então apaga a conexão', async () => {
     await abrir();
-    await clicar(botao('Novo token'));
-    await digitar(area.querySelector('input')!, ' codex ');
-    await clicar(botao('Criar token'));
-    expect(servico.criarToken).not.toHaveBeenCalled();
-    expect(area.querySelector('[role="alert"]')?.textContent).toBe('Já existe um token com esse nome.');
+    await clicar(botao('Desconectar Claude')!);
+    expect(servico.desconectarIa).not.toHaveBeenCalled();
+    expect(texto()).toContain('Claude perde o acesso aos seus laços');
+
+    await clicar(botao('Cancelar')!);
+    expect(servico.desconectarIa).not.toHaveBeenCalled();
+    expect(area.querySelectorAll('ul > li')).toHaveLength(2);
+
+    await clicar(botao('Desconectar Claude')!);
+    const confirmar = area.querySelector<HTMLElement>('[role="group"] button:last-child')!;
+    await clicar(confirmar);
+    expect(servico.desconectarIa).toHaveBeenCalledWith('conta-teste', 'c-claude');
+    expect(area.querySelectorAll('ul > li')).toHaveLength(1);
+    expect(texto()).toContain('Claude desconectado.');
   });
 
-  it('copia o token em claro, não o mascarado', async () => {
-    servico.tokens = [token('t1', 'Codex', new Date(Date.now() - 5 * 60_000).toISOString())];
+  it('falha ao desconectar mantém a linha e explica o que fazer', async () => {
+    servico.desconectarIa.mockRejectedValueOnce(new Error('offline'));
     await abrir();
-    expect(texto()).toContain('usado há 5 min');
-    await clicar(botao('Copiar token Codex'));
-    expect(servico.copiarTexto).toHaveBeenCalledWith(servico.tokens[0].token);
-    expect(texto()).toContain('Token Codex copiado.');
+    await clicar(botao('Desconectar ChatGPT')!);
+    await clicar(area.querySelector<HTMLElement>('[role="group"] button:last-child')!);
+    expect(area.querySelectorAll('ul > li')).toHaveLength(2);
+    expect(texto()).toContain('Confira a internet e tente de novo');
   });
 
-  it('revogar pede confirmação, Cancelar não revoga e Revogar tira o token da lista', async () => {
-    servico.tokens = [token('t1', 'Codex')];
-    servico.estado = { tipo: 'ligado', porta: 49872, endereco: ENDERECO };
-    await abrir();
-    await clicar(botao('Revogar token Codex'));
-    expect(texto()).toContain('A ferramenta que usa este token perde o acesso agora.');
-    await clicar(botao('Cancelar'));
-    expect(servico.revogarToken).not.toHaveBeenCalled();
-    expect(document.activeElement?.getAttribute('aria-label')).toBe('Revogar token Codex');
-
-    await clicar(botao('Revogar token Codex'));
-    await clicar(botao('Revogar'));
-    expect(servico.revogarToken).toHaveBeenCalledWith('t1');
-    expect(texto()).toContain('Token Codex revogado.');
-    expect(texto()).toContain('Desligado');
+  it('sem conta: não lê o Firestore e pede para entrar', async () => {
+    const aoEntrar = vi.fn();
+    await abrir({ uid: null, aoEntrar });
+    expect(servico.observarConexoesIa).not.toHaveBeenCalled();
+    expect(texto()).toContain('Entre na sua conta do Lembretes para conectar uma IA');
+    await clicar(botao('Entrar na conta')!);
+    expect(aoEntrar).toHaveBeenCalledTimes(1);
   });
 
-  it('copiar comando do Claude Code cria o token que falta e monta o comando com o endereço', async () => {
+  it('conta sem conexões mostra o estado vazio', async () => {
+    servico.conexoes = [];
     await abrir();
-    await clicar(botao('Copiar comando'));
-    expect(servico.criarToken).toHaveBeenCalledWith('Claude Code');
-    const comando = servico.copiarTexto.mock.calls[0][0] as string;
-    expect(comando).toContain(`lembretes ${ENDERECO}`);
-    expect(comando).toContain(`Bearer ${servico.tokens[0].token}`);
-  });
-
-  it('Conectar do Claude Desktop pede confirmação antes de gravar e avisa para reabrir', async () => {
-    await abrir();
-    await clicar(botao('Conectar Claude Desktop'));
-    expect(servico.previaConexao).toHaveBeenCalledWith('claudeDesktop');
-    expect(servico.conectarCliente).not.toHaveBeenCalled();
-    expect(texto()).toContain('cópia .bak');
-    await clicar(botao('Gravar configuração'));
-    expect(servico.conectarCliente).toHaveBeenCalledWith('claudeDesktop');
-    expect(texto()).toContain('Feche e abra o Claude Desktop');
-  });
-
-  it('Cancelar a confirmação não grava nada', async () => {
-    await abrir();
-    await clicar(botao('Conectar Codex'));
-    await clicar(botao('Cancelar'));
-    expect(servico.conectarCliente).not.toHaveBeenCalled();
-    expect(texto()).not.toContain('Gravar configuração');
-  });
-
-  it('no /app web mostra só o aviso e não chama nenhum comando (CA-14)', async () => {
-    servico.noApp = false;
-    await abrir();
-    expect(texto()).toContain('A conexão com IA se faz no app do PC.');
-    expect(texto()).not.toContain('Tokens');
-    expect(servico.listarTokens).not.toHaveBeenCalled();
-    expect(servico.estadoServidor).not.toHaveBeenCalled();
+    expect(texto()).toContain('Nenhuma IA conectada ainda');
   });
 });

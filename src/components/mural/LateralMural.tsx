@@ -39,6 +39,8 @@ interface LateralMuralProps {
   /** A página de tags está aberta: só "Gerenciar tags" fica selecionado. */
   naPaginaTags?: boolean;
   controleConta?: ReactNode;
+  /** Convite "Conecte sua IA" (ou a linha "IA conectada"), logo acima da conta. */
+  cartaoIa?: ReactNode;
 }
 
 const ICONE_ABA: Record<Aba, ReactNode> = {
@@ -147,6 +149,8 @@ export default function LateralMural(p: LateralMuralProps) {
           </div>
         )}
       </nav>
+
+      {p.cartaoIa && <div className="shrink-0 px-2 pb-2">{p.cartaoIa}</div>}
 
       {p.controleConta && (
         <div className="shrink-0 border-t border-border-subtle p-2">{p.controleConta}</div>

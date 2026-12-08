@@ -98,6 +98,12 @@ function construir() {
   fs.mkdirSync(SAIDA, { recursive: true });
   const htmlVersionado = assets.reduce((pagina, asset) => pagina.replace(`"/${asset.nome}"`, `"${asset.url}"`), html);
   fs.writeFileSync(path.join(SAIDA, 'index.html'), htmlVersionado);
+  // Tutorial do conector de IA, servido em /conectar-ia pelo cleanUrls do Hosting.
+  const tutorialIa = fs.readFileSync(path.join(ORIGEM, 'conectar-ia.html'), 'utf8');
+  fs.writeFileSync(
+    path.join(SAIDA, 'conectar-ia.html'),
+    assets.reduce((pagina, asset) => pagina.replace(`"/${asset.nome}"`, `"${asset.url}"`), tutorialIa),
+  );
   for (const { nome, conteudo } of assets) fs.writeFileSync(path.join(SAIDA, nome), conteudo);
   fs.copyFileSync(path.join(ROOT, 'public', 'favicon.png'), path.join(SAIDA, 'favicon.png'));
   fs.cpSync(path.join(ORIGEM, 'capturas'), path.join(SAIDA, 'capturas'), { recursive: true });

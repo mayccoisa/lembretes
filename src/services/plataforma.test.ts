@@ -32,7 +32,7 @@ describe('plataforma', () => {
   it('na web esconde o que só existe no app nativo e exige conta', () => {
     expect(recursosDaPlataforma('web')).toEqual({
       widget: false, atalhoGlobal: false, autoUpdate: false,
-      notificacoesNativas: false, sincronizacaoLocal: false, contaObrigatoria: true,
+      notificacoesNativas: false, sincronizacaoLocal: false, contaObrigatoria: true, conectarIaNoApp: false,
     });
     expect(recursosDaPlataforma('tauri')).toMatchObject({ widget: true, autoUpdate: true, contaObrigatoria: false });
   });

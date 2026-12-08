@@ -32,10 +32,20 @@ const SeletorPastaMural = lazy(() =>
 // O cabeçalho do celular entra no boot: carregado sob demanda, ele piscava em branco ao abrir o mural.
 import CabecalhoCelular from './components/mural/CabecalhoCelular';
 import LateralMural from './components/mural/LateralMural';
+// O cartão Conecte sua IA chega logo depois do primeiro paint: fora do boot (T-09).
+const CartaoConecteIa = lazy(() => import('./components/conectar-ia/CartaoConecteIa').then((m) => ({ default: m.CartaoConecteIa })));
+import { CAMINHO_TUTORIAL_CONECTAR_IA } from './contracts/conexoesIa';
 import BarraSuperiorPC from './components/mural/BarraSuperiorPC';
 import { mesmaTag, temTag } from './contracts/tags';
 import { usePreferencias } from './hooks/usePreferencias';
 import { recursosDaPlataforma } from './services/plataforma';
+
+/** Conta vista pelo Conectar IA: quem está logado e como pedir para entrar. */
+interface ContaConectarIa {
+  uid: string | null;
+  /** O gatilho devolve o foco quando a entrada na conta fecha. */
+  aoEntrar: (gatilho: HTMLButtonElement) => void;
+}
 
 type AbaMural = 'entrada' | 'ativo' | 'agendado' | 'desfeito';
 
@@ -252,7 +262,11 @@ export function App() {
     if (nova !== 'ativo') setSomenteHoje(false);
   };
 
-  const renderizarMural = (controleConta?: ReactNode) => (
+  /** No PC abre o modal; no /app do navegador leva ao tutorial do site. */
+  const abrirConectarIa = recursos.conectarIaNoApp
+    ? () => setModalConectarIaAberto(true)
+    : () => window.location.assign(CAMINHO_TUTORIAL_CONECTAR_IA);
+  const renderizarMural = (controleConta?: ReactNode, contaIa?: ContaConectarIa) => (
     <div className="min-h-screen bg-canvas text-ink transition-colors">
 
       {/* Barra superior fixa estilo Google Keep */}
@@ -273,6 +287,7 @@ export function App() {
             tema={prefs.tema}
             aoAlternarTema={prefs.alternarTema}
             controleConta={controleConta}
+            aoConectarIa={abrirConectarIa}
             tags={lacos.tagsEmUso}
             tagAtiva={tagAtiva}
             aoEscolherTag={setTagAtiva}
@@ -337,6 +352,13 @@ export function App() {
               setLateralAberta(false);
             }}
             controleConta={controleConta}
+            cartaoIa={
+              <Suspense fallback={null}><CartaoConecteIa
+                uid={contaIa?.uid}
+                aoAbrir={recursos.conectarIaNoApp ? abrirConectarIa : undefined}
+                href={recursos.conectarIaNoApp ? undefined : CAMINHO_TUTORIAL_CONECTAR_IA}
+              /></Suspense>
+            }
           />
             {tela !== 'tags' && <BarraSuperiorPC
               busca={busca}
@@ -352,7 +374,7 @@ export function App() {
               aoEscolherTag={setTagAtiva}
               rotuloAtalho={prefs.modoAtalho === 'barra' ? 'na barra' : 'flutuante'}
               aoConfigurarAtalho={recursos.widget ? () => setModalAtalhoAberto(true) : undefined}
-              aoConectarIa={() => setModalConectarIaAberto(true)}
+              aoConectarIa={abrirConectarIa}
               somAtivo={prefs.somAtivo}
               aoAlternarSom={prefs.alternarSom}
               tema={prefs.tema}
@@ -628,7 +650,10 @@ export function App() {
         />
       )}
 
-      {modalConectarIaAberto && <ModalConectarIa aoFechar={() => setModalConectarIaAberto(false)} />}
+      {modalConectarIaAberto && (
+        <ModalConectarIa uid={contaIa?.uid} aoFechar={() => setModalConectarIaAberto(false)}
+          aoEntrar={contaIa ? (gatilho) => { setModalConectarIaAberto(false); contaIa.aoEntrar(gatilho); } : undefined} />
+      )}
 
       {modalAtalhoAberto && (
         <ModalConfigAtalho

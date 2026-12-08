@@ -2,6 +2,13 @@
 
 Todas as mudanças relevantes para quem usa o **Lembretes** ficam registradas aqui.
 
+## [0.16.0] · 2026-12-08
+
+* **Conecte sua IA com a sua conta:** o Claude e o ChatGPT agora criam e consultam seus laços entrando com a conta do Lembretes. Basta copiar o endereço, adicionar como conector e clicar em Permitir acesso, sem token.
+* **Cartão na lateral:** "Conecte sua IA" fica acima da conta e vira uma linha discreta "IA conectada" depois que você conecta.
+* **IAs conectadas:** o Conectar IA mostra quem tem acesso e desconecta qualquer uma com um clique.
+* **Tutorial no site:** o passo a passo está em lembretes-mayccoisa.web.app/conectar-ia.
+
 ## [0.15.1] · 2026-12-08
 
 * **Tema na barra:** o botão de tema claro e escuro fica ao lado dos três pontos, a um clique.

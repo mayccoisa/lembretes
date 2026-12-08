@@ -11,10 +11,11 @@ import { emAmbienteTauri } from './tauriBridge';
 
 const CHAVE_NOVIDADES_LOCAL = 'lembretes:pos-atualizacao:v1';
 
-export const NOTAS_VERSAO_ATUAL = `### Novo na v0.15.1
-* **Tema na barra:** o botão de tema claro e escuro fica ao lado dos três pontos, a um clique.
-* **Cores mais calmas:** as cores da fita no cartão aberto e no compositor aparecem no tom do próprio cartão, e os botões Checklist, Imagem e Ditar ficaram sem caixa cinza.
-* **Um Excluir só:** no laço aberto, o botão de cima agora remove só a imagem (ícone X), e excluir o laço fica embaixo.`;
+export const NOTAS_VERSAO_ATUAL = `### Novo na v0.16.0
+* **Conecte sua IA com a sua conta:** o Claude e o ChatGPT agora criam e consultam seus laços entrando com a conta do Lembretes. Basta copiar o endereço, adicionar como conector e clicar em Permitir acesso, sem token.
+* **Cartão na lateral:** "Conecte sua IA" fica acima da conta e vira uma linha discreta "IA conectada" depois que você conecta.
+* **IAs conectadas:** o Conectar IA mostra quem tem acesso e desconecta qualquer uma com um clique.
+* **Tutorial no site:** o passo a passo está em lembretes-mayccoisa.web.app/conectar-ia.`;
 
 interface GithubReleasePayload {
   tag_name?: string;

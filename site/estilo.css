@@ -179,8 +179,11 @@ h1 span {
   gap: 10px;
   min-height: 48px;
   padding-inline: 24px;
+  border: 0;
   border-radius: 12px;
+  font-family: inherit;
   font-weight: 600;
+  cursor: pointer;
   font-size: 1rem;
   text-decoration: none;
   transition-property: background-color, transform;
@@ -203,6 +206,7 @@ h1 span {
   color: var(--text-secondary);
   font-size: 0.875rem;
 }
+.nota strong { color: var(--text-primary); font-weight: 500; }
 
 .captura {
   max-width: 69rem;
@@ -376,3 +380,31 @@ h1 span {
 @media (prefers-reduced-motion: reduce) {
   .demo-laco { transition: none; }
 }
+
+/* Página /conectar-ia: tutorial do conector de IA */
+.tutorial { max-width: 44rem; margin-inline: auto; padding-block: clamp(2rem, 5vw, 4rem); }
+.tutorial h1 { font-size: clamp(2.25rem, 5vw, 3.5rem); letter-spacing: -.045em; }
+.tutorial h2 { font-size: 1.25rem; margin-block-start: 2.5rem; }
+.tutorial .lead { margin-inline: 0; }
+.endereco {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  align-items: center;
+  margin-block-start: 12px;
+}
+.endereco code, .comando code {
+  flex: 1 1 18rem;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  padding: 12px 14px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 12px;
+  background: var(--bg-panel);
+  color: var(--text-primary);
+  font-size: 0.95rem;
+}
+.comando { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-block-start: 10px; }
+.passos { margin: 12px 0 0; padding-inline-start: 1.4rem; color: var(--text-secondary); line-height: 1.7; }
+.passos strong { color: var(--text-primary); font-weight: 500; }
+.copiado { min-height: 1.4em; margin-block-start: 8px; color: var(--text-secondary); font-size: 0.875rem; }

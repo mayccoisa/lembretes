@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Conecte sua IA ao Lembretes</title>
+  <meta name="description" content="Crie e consulte seus laços pelo Claude ou pelo ChatGPT. Copie o endereço, adicione o conector e entre com a sua conta do Lembretes.">
+  <meta name="color-scheme" content="light dark">
+  <link rel="icon" type="image/png" href="/favicon.png">
+  <link rel="canonical" href="https://lembretes.maykcoisa.com.br/conectar-ia">
+  <link rel="stylesheet" href="/estilo.css">
+</head>
+<body>
+  <a class="pular" href="#conteudo">Pular para o conteúdo</a>
+
+  <header class="topo">
+    <a class="marca" href="/" aria-label="Lembretes, página inicial">
+      <svg class="logo" width="30" height="30" viewBox="0 0 64 64" aria-hidden="true">
+        <rect class="logo-ladrilho" width="64" height="64" rx="18"/>
+        <path class="logo-laco" d="M30 31c-5-9-18-11-18-1s13 10 18 4z"/>
+        <path class="logo-laco" d="M34 31c5-9 18-11 18-1s-13 10-18 4z"/>
+        <path class="logo-pontas" d="M29.5 36l-6 12M34.5 36l6 12"/>
+        <rect class="logo-laco logo-no" x="27.5" y="27" width="9" height="10" rx="4"/>
+      </svg>
+      <span>Lembretes</span>
+    </a>
+    <nav aria-label="Seções">
+      <a href="/">Início</a>
+      <a class="entrar" href="/app/">Entrar</a>
+    </nav>
+  </header>
+
+  <main id="conteudo" class="tutorial">
+    <h1>Conecte sua IA</h1>
+    <p class="lead">Peça ao Claude ou ao ChatGPT para criar e consultar seus laços. Leva um minuto: copie o endereço, adicione como conector e entre com a sua conta do Lembretes.</p>
+
+    <h2 id="endereco">1. Copie o endereço</h2>
+    <div class="endereco">
+      <code id="endereco-conector">https://lembretes-mayccoisa.web.app/mcp</code>
+      <button type="button" class="botao botao-primario" data-copiar="endereco-conector">Copiar endereço</button>
+    </div>
+    <p class="copiado" role="status" aria-live="polite" data-aviso="endereco-conector"></p>
+
+    <h2>2. Adicione no Claude</h2>
+    <ol class="passos">
+      <li>Abra <strong>Configurações</strong> e depois <strong>Conectores</strong>.</li>
+      <li>Clique em <strong>Adicionar conector personalizado</strong> e cole o endereço.</li>
+      <li>Entre com a sua conta do Lembretes e clique em <strong>Permitir acesso</strong>.</li>
+    </ol>
+
+    <h2>Ou no ChatGPT</h2>
+    <ol class="passos">
+      <li>Abra <strong>Configurações</strong> e depois <strong>Conectores</strong> (em algumas versões, <strong>Apps</strong>).</li>
+      <li>Ligue o <strong>modo desenvolvedor</strong> e crie um conector com o endereço.</li>
+      <li>Entre com a sua conta do Lembretes e permita o acesso.</li>
+    </ol>
+
+    <h2>Ou no Claude Code</h2>
+    <p class="nota">Rode este comando no terminal:</p>
+    <div class="comando">
+      <code id="comando-claude-code">claude mcp add --transport http lembretes https://lembretes-mayccoisa.web.app/mcp</code>
+      <button type="button" class="botao botao-secundario" data-copiar="comando-claude-code">Copiar comando</button>
+    </div>
+    <p class="copiado" role="status" aria-live="polite" data-aviso="comando-claude-code"></p>
+
+    <h2>3. Peça à IA</h2>
+    <p class="nota">Experimente: "amarre um laço para pagar a conta de luz amanhã" ou "o que vence hoje no Lembretes?". O laço aparece no seu mural na hora.</p>
+
+    <h2>Quer desconectar?</h2>
+    <p class="nota">No app do PC, abra <strong>Conectar IA</strong> e clique em <strong>Desconectar</strong> ao lado da IA. Ela perde o acesso aos seus laços até você conectar de novo.</p>
+  </main>
+
+  <footer class="rodape">
+    <p>Lembretes · feito por Maykcoisa</p>
+  </footer>
+
+  <script>
+    document.querySelectorAll('[data-copiar]').forEach(function (botao) {
+      botao.addEventListener('click', function () {
+        var alvo = botao.getAttribute('data-copiar');
+        var texto = document.getElementById(alvo).textContent;
+        var aviso = document.querySelector('[data-aviso="' + alvo + '"]');
+        navigator.clipboard.writeText(texto).then(
+          function () { aviso.textContent = 'Copiado. Agora é só colar.'; },
+          function () { aviso.textContent = 'Não deu para copiar. Selecione o texto e copie à mão.'; }
+        );
+      });
+    });
+  </script>
+</body>
+</html>
