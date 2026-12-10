@@ -25,10 +25,11 @@ const CIMD_MAX_BYTES = 5 * 1024;
 const CIMD_TIMEOUT_MS = 3000;
 const CIMD_CACHE_MAX_MS = 24 * 60 * 60 * 1000;
 
-/** Redirects aceitos além do loopback (pedido do dono, 08/12/2026). */
+/** Redirects aceitos além do loopback (pedido do dono, 08/12/2026; Meta Muse em 10/12/2026). */
 const REDIRECTS_FIXOS = new Set([
   'https://claude.ai/api/mcp/auth_callback',
   'https://chatgpt.com/connector_platform_oauth_redirect',
+  'https://agent.meta.ai/api/hatch/oauth/callback',
 ]);
 
 export interface Dependencias {
