@@ -11,11 +11,13 @@ import { emAmbienteTauri } from './tauriBridge';
 
 const CHAVE_NOVIDADES_LOCAL = 'lembretes:pos-atualizacao:v1';
 
-export const NOTAS_VERSAO_ATUAL = `### Novo na v0.16.0
-* **Conecte sua IA com a sua conta:** o Claude e o ChatGPT agora criam e consultam seus laços entrando com a conta do Lembretes. Basta copiar o endereço, adicionar como conector e clicar em Permitir acesso, sem token.
-* **Cartão na lateral:** "Conecte sua IA" fica acima da conta e vira uma linha discreta "IA conectada" depois que você conecta.
-* **IAs conectadas:** o Conectar IA mostra quem tem acesso e desconecta qualquer uma com um clique.
-* **Tutorial no site:** o passo a passo está em lembretes-mayccoisa.web.app/conectar-ia.`;
+export const NOTAS_VERSAO_ATUAL = `### Novo na v0.17.0
+* **Cada lugar por si:** Entrada, Hoje, Todos os laços, Próximos, Desfeitos e cada pasta abrem sozinhos. Abrir uma pasta não mistura mais com Hoje.
+* **Pasta mostra tudo:** a pasta traz a Entrada, os fixados, os ativos e os próximos dela; os desfeitos ficam recolhidos no fim, a um clique.
+* **Hoje com atrasados:** Hoje mostra o que vence hoje e, numa seção no topo, o que já venceu e segue amarrado.
+* **Ordenar em cada lugar:** o botão Ordenar fica ao lado do título, com Data de criação, Data de vencimento e Minha ordem, e cada lugar lembra a sua escolha.
+* **Tag ao lado do título:** a tag escolhida aparece junto do título e sai com um toque.
+* **Celular renovado:** o menu abre a mesma lista do computador, com itens maiores para o dedo; os cartões ficam em uma coluna, mais enxutos, e tocar abre o laço para editar, fixar, mover ou excluir.`;
 
 interface GithubReleasePayload {
   tag_name?: string;

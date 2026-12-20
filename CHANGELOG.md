@@ -2,6 +2,15 @@
 
 Todas as mudanças relevantes para quem usa o **Lembretes** ficam registradas aqui.
 
+## [0.17.0] · 2026-12-20
+
+* **Cada lugar por si:** Entrada, Hoje, Todos os laços, Próximos, Desfeitos e cada pasta abrem sozinhos. Abrir uma pasta não mistura mais com Hoje.
+* **Pasta mostra tudo:** a pasta traz a Entrada, os fixados, os ativos e os próximos dela; os desfeitos ficam recolhidos no fim, a um clique.
+* **Hoje com atrasados:** Hoje mostra o que vence hoje e, numa seção no topo, o que já venceu e segue amarrado.
+* **Ordenar em cada lugar:** o botão Ordenar fica ao lado do título, com Data de criação, Data de vencimento e Minha ordem, e cada lugar lembra a sua escolha.
+* **Tag ao lado do título:** a tag escolhida aparece junto do título e sai com um toque.
+* **Celular renovado:** o menu abre a mesma lista do computador, com itens maiores para o dedo; os cartões ficam em uma coluna, mais enxutos, e tocar abre o laço para editar, fixar, mover ou excluir.
+
 ## [0.16.0] · 2026-12-08
 
 * **Conecte sua IA com a sua conta:** o Claude e o ChatGPT agora criam e consultam seus laços entrando com a conta do Lembretes. Basta copiar o endereço, adicionar como conector e clicar em Permitir acesso, sem token.
