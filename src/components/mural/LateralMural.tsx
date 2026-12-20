@@ -54,6 +54,8 @@ const TITULO_SECAO = 'px-2.5 pb-1 text-[11px] font-medium uppercase tracking-wid
 
 /** Lateral fixa do mural no PC: marca, visões, pastas, tags e a conta no rodapé. */
 export default function LateralMural(p: LateralMuralProps) {
+  // LI-1: só um lugar fica selecionado; com pasta aberta nenhuma visão acende.
+  const semPastaAberta = p.filtroPasta.tipo === 'todas';
   const pastaSelecionada = (id: string) => p.filtroPasta.tipo === 'pasta' && p.filtroPasta.id === id;
   return (
     <aside
@@ -71,7 +73,7 @@ export default function LateralMural(p: LateralMuralProps) {
               <ItemNavegacao
                 icone={ICONE_ABA[opcao.id]}
                 contagem={opcao.contador}
-                selecionado={!p.naPaginaTags && p.aba === opcao.id && !(opcao.id === 'ativo' && p.somenteHoje)}
+                selecionado={!p.naPaginaTags && semPastaAberta && p.aba === opcao.id && !(opcao.id === 'ativo' && p.somenteHoje)}
                 onClick={() => p.aoIrPara(opcao.id, false)}
               >
                 {opcao.id === 'ativo' ? 'Todos os laços' : opcao.rotulo}
@@ -81,7 +83,7 @@ export default function LateralMural(p: LateralMuralProps) {
                   icone={<BellRing className="h-4 w-4" />}
                   contagem={p.totalHoje}
                   contagemDestaque
-                  selecionado={!p.naPaginaTags && p.aba === 'ativo' && p.somenteHoje}
+                  selecionado={!p.naPaginaTags && semPastaAberta && p.aba === 'ativo' && p.somenteHoje}
                   onClick={() => p.aoIrPara('ativo', true)}
                 >
                   Hoje
@@ -103,9 +105,7 @@ export default function LateralMural(p: LateralMuralProps) {
               data-pasta-alvo={pasta.id}
               alvoAceso={p.pastaAlvoArrasto === pasta.id}
               selecionado={!p.naPaginaTags && pastaSelecionada(pasta.id)}
-              onClick={() =>
-                p.aoFiltrarPasta(pastaSelecionada(pasta.id) ? { tipo: 'todas' } : { tipo: 'pasta', id: pasta.id })
-              }
+              onClick={() => p.aoFiltrarPasta({ tipo: 'pasta', id: pasta.id })}
             >
               {pasta.nome}
             </ItemNavegacao>
@@ -116,7 +116,7 @@ export default function LateralMural(p: LateralMuralProps) {
               selecionado={!p.naPaginaTags && p.filtroPasta.tipo === 'sem-pasta'}
               data-pasta-alvo={ALVO_SEM_PASTA}
               alvoAceso={p.pastaAlvoArrasto === ALVO_SEM_PASTA}
-              onClick={() => p.aoFiltrarPasta(p.filtroPasta.tipo === 'sem-pasta' ? { tipo: 'todas' } : { tipo: 'sem-pasta' })}
+              onClick={() => p.aoFiltrarPasta({ tipo: 'sem-pasta' })}
             >
               Sem pasta
             </ItemNavegacao>

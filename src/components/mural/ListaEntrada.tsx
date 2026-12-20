@@ -23,7 +23,7 @@ export default function ListaEntrada({ lacos, cartao }: ListaEntradaProps) {
       <h2 className="px-1 text-xs font-semibold text-ink-muted">
         Chegaram do celular. Mova para o mural o que vale manter ({lacos.length})
       </h2>
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 items-start">
+      <div className="grid grid-cols-1 gap-4 celular:gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 items-start">
         {lacos.map(cartao)}
       </div>
     </section>

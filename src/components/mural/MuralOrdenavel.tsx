@@ -13,7 +13,7 @@ const PASSO_ROLAGEM_PX = 14;
 /** Segurar o cartão no celular por este tempo abre "Mover para pasta". */
 const TOQUE_LONGO_MS = 450;
 const TOLERANCIA_TOQUE_PX = 10;
-const GRADE = 'grid grid-cols-1 gap-4 celular:grid-cols-2 celular:gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 items-start';
+const GRADE = 'grid grid-cols-1 gap-4 celular:gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 items-start';
 const SELETOR_INTERATIVO = 'button, a, input, textarea, select, label, [role="checkbox"], [contenteditable="true"]';
 
 interface Destino {

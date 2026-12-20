@@ -23,7 +23,7 @@ export function Chip({ selecionado = false, tag, className = '', type = 'button'
     <button
       type={type}
       aria-pressed={selecionado}
-      className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[13px] whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${tom} ${className}`}
+      className={`inline-flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full px-3.5 text-[13px] celular:h-11 whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand ${tom} ${className}`}
       style={corTag ? { ...corTag, ...style } : style}
       {...resto}
     >

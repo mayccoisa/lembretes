@@ -7,12 +7,6 @@ import LateralMural from './LateralMural';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 
-type Modo = 'manual' | 'recentes' | 'data';
-const OPCOES = [
-  { id: 'manual', rotulo: 'Minha ordem' },
-  { id: 'recentes', rotulo: 'Data de criação' },
-  { id: 'data', rotulo: 'Data do lembrete' },
-] as const;
 
 let tagVista: string | null = null;
 
@@ -29,9 +23,8 @@ function MuralDeTeste({ tags }: { tags: string[] }) {
         aoCriarPasta={async () => undefined} aoRenomearPasta={async () => undefined} aoApagarPasta={async () => {}}
         tags={tags} tagAtiva={tagAtiva} aoEscolherTag={setTagAtiva}
       />
-      <BarraSuperiorPC<Modo>
+      <BarraSuperiorPC
         busca="" aoBuscar={() => {}} totalHoje={0} aoAbrirHoje={() => {}} aoAbrirLateral={() => {}}
-        modoOrdem="manual" opcoesOrdem={OPCOES} aoMudarOrdem={() => {}}
         tags={tags} tagAtiva={tagAtiva} aoEscolherTag={setTagAtiva}
         somAtivo tema="claro" aoAlternarSom={() => {}} aoAlternarTema={() => {}}
       />
@@ -52,7 +45,7 @@ describe('botão Tag da barra do PC', () => {
   async function desenhar(tags: string[]) {
     act(() => raiz.render(<MuralDeTeste tags={tags} />));
     // O botão Tag vem no pedaço sob demanda do Ordenar.
-    await act(async () => { await import('./BotaoOrdenar'); });
+    await act(async () => { await import('./BotaoTag'); });
   }
 
   beforeEach(() => {

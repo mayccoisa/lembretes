@@ -75,6 +75,13 @@ export function ModalEditarLaco({
   );
   const [corFita, setCorFita] = useState<CorFita>(laco.corFita);
   const [fixado, setFixado] = useState(laco.fixado);
+  // Ao fechar, o foco volta para quem abriu o laço (no celular, o título do cartão).
+  useEffect(() => {
+    const anterior = document.activeElement;
+    return () => {
+      if (anterior instanceof HTMLElement && anterior.isConnected) anterior.focus();
+    };
+  }, []);
   const [lembrarEm, setLembrarEm] = useState(paraDatetimeLocal(laco.lembrarEm));
   const [recorrencia, setRecorrencia] = useState<RecorrenciaLaco | null>(laco.recorrencia);
   const [intervaloRecorrencia, setIntervaloRecorrencia] = useState(laco.intervaloRecorrencia || 1);
@@ -249,7 +256,9 @@ export function ModalEditarLaco({
             <Botao
               variante={fixado ? 'primario' : 'fantasma'}
               apenasIcone
-              aria-label="Fixar no topo"
+              aria-pressed={fixado}
+              aria-label={fixado ? 'Desafixar' : 'Fixar no topo'}
+              title={fixado ? 'Desafixar' : 'Fixar no topo'}
               onClick={() => setFixado(!fixado)}
             >
               <Pin className="h-4 w-4" />

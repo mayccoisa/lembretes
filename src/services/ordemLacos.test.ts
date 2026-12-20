@@ -41,7 +41,7 @@ describe('ordenarLacos nos três modos', () => {
     expect(ids(ordenarLacos(base, 'ativo', Date.now(), 'recentes'))).toEqual(['f', 'a', 'c', 'b']);
   });
 
-  it('Data do lembrete põe os sem data no fim', () => {
+  it('Data de vencimento põe os sem data no fim', () => {
     expect(ids(ordenarLacos(base, 'ativo', Date.now(), 'data'))).toEqual(['f', 'b', 'a', 'c']);
   });
 

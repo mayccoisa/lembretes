@@ -11,7 +11,7 @@ export type ModoOrdem = 'manual' | 'recentes' | 'data';
 export const OPCOES_MODO_ORDEM: ReadonlyArray<{ id: ModoOrdem; rotulo: string }> = [
   { id: 'manual', rotulo: 'Minha ordem' },
   { id: 'recentes', rotulo: 'Data de criação' },
-  { id: 'data', rotulo: 'Data do lembrete' },
+  { id: 'data', rotulo: 'Data de vencimento' },
 ];
 
 /**

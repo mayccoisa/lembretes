@@ -6,7 +6,8 @@ import {
   type ModoOrdem,
 } from '../services/ordemLacos';
 import { useSyncExternalStore } from 'react';
-import type { AtualizarLacoInput, Laco, NovoLacoInput } from '../contracts/laco';
+import { lacoVenceHoje, type AtualizarLacoInput, type Laco, type NovoLacoInput } from '../contracts/laco';
+import { contarLacosDaPasta } from '../contracts/lugares';
 import { FILTRO_TODAS, filtrarPorPasta, type FiltroPasta } from '../contracts/pastas';
 import {
   filtrarPorTag,
@@ -198,7 +199,13 @@ export function useLacos(
     idsPastasVivas
   );
   const tagsEmUso = listarTagsEmUso(estado.lacos);
-  const posFiltroHoje = somenteHoje ? listarVencendoHoje(baseFiltrada) : baseFiltrada;
+  // Hoje (LI-5): o que vence hoje mais os atrasados ainda amarrados.
+  const ehDeHoje = (l: Laco) => lacoVenceHoje(l) || lacoEstaVencido(l, agoraMs);
+  // lacoVenceHoje aceita tudo até o fim do dia; atrasado é o que venceu antes de hoje começar.
+  const inicioDeHojeMs = new Date(agoraMs).setHours(0, 0, 0, 0);
+  const estaAtrasado = (l: Laco) =>
+    lacoEstaVencido(l, agoraMs) && l.lembrarEm !== null && new Date(l.lembrarEm).getTime() < inicioDeHojeMs;
+  const posFiltroHoje = somenteHoje ? baseFiltrada.filter(ehDeHoje) : baseFiltrada;
 
   const ativos = ordenarLacos(posFiltroHoje, 'ativo', agoraMs, modoOrdem);
   const ativosFixados = ativos.filter((l) => l.fixado);
@@ -364,12 +371,15 @@ export function useLacos(
     totalAgendados: todosAgendados.length,
     totalDesfeitos: todosDesfeitos.length,
     totalVencendoHoje: vencendoHoje.length,
+    /** Contador do lugar Hoje: vence hoje ou atrasado, ainda amarrado. */
+    totalLugarHoje: todosAtivosVisiveis.filter(ehDeHoje).length,
+    estaAtrasado,
     totalPendentesAgora: idsPendentesAgora.size,
     tagsEmUso,
     /** Todos os laços carregados, para a página de tags contar uso por tag. */
     todosLacos: estado.lacos,
     contarLacosComTag: (tag: string) => estado.lacos.filter((l) => temTag(l.tags, tag)).length,
-    contarLacosNaPasta: (pastaId: string) => estado.lacos.filter((l) => l.pastaId === pastaId).length,
+    contarLacosNaPasta: (pastaId: string) => contarLacosDaPasta(estado.lacos, pastaId),
     renomearTag,
     apagarTag,
     quantidadeVencidos,

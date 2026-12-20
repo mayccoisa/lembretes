@@ -2,16 +2,17 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import BarraSuperiorPC from './BarraSuperiorPC';
+import LinhaTituloLugar from './LinhaTituloLugar';
 import MenuOpcoesMural from './MenuOpcoesMural';
 
 type Modo = 'manual' | 'recentes' | 'data';
 const OPCOES = [
   { id: 'manual', rotulo: 'Minha ordem' },
   { id: 'recentes', rotulo: 'Data de criação' },
-  { id: 'data', rotulo: 'Data do lembrete' },
+  { id: 'data', rotulo: 'Data de vencimento' },
 ] as const;
 
-describe('botão Ordenar da barra do PC', () => {
+describe('botão Ordenar na linha do título do lugar', () => {
   let raiz: Root;
   let area: HTMLDivElement;
   let modo: Modo;
@@ -19,9 +20,12 @@ describe('botão Ordenar da barra do PC', () => {
 
   function desenhar() {
     act(() => raiz.render(
-      <BarraSuperiorPC<Modo> busca="" aoBuscar={() => {}} totalHoje={0} aoAbrirHoje={() => {}} aoAbrirLateral={() => {}}
-        modoOrdem={modo} opcoesOrdem={OPCOES} aoMudarOrdem={aoMudarOrdem}
-        somAtivo tema="claro" aoAlternarSom={() => {}} aoAlternarTema={() => {}} />,
+      <>
+        <BarraSuperiorPC busca="" aoBuscar={() => {}} totalHoje={0} aoAbrirHoje={() => {}} aoAbrirLateral={() => {}}
+          somAtivo tema="claro" aoAlternarSom={() => {}} aoAlternarTema={() => {}} />
+        <LinhaTituloLugar<Modo> titulo="Todos os laços" contagem="3" tagAtiva={null} aoLimparTag={() => {}}
+          modoOrdem={modo} opcoesOrdem={OPCOES} aoMudarOrdem={aoMudarOrdem} />
+      </>,
     ));
   }
 
@@ -62,7 +66,7 @@ describe('botão Ordenar da barra do PC', () => {
   it('abre a lista com as três ordens e o check só na escolhida', () => {
     act(() => gatilho().click());
     expect(lista()?.getAttribute('aria-label')).toBe('Ordem dos laços');
-    expect(opcoes().map((o) => o.textContent)).toEqual(['Minha ordem', 'Data de criação', 'Data do lembrete']);
+    expect(opcoes().map((o) => o.textContent)).toEqual(['Minha ordem', 'Data de criação', 'Data de vencimento']);
     expect(opcoes().map((o) => o.getAttribute('aria-selected'))).toEqual(['true', 'false', 'false']);
     expect(opcoes()[0].querySelector('svg')).not.toBeNull();
     expect(opcoes()[1].querySelector('svg')).toBeNull();

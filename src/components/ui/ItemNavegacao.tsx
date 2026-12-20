@@ -33,7 +33,7 @@ export function ItemNavegacao({
     <button
       type={type}
       aria-current={selecionado ? 'page' : undefined}
-      className={`flex h-8 w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] transition-colors focus-visible:outline-2 focus-visible:outline-brand ${tom} ${className}`}
+      className={`flex h-8 w-full min-w-0 cursor-pointer items-center gap-2.5 rounded-lg px-2.5 text-left text-[13px] celular:h-11 celular:text-sm transition-colors focus-visible:outline-2 focus-visible:outline-brand ${tom} ${className}`}
       {...resto}
     >
       {icone && <span aria-hidden="true" className="grid h-4 w-4 shrink-0 place-items-center">{icone}</span>}

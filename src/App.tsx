@@ -2,7 +2,6 @@ import { lazy, Suspense, useEffect, useMemo, useState, type ReactNode } from 're
 import { contarVisao } from './contracts/contagemVisao';
 import { assinarPedidoVisaoHoje, pedirVisaoHoje } from './services/lacosService';
 import {
-  CalendarClock,
   RefreshCw,
   Sparkles,
   X,
@@ -25,10 +24,9 @@ import { useCorFundoWidget } from './hooks/useCorFundoWidget';
 import { useLacos } from './hooks/useLacos';
 import { useCadastroTags } from './hooks/useCadastroTags';
 import { usePastas } from './hooks/usePastas';
-import { FILTRO_TODAS, pastaDoLacoNovo } from './contracts/pastas';
-const SeletorPastaMural = lazy(() =>
-  import('./components/mural/SeletorPastaMural').then((m) => ({ default: m.SeletorPastaMural })),
-);
+import { FILTRO_TODAS, pastaDoLacoNovo, type FiltroPasta } from './contracts/pastas';
+import { ehLugarDePasta, filtroPastaDoLugar, chaveLugar, lugarAtual, modoOrdemDoLugar, nomeLugar, type IdSecaoPasta } from './contracts/lugares';
+import LinhaTituloLugar from './components/mural/LinhaTituloLugar';
 // O cabeçalho do celular entra no boot: carregado sob demanda, ele piscava em branco ao abrir o mural.
 import CabecalhoCelular from './components/mural/CabecalhoCelular';
 import LateralMural from './components/mural/LateralMural';
@@ -70,6 +68,7 @@ const DedoFlutuanteWidget = lazy(() => import('./components/widget/DedoFlutuante
 const PaginaTags = lazy(() => import('./components/tags/PaginaTags'));
 // Modo seleção: a barra só existe depois do primeiro uso, fora do boot.
 const BarraSelecao = lazy(() => import('./components/mural/BarraSelecao'));
+const SecoesDoLugar = lazy(() => import('./components/mural/SecoesDoLugar'));
 const ListaEntrada = lazy(() => import('./components/mural/ListaEntrada'));
 const FluxoConta = lazy(() => import('./components/conta/FluxoConta'));
 const contaDisponivel = Boolean(import.meta.env.VITE_FIREBASE_PROJECT_ID && import.meta.env.VITE_FIREBASE_API_KEY)
@@ -122,18 +121,36 @@ export function App() {
   const cadastroTags = useCadastroTags();
   // Modo seleção (excluir e mover vários): null é desligado.
   const [selecao, setSelecao] = useState<ReadonlySet<string> | null>(null);
-  // A Entrada mostra tudo o que chegou: o filtro de pasta vale para as outras abas.
-  const filtroPastaAplicado = aba === 'entrada' ? FILTRO_TODAS : pastas.filtroPasta;
-  const filtroPastaAtivo = filtroPastaAplicado.tipo !== 'todas';
+  // Lugar isolado (LI-1): a lateral abre um lugar por vez; pasta e visão nunca somam filtro.
+  const lugar = lugarAtual(aba, somenteHoje, pastas.filtroPasta);
+  const noLugarDePasta = ehLugarDePasta(lugar);
+  const filtroPastaAplicado = filtroPastaDoLugar(lugar);
+  const modoOrdemLugar = modoOrdemDoLugar(lugar, prefs.ordemPorLugar, prefs.modoOrdem, 'data');
   const lacos = useLacos(
     busca,
-    somenteHoje && aba === 'ativo',
-    prefs.modoOrdem,
+    lugar.tipo === 'hoje',
+    modoOrdemLugar,
     tagAtiva,
     filtroPastaAplicado,
     pastas.idsPastasVivas,
   );
   // Laço criado com uma pasta aberta nasce nela; a janela do atalho não olha pasta nenhuma.
+  /** Abre uma visão como lugar isolado: fecha a pasta que estava aberta (LI-1). */
+  const irParaVisao = (nova: AbaMural, hoje = false) => {
+    setAba(nova);
+    setSomenteHoje(nova === 'ativo' && hoje);
+    pastas.definirFiltroPasta(FILTRO_TODAS);
+    setLateralAberta(false);
+    setTela('mural');
+  };
+  /** Abre uma pasta como lugar isolado: a visão volta a Todos, sem Hoje por cima (LI-1). */
+  const irParaPasta = (filtro: FiltroPasta) => {
+    setAba('ativo');
+    setSomenteHoje(false);
+    pastas.definirFiltroPasta(filtro);
+    setLateralAberta(false);
+    setTela('mural');
+  };
   const pastaNova = modoJanelaWidget ? null : pastaDoLacoNovo(filtroPastaAplicado, pastas.idsPastasVivas);
   // Tag que saiu de uso (apagada ou renomeada por outro canal) deixa de filtrar.
   useEffect(() => {
@@ -170,8 +187,7 @@ export function App() {
   useEffect(() => {
     if (modoJanelaWidget) return;
     return assinarPedidoVisaoHoje(() => {
-      setAba('ativo');
-      setSomenteHoje(true);
+      irParaVisao('ativo', true);
     });
   }, [modoJanelaWidget]);
 
@@ -255,12 +271,84 @@ export function App() {
     aba === 'ativo'
       ? somenteHoje ? 'Hoje' : 'Todos os laços'
       : (opcoesAba.find((o) => o.id === aba)?.rotulo ?? '');
-  const tituloVisao = filtroPastaAtivo ? `${nomeVisao} · ${pastas.rotuloFiltro}` : nomeVisao;
-  const contagemVisao = contarVisao(aba, lacos);
-  const mudarAba = (nova: AbaMural) => {
-    setAba(nova);
-    if (nova !== 'ativo') setSomenteHoje(false);
+  const tituloVisao = noLugarDePasta ? nomeLugar(lugar, pastas.pastas) : nomeVisao;
+  const gruposDaPasta: Record<IdSecaoPasta, Laco[]> = {
+    entrada: lacos.entrada,
+    fixados: lacos.ativosFixados,
+    ativos: lacos.ativosOutros,
+    proximos: lacos.agendados,
+    desfeitos: lacos.desfeitos,
   };
+  const contagemVisao = noLugarDePasta
+    ? Object.values(gruposDaPasta).reduce((soma, lista) => soma + lista.length, 0)
+    : contarVisao(aba, lacos);
+
+  const propsCartao = {
+    aoDesfazer: async (id: string) => {
+      await lacos.desfazer(id, prefs.somAtivo);
+    },
+    aoReamarrar: async (id: string) => {
+      await lacos.reamarrar(id, prefs.somAtivo);
+    },
+    aoExcluir: lacos.excluir,
+    aoAlternarFixado: lacos.alternarFixado,
+    aoAlternarItemChecklist: lacos.alternarItemChecklist,
+    aoEditar: setLacoEditando,
+    aoAmpliarImagem: (url: string, titulo: string) => setImagemAmpliada({ url, titulo }),
+  };
+  const muralAtivos = (fixados: Laco[], outros: Laco[]) => (
+      <MuralOrdenavel
+        fixados={fixados}
+        outros={outros}
+        ordenavel={modoOrdemLugar === 'manual'}
+        aoMover={lacos.mover}
+        aoMoverUmaPosicao={lacos.moverUmaPosicao}
+        pastas={pastas.pastas}
+        aoMoverParaPasta={async (id, pastaId) => {
+          await lacos.atualizar({ id, pastaId });
+        }}
+        aoMudarAlvoPasta={setPastaAlvoArrasto}
+        selecao={{ ids: selecao, aoMudar: setSelecao, circuloNoHover: !celular }}
+        renderizarCartao={(laco) => (
+          <CartaoLaco laco={laco} {...propsCartao} />
+        )}
+      />
+  );
+  const gradeCartoes = (lista: Laco[], extra?: Partial<Parameters<typeof CartaoLaco>[0]>) => (
+    <div className="grid grid-cols-1 gap-4 celular:gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 items-start">
+      {lista.map((laco) => (
+        <CartaoLaco key={laco.id} laco={laco} {...propsCartao} {...extra} />
+      ))}
+    </div>
+  );
+  // Hoje e pasta em seções carregam sob demanda: o boot fica no teto de 120 KB.
+  const renderizarHoje = () => (
+    <Suspense fallback={null}>
+      <SecoesDoLugar
+        tipo="hoje"
+        fixados={lacos.ativosFixados}
+        outros={lacos.ativosOutros}
+        estaAtrasado={lacos.estaAtrasado}
+        muralAtivos={muralAtivos}
+        gradeCartoes={gradeCartoes}
+      />
+    </Suspense>
+  );
+  const renderizarPasta = () => (
+    <Suspense fallback={null}>
+      <SecoesDoLugar
+        key={chaveLugar(lugar)}
+        tipo="pasta"
+        grupos={gruposDaPasta}
+        semPasta={lugar.tipo === 'sem-pasta'}
+        filtrando={Boolean(busca || tagAtiva)}
+        muralAtivos={muralAtivos}
+        gradeCartoes={gradeCartoes}
+        gradeEntrada={(lista) => gradeCartoes(lista, { aoMoverParaMural: lacos.moverParaMural, pastasParaMover: pastas.pastas })}
+        gradeProximos={(lista) => gradeCartoes(lista, { aoTrazerParaHoje: lacos.trazerAgendadoParaHoje })}
+      />
+    </Suspense>
+  );
 
   /** No PC abre o modal; no /app do navegador leva ao tutorial do site. */
   const abrirConectarIa = recursos.conectarIaNoApp
@@ -269,19 +357,58 @@ export function App() {
   const renderizarMural = (controleConta?: ReactNode, contaIa?: ContaConectarIa) => (
     <div className="min-h-screen bg-canvas text-ink transition-colors">
 
+      {/* Lateral do PC; abaixo de 900px, a gaveta aberta pelo menu (LI-6). */}
+      {lateralAberta && (
+        <div aria-hidden="true" className={`fixed inset-0 z-40 bg-overlay ${celular ? '' : 'min-[900px]:hidden'}`} onClick={() => setLateralAberta(false)} />
+      )}
+      <LateralMural
+        aberta={lateralAberta}
+        aba={aba}
+        opcoesAba={opcoesAba}
+        somenteHoje={somenteHoje}
+        totalHoje={lacos.totalLugarHoje}
+        aoIrPara={irParaVisao}
+        pastas={pastas.pastas}
+        filtroPasta={pastas.filtroPasta}
+        aoFiltrarPasta={irParaPasta}
+        contarLacosNaPasta={lacos.contarLacosNaPasta}
+        pastaAlvoArrasto={pastaAlvoArrasto}
+        gerenciarPastasAberto={gerenciarPastasAberto}
+        aoMudarGerenciarPastas={setGerenciarPastasAberto}
+        aoCriarPasta={pastas.criarPasta}
+        aoRenomearPasta={pastas.renomearPasta}
+        aoApagarPasta={pastas.apagarPasta}
+        tags={lacos.tagsEmUso}
+        tagAtiva={tagAtiva}
+        aoEscolherTag={(tag) => {
+          setTagAtiva(tag);
+          setLateralAberta(false);
+          setTela('mural');
+        }}
+        naPaginaTags={tela === 'tags'}
+        aoGerenciarTags={() => {
+          setTela('tags');
+          setLateralAberta(false);
+        }}
+        controleConta={controleConta}
+        cartaoIa={
+          <Suspense fallback={null}><CartaoConecteIa
+            uid={contaIa?.uid}
+            aoAbrir={recursos.conectarIaNoApp ? abrirConectarIa : undefined}
+            href={recursos.conectarIaNoApp ? undefined : CAMINHO_TUTORIAL_CONECTAR_IA}
+          /></Suspense>
+        }
+      />
       {/* Barra superior fixa estilo Google Keep */}
       {celular ? (
           tela === 'tags' ? null : <CabecalhoCelular
             busca={busca}
             aoBuscar={setBusca}
-            aba={aba}
-            opcoesAba={opcoesAba}
-            aoMudarAba={mudarAba}
-            totalHoje={lacos.totalVencendoHoje}
-            aoAbrirHoje={() => setModalHojeAberto(true)}
-            modoOrdem={prefs.modoOrdem}
+            titulo={tituloVisao}
+            aoAbrirGaveta={() => setLateralAberta(true)}
+            modoOrdem={modoOrdemLugar}
             opcoesOrdem={OPCOES_MODO_ORDEM}
-            aoMudarOrdem={prefs.escolherModoOrdem}
+            aoMudarOrdem={(modo) => prefs.escolherOrdemDoLugar(chaveLugar(lugar), modo)}
             somAtivo={prefs.somAtivo}
             aoAlternarSom={prefs.alternarSom}
             tema={prefs.tema}
@@ -292,83 +419,19 @@ export function App() {
             tagAtiva={tagAtiva}
             aoEscolherTag={setTagAtiva}
             aoGerenciarTags={() => setTela('tags')}
-            seletorPasta={
-              aba !== 'entrada' ? (
-                <Suspense fallback={<span className="flex h-11 items-center px-1 text-lg font-semibold text-ink">{pastas.rotuloFiltro}</span>}>
-                  <SeletorPastaMural
-                  variante="titulo"
-                  contarLacos={lacos.contarLacosNaPasta}
-                  gerenciarAberto={gerenciarPastasAberto}
-                  aoMudarGerenciar={setGerenciarPastasAberto}
-                />
-                </Suspense>
-              ) : undefined
-            }
             aoGerenciarPastas={() => {
-              if (aba === 'entrada') setAba('ativo');
+              setLateralAberta(true);
               setGerenciarPastasAberto(true);
             }}
           />
       ) : (
         <>
-          {lateralAberta && (
-            <div aria-hidden="true" className="fixed inset-0 z-40 bg-overlay min-[900px]:hidden" onClick={() => setLateralAberta(false)} />
-          )}
-          <LateralMural
-            aberta={lateralAberta}
-            aba={aba}
-            opcoesAba={opcoesAba}
-            somenteHoje={somenteHoje}
-            totalHoje={lacos.totalVencendoHoje}
-            aoIrPara={(nova, hoje) => {
-              setAba(nova);
-              setSomenteHoje(nova === 'ativo' && Boolean(hoje));
-              setLateralAberta(false);
-              setTela('mural');
-            }}
-            pastas={pastas.pastas}
-            filtroPasta={pastas.filtroPasta}
-            aoFiltrarPasta={(filtro) => {
-              setTela('mural');
-              if (aba === 'entrada') setAba('ativo');
-              pastas.definirFiltroPasta(filtro);
-            }}
-            contarLacosNaPasta={lacos.contarLacosNaPasta}
-            pastaAlvoArrasto={pastaAlvoArrasto}
-            gerenciarPastasAberto={gerenciarPastasAberto}
-            aoMudarGerenciarPastas={setGerenciarPastasAberto}
-            aoCriarPasta={pastas.criarPasta}
-            aoRenomearPasta={pastas.renomearPasta}
-            aoApagarPasta={pastas.apagarPasta}
-            tags={lacos.tagsEmUso}
-            tagAtiva={tagAtiva}
-            aoEscolherTag={(tag) => {
-              setTagAtiva(tag);
-              setTela('mural');
-            }}
-            naPaginaTags={tela === 'tags'}
-            aoGerenciarTags={() => {
-              setTela('tags');
-              setLateralAberta(false);
-            }}
-            controleConta={controleConta}
-            cartaoIa={
-              <Suspense fallback={null}><CartaoConecteIa
-                uid={contaIa?.uid}
-                aoAbrir={recursos.conectarIaNoApp ? abrirConectarIa : undefined}
-                href={recursos.conectarIaNoApp ? undefined : CAMINHO_TUTORIAL_CONECTAR_IA}
-              /></Suspense>
-            }
-          />
             {tela !== 'tags' && <BarraSuperiorPC
               busca={busca}
               aoBuscar={setBusca}
               aoAbrirLateral={() => setLateralAberta(true)}
               totalHoje={lacos.totalVencendoHoje}
               aoAbrirHoje={() => setModalHojeAberto(true)}
-              modoOrdem={prefs.modoOrdem}
-              opcoesOrdem={OPCOES_MODO_ORDEM}
-              aoMudarOrdem={prefs.escolherModoOrdem}
               tags={lacos.tagsEmUso}
               tagAtiva={tagAtiva}
               aoEscolherTag={setTagAtiva}
@@ -449,44 +512,23 @@ export function App() {
         </div>
 
         {!celular && selecionando && barraSelecao}
-        {!celular && !selecionando && (
-          <div className="flex items-baseline gap-2 px-1">
-            <h2 className="text-base font-semibold text-ink">{tituloVisao}</h2>
-            <span className="text-[13px] text-ink-muted tabular-nums">{contagemVisao}</span>
-          </div>
+        {!selecionando && (
+          <LinhaTituloLugar
+            titulo={tituloVisao}
+            contagem={String(contagemVisao)}
+            tagAtiva={tagAtiva}
+            aoLimparTag={() => setTagAtiva(null)}
+            modoOrdem={modoOrdemLugar}
+            opcoesOrdem={OPCOES_MODO_ORDEM}
+            aoMudarOrdem={(modo) => prefs.escolherOrdemDoLugar(chaveLugar(lugar), modo)}
+          />
         )}
 
-        {aba === 'ativo' ? (
+        {noLugarDePasta ? (
+          renderizarPasta()
+        ) : aba === 'ativo' ? (
           temAtivosNaVisao ? (
-            <MuralOrdenavel
-              fixados={lacos.ativosFixados}
-              outros={lacos.ativosOutros}
-              ordenavel={prefs.modoOrdem === 'manual'}
-              aoMover={lacos.mover}
-              aoMoverUmaPosicao={lacos.moverUmaPosicao}
-              pastas={pastas.pastas}
-              aoMoverParaPasta={async (id, pastaId) => {
-                await lacos.atualizar({ id, pastaId });
-              }}
-              aoMudarAlvoPasta={setPastaAlvoArrasto}
-              selecao={{ ids: selecao, aoMudar: setSelecao, circuloNoHover: !celular }}
-              renderizarCartao={(laco) => (
-                <CartaoLaco
-                  laco={laco}
-                  aoDesfazer={async (id) => {
-                    await lacos.desfazer(id, prefs.somAtivo);
-                  }}
-                  aoReamarrar={async (id) => {
-                    await lacos.reamarrar(id, prefs.somAtivo);
-                  }}
-                  aoExcluir={lacos.excluir}
-                  aoAlternarFixado={lacos.alternarFixado}
-                  aoAlternarItemChecklist={lacos.alternarItemChecklist}
-                  aoEditar={setLacoEditando}
-                  aoAmpliarImagem={(url, titulo) => setImagemAmpliada({ url, titulo })}
-                />
-              )}
-            />
+            lugar.tipo === 'hoje' ? renderizarHoje() : muralAtivos(lacos.ativosFixados, lacos.ativosOutros)
           ) : (
             <div className="flex flex-col items-center justify-center py-16 text-center space-y-3">
               <span
@@ -499,26 +541,18 @@ export function App() {
                 />
               </span>
               <h2 className="text-base font-semibold text-ink">
-                {somenteHoje
-                  ? 'Nenhum lembrete pendente para hoje'
+                {lugar.tipo === 'hoje'
+                  ? 'Nada vence hoje e nada está atrasado'
                   : busca || tagAtiva
                     ? 'Nenhum laço combina com esse filtro'
-                    : filtroPastaAplicado.tipo === 'pasta'
-                      ? 'Nenhum laço nesta pasta'
-                      : filtroPastaAplicado.tipo === 'sem-pasta'
-                        ? 'Todo laço já está numa pasta'
-                        : 'Tudo em dia, mente leve!'}
+                    : 'Tudo em dia, mente leve!'}
               </h2>
               <p className="max-w-sm text-xs text-ink-muted leading-relaxed">
-                {somenteHoje
-                  ? 'Clique em Mostrando só hoje acima para voltar a ver todos os seus laços.'
+                {lugar.tipo === 'hoje'
+                  ? 'Abra Todos os laços na lateral para ver o mural inteiro.'
                   : busca || tagAtiva
-                    ? 'Tente outro termo, limpe a pesquisa ou desmarque a tag acima.'
-                    : filtroPastaAtivo
-                      ? filtroPastaAplicado.tipo === 'pasta'
-                        ? 'Mova um laço para cá pela edição, no campo Pasta.'
-                        : 'Escolha Todas no seletor de pasta para ver o mural inteiro.'
-                      : celular
+                    ? 'Tente outro termo, limpe a pesquisa ou tire a tag ao lado do título.'
+                    : celular
                         ? 'Amarre um laço rápido no campo lá embaixo com texto, checklist, imagem ou repetição.'
                         : 'Amarre um laço rápido ali em cima com texto, checklist, imagem ou repetição.'}
               </p>
@@ -529,106 +563,20 @@ export function App() {
             <ListaEntrada
               lacos={lacos.entrada}
               cartao={(laco) => (
-                <CartaoLaco
-                  key={laco.id}
-                  laco={laco}
-                  aoDesfazer={async (id) => {
-                    await lacos.desfazer(id, prefs.somAtivo);
-                  }}
-                  aoReamarrar={async (id) => {
-                    await lacos.reamarrar(id, prefs.somAtivo);
-                  }}
-                  aoMoverParaMural={lacos.moverParaMural}
-                  pastasParaMover={pastas.pastas}
-                  aoExcluir={lacos.excluir}
-                  aoAlternarFixado={lacos.alternarFixado}
-                  aoAlternarItemChecklist={lacos.alternarItemChecklist}
-                  aoEditar={setLacoEditando}
-                  aoAmpliarImagem={(url, titulo) => setImagemAmpliada({ url, titulo })}
-                />
+                <CartaoLaco key={laco.id} laco={laco} {...propsCartao} aoMoverParaMural={lacos.moverParaMural} pastasParaMover={pastas.pastas} />
               )}
             />
           </Suspense>
-        ) : aba === 'agendado' ? (
-          lacos.agendados.length > 0 ? (
-            <section aria-label="Laços recorrentes aguardando próximo ciclo" className="space-y-3">
-              <div className="flex items-center gap-2 px-1">
-                <CalendarClock className="h-3.5 w-3.5 text-ink-muted" />
-                <h2 className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                  Concluídos hoje · Voltam automaticamente no próximo ciclo ({lacos.agendados.length})
-                </h2>
-              </div>
-              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 items-start">
-                {lacos.agendados.map((laco) => (
-                  <CartaoLaco
-                    key={laco.id}
-                    laco={laco}
-                    aoDesfazer={async (id) => {
-                      await lacos.desfazer(id, prefs.somAtivo);
-                    }}
-                    aoReamarrar={async (id) => {
-                      await lacos.reamarrar(id, prefs.somAtivo);
-                    }}
-                    aoTrazerParaHoje={lacos.trazerAgendadoParaHoje}
-                    aoExcluir={lacos.excluir}
-                    aoAlternarFixado={lacos.alternarFixado}
-                    aoAlternarItemChecklist={lacos.alternarItemChecklist}
-                    aoEditar={setLacoEditando}
-                    aoAmpliarImagem={(url, titulo) => setImagemAmpliada({ url, titulo })}
-                  />
-                ))}
-              </div>
-            </section>
-          ) : (
-            <div className="flex flex-col items-center justify-center py-16 text-center space-y-3">
-              <CalendarClock className="h-8 w-8 text-ink-muted" />
-              <h2 className="text-base font-semibold text-ink">
-                Nenhum recorrente aguardando próximo ciclo
-              </h2>
-              <p className="max-w-sm text-xs text-ink-muted leading-relaxed">
-                Quando você desfaz hoje um laço recorrente, ele descansa aqui e volta sozinho para
-                Ativos quando chegar o próximo ciclo.
-              </p>
-            </div>
-          )
-        ) : lacos.desfeitos.length > 0 ? (
-          <section aria-label="Laços desfeitos" className="space-y-3">
-            <div className="flex items-center justify-between px-1">
-              <h2 className="text-[11px] font-semibold uppercase tracking-wider text-ink-muted">
-                Laços já desfeitos ({lacos.desfeitos.length})
-              </h2>
-            </div>
-            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 items-start">
-              {lacos.desfeitos.map((laco) => (
-                <CartaoLaco
-                  key={laco.id}
-                  laco={laco}
-                  aoDesfazer={async (id) => {
-                    await lacos.desfazer(id, prefs.somAtivo);
-                  }}
-                  aoReamarrar={async (id) => {
-                    await lacos.reamarrar(id, prefs.somAtivo);
-                  }}
-                  aoExcluir={lacos.excluir}
-                  aoAlternarFixado={lacos.alternarFixado}
-                  aoAlternarItemChecklist={lacos.alternarItemChecklist}
-                  aoEditar={setLacoEditando}
-                  aoAmpliarImagem={(url, titulo) => setImagemAmpliada({ url, titulo })}
-                />
-              ))}
-            </div>
-          </section>
         ) : (
-          <div className="flex flex-col items-center justify-center py-16 text-center space-y-3">
-            <span className="inline-flex h-12 w-12 items-center justify-center rounded-full bg-subtle">
-              <IconeLacinhoDiscreto tamanho={22} corTracoCss="var(--text-muted)" />
-            </span>
-            <h2 className="text-base font-semibold text-ink">Nenhum laço desfeito ainda</h2>
-            <p className="max-w-sm text-xs text-ink-muted leading-relaxed">
-              Quando você concluir uma lembrança puxando ou clicando no laço do card, ela vem
-              descansar aqui caso queira reamarrar depois.
-            </p>
-          </div>
+          <Suspense fallback={null}>
+            <SecoesDoLugar
+              tipo={aba === 'agendado' ? 'proximos' : 'desfeitos'}
+              lacos={aba === 'agendado' ? lacos.agendados : lacos.desfeitos}
+              grade={(lista) => gradeCartoes(lista, aba === 'agendado' ? { aoTrazerParaHoje: lacos.trazerAgendadoParaHoje } : undefined)}
+              muralAtivos={muralAtivos}
+              gradeCartoes={gradeCartoes}
+            />
+          </Suspense>
         )}
         </>
         )}
@@ -641,8 +589,7 @@ export function App() {
           vencendoHoje={lacos.vencendoHoje}
           filtroHojeAtivo={somenteHoje}
           aoAlternarFiltroHoje={() => {
-            setAba('ativo');
-            setSomenteHoje(!somenteHoje);
+            irParaVisao('ativo', lugar.tipo !== 'hoje');
           }}
           aoSelecionarLaco={setLacoEditando}
           aoTestarAlertaWindows={recursos.notificacoesNativas ? lacos.enviarNotificacaoResumoHoje : undefined}

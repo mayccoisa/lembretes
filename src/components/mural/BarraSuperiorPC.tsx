@@ -1,21 +1,16 @@
 import { lazy, Suspense, useEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowDownUp, BellRing, ChevronDown, Menu, Moon, MoreVertical, Search, Sun, X } from 'lucide-react';
-import type { OpcaoAba } from '../ui/AlternadorAba';
+import { BellRing, Menu, Moon, MoreVertical, Search, Sun, X } from 'lucide-react';
 import { Botao } from '../ui/Botao';
 import { CampoTexto } from '../ui/CampoTexto';
-import type { BotaoOrdenarProps } from './BotaoOrdenar';
 
-interface BarraSuperiorPCProps<O extends string> {
+interface BarraSuperiorPCProps {
   busca: string;
   aoBuscar: (texto: string) => void;
   totalHoje: number;
   aoAbrirHoje: () => void;
   /** Abre a lateral em gaveta quando a janela é estreita (640 a 900px). */
   aoAbrirLateral: () => void;
-  modoOrdem: O;
-  opcoesOrdem: readonly OpcaoAba<O>[];
-  aoMudarOrdem: (modo: O) => void;
-  /** Botão Tag ao lado do Ordenar: o mesmo filtro da lateral. Sem tags em uso, não aparece. */
+  /** Botão Tag ao lado da busca: o mesmo filtro da lateral. Sem tags em uso, não aparece. */
   tags?: string[];
   tagAtiva?: string | null;
   aoEscolherTag?: (tag: string | null) => void;
@@ -33,21 +28,10 @@ interface BarraSuperiorPCProps<O extends string> {
 
 const MenuOpcoesMural = lazy(() => import('./MenuOpcoesMural'));
 // Traz junto o botão Tag (mesmo pedaço sob demanda, para não pesar no boot).
-const BotaoOrdenar = lazy(() => import('./BotaoOrdenar'));
+const BotaoTag = lazy(() => import('./BotaoTag'));
 
-/** Desenho igual ao gatilho do Seletor enquanto o BotaoOrdenar carrega, para a barra não pular. */
-function GatilhoOrdenarProvisorio({ rotulo }: { rotulo: string }) {
-  return (
-    <span aria-hidden="true" className="inline-flex h-8 min-w-0 shrink-0 items-center gap-1.5 rounded-lg border border-border-subtle bg-subtle px-3 text-xs font-medium text-ink">
-      <ArrowDownUp className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
-      <span className="truncate">{rotulo}</span>
-      <ChevronDown className="h-3.5 w-3.5 shrink-0 text-ink-muted" />
-    </span>
-  );
-}
-
-/** Barra de 60px do mural no PC: busca e os botões Ordenar e Tag à esquerda; "para hoje" e o menu de opções à direita. */
-export default function BarraSuperiorPC<O extends string>(p: BarraSuperiorPCProps<O>) {
+/** Barra de 60px do mural no PC: busca e o botão Tag à esquerda; "para hoje" e o menu de opções à direita. */
+export default function BarraSuperiorPC(p: BarraSuperiorPCProps) {
   const [menuAberto, setMenuAberto] = useState(false);
   const caixa = useRef<HTMLDivElement>(null);
   const focarGatilho = () => caixa.current?.querySelector<HTMLButtonElement>('button')?.focus();
@@ -90,9 +74,12 @@ export default function BarraSuperiorPC<O extends string>(p: BarraSuperiorPCProp
           }
         />
       </div>
-      <Suspense fallback={<GatilhoOrdenarProvisorio rotulo={p.opcoesOrdem.find((opcao) => opcao.id === p.modoOrdem)?.rotulo ?? 'Ordenar'} />}>
-        <BotaoOrdenar {...(p as unknown as BotaoOrdenarProps<string>)} />
-      </Suspense>
+      {/* Ordenar mora na linha do título do lugar (LI-4); a barra guarda a busca e a Tag. */}
+      {p.tags && p.tags.length > 0 && p.aoEscolherTag && (
+        <Suspense fallback={null}>
+          <BotaoTag tags={p.tags} tagAtiva={p.tagAtiva ?? null} aoEscolherTag={p.aoEscolherTag} />
+        </Suspense>
+      )}
       <div className="ms-auto flex items-center gap-2">
         {p.totalHoje > 0 && (
           <button

@@ -15,6 +15,8 @@ export interface PreferenciasApp {
   posicaoWidgetPreview: { x: number; y: number };
   /** Ordem do mural (O-5), local por máquina. */
   modoOrdem: ModoOrdem;
+  /** Ordem escolhida em cada lugar do mural (LI-4), pela chave do lugar; sem escolha vale modoOrdem. */
+  ordemPorLugar: Record<string, ModoOrdem>;
   /** Atalho global de voz (A-5), no formato do plugin global-shortcut. */
   atalhoVoz: string;
 }
@@ -40,6 +42,7 @@ function lerInicial(): PreferenciasApp {
     aparenciaAtalho: APARENCIA_ATALHO_PADRAO,
     posicaoWidgetPreview: { x: 24, y: 120 },
     modoOrdem: 'manual',
+    ordemPorLugar: {},
     atalhoVoz: ATALHO_VOZ_PADRAO,
   };
 
@@ -168,6 +171,10 @@ export function usePreferencias() {
     salvarNotificar({ ...estadoPrefs, modoOrdem });
   };
 
+  const escolherOrdemDoLugar = (chaveLugar: string, modo: ModoOrdem) => {
+    salvarNotificar({ ...estadoPrefs, ordemPorLugar: { ...estadoPrefs.ordemPorLugar, [chaveLugar]: modo } });
+  };
+
   const escolherAtalhoVoz = (atalhoVoz: string) => {
     salvarNotificar({ ...estadoPrefs, atalhoVoz });
   };
@@ -190,6 +197,7 @@ export function usePreferencias() {
     escolherAtalhoVoz,
     moverWidgetPreview,
     escolherModoOrdem,
+    escolherOrdemDoLugar,
     mostrarMenuWidgetNativo: acoesJanela.mostrarMenuWidget,
     abrirConfigBarraWindows: acoesJanela.abrirConfigBarraWindows,
   };
